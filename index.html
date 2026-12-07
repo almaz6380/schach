@@ -98,24 +98,52 @@
   body.aufgabe #bZurück, body.aufgabe #bTipp, body.aufgabe #bTeilen { display: none; }
 
   /* Startseite */
-  #menü { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; background: #0d0704 url(bilder/start.webp) center bottom / cover no-repeat; overflow: auto;
-    padding: calc(18px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #menü { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(14,8,4,.62) 0, rgba(18,10,6,.93) 230px, #140b06 420px), url(bilder/start.webp) center top / 100% auto no-repeat, #140b06;
+    padding: calc(10px + env(safe-area-inset-top)) 14px calc(150px + env(safe-area-inset-bottom)); box-sizing: border-box; }
   #menü.an { display: flex; }
-  #menü::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(8,4,2,.55) 0%, rgba(8,4,2,.1) 30%, rgba(8,4,2,0) 45%, rgba(8,4,2,.35) 70%, rgba(8,4,2,.8) 100%); pointer-events: none; }
   #menü > * { position: relative; }
-  #logo { width: min(46vw, 190px); margin-top: 3vh; filter: drop-shadow(0 8px 18px rgba(0,0,0,.7)); }
-  #menü h1 { margin: 4px 0 0; font-family: var(--serif); font-weight: 400; font-size: 46px; letter-spacing: .14em; color: var(--gold);
+  #kopf { display: flex; align-items: center; gap: 6px; min-height: 52px; } #kopf .platz { flex: 1; }
+  #logo { width: 46px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.7)); }
+  .kbtn { display: flex; align-items: center; gap: 3px; padding: 7px 9px; border-radius: 14px; color: var(--gold); background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.3); }
+  .kbtn b { font-family: var(--serif); font-weight: 400; font-size: 17px; min-width: 10px; } .kbtn svg.ik { width: 21px; height: 21px; } #kSerie.aus { color: var(--leise); opacity: .7; }
+  #karten { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 10px -14px 0; padding: 4px 14px 10px; scrollbar-width: none; } #karten::-webkit-scrollbar { display: none; }
+  .kkarte { flex: 0 0 86%; scroll-snap-align: center; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; box-sizing: border-box; min-height: 158px;
+    background: linear-gradient(160deg, rgba(74,47,27,.96), rgba(32,19,10,.96)), url(bilder/tisch.webp) center / cover;
+    box-shadow: 0 10px 26px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(227,189,111,.5), inset 0 0 0 5px rgba(20,12,6,.5); }
+  canvas.mini { width: 124px; height: 124px; flex: none; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.6), 0 0 0 2px rgba(227,189,111,.55); direction: ltr; }
+  .ksym { width: 124px; height: 124px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 2px rgba(227,189,111,.55); color: var(--gold); }
+  .ksym svg.ik { width: 60px; height: 60px; stroke-width: 1.3; }
+  .ktext { flex: 1; min-width: 0; text-align: start; } .ktext b { display: block; font-family: var(--serif); font-weight: 400; font-size: 21px; color: #fbe7b0; line-height: 1.15; }
+  .ktext small { display: block; margin: 5px 0 10px; font-size: 13px; color: var(--leise); line-height: 1.3; }
+  button.gold { display: inline-block; padding: 10px 20px; border-radius: 13px; font-family: var(--serif); font-size: 17px; color: #2a1808;
+    background: linear-gradient(180deg, #fbe7b0 0%, #e3bd6f 45%, #b8893c 100%); box-shadow: 0 3px 0 #6e4a1a, 0 6px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6); }
+  button.gold:active { transform: translateY(2px); box-shadow: 0 1px 0 #6e4a1a, 0 3px 8px rgba(0,0,0,.5); }
+  .balken { height: 7px; border-radius: 4px; background: rgba(0,0,0,.45); margin: -4px 0 10px; overflow: hidden; } .balken i { display: block; height: 100%; background: linear-gradient(90deg, #b8893c, #fbe7b0); }
+  .kreihe { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 16px; color: var(--gold); background: rgba(40,25,14,.9); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.45); }
+  .kreihe canvas.mini { width: 64px; height: 64px; border-radius: 4px; } .kreihe .ktext small { margin: 3px 0 0; } .kreihe .ktext b { font-size: 18px; }
+  .ktitel { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 8px; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); }
+  .ktitel button { color: var(--gold); font-size: 14px; font-family: inherit; }
+  #kacheln { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kachel { padding: 12px 2px 10px; border-radius: 14px; text-align: center; background: rgba(40,25,14,.9); box-shadow: inset 0 0 0 1px rgba(227,189,111,.3); color: var(--leise); font-size: 11px; line-height: 1.2; }
+  .kachel b { display: block; font-family: var(--serif); font-weight: 400; font-size: 25px; color: var(--gold); margin-bottom: 3px; }
+  #verlauf { border-radius: 16px; background: rgba(40,25,14,.75); box-shadow: inset 0 0 0 1px rgba(227,189,111,.2); overflow: hidden; }
+  .vzeile { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid rgba(227,189,111,.12); } .vzeile:first-child { border-top: 0; }
+  .vzeile .punkt { width: 11px; height: 11px; border-radius: 50%; flex: none; } .punkt.p0 { background: #9fcf7a; } .punkt.p1 { background: #c9b493; } .punkt.p2 { background: #d06a55; }
+  .vzeile b { display: block; font-weight: 600; font-size: 15px; color: var(--elfenbein); } .vzeile small { display: block; font-size: 12px; color: var(--leise); margin-top: 2px; }
+  .vleer { padding: 16px; text-align: center; color: var(--leise); font-size: 14px; }
+  #menü > #unten { position: fixed; left: 0; right: 0; bottom: 0; padding: 26px 14px env(safe-area-inset-bottom); background: linear-gradient(180deg, rgba(20,11,6,0), #140b06 28px); z-index: 1; }
+  #untenReihe { display: flex; gap: 10px; } #mSpielen { flex: 1; height: 58px; font-size: 23px; letter-spacing: .02em; }
+  .kzwei { width: 66px; height: 58px; flex: none; border-radius: 13px; color: var(--gold); background: rgba(40,25,14,.95); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.55); font-size: 10px; } .kzwei small { display: block; margin-top: 2px; }
+  #leiste { display: flex; margin-top: 10px; border-top: 1px solid rgba(227,189,111,.18); }
+  #leiste button { flex: 1; padding: 7px 0 8px; color: rgba(201,180,147,.75); font-size: 11px; } #leiste button.an { color: var(--gold); } #leiste span { display: block; margin-top: 2px; }
+  #mehr .holz.gross { width: 100%; margin-bottom: 8px; }
+  #menü h1 { margin: 0 0 0 4px; font-family: var(--serif); font-weight: 400; font-size: 25px; letter-spacing: .12em; color: var(--gold);
     background: linear-gradient(180deg, #fbe7b0 0%, #e3bd6f 45%, #a8762c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
-  #unterzeile { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--leise); text-shadow: 0 2px 6px #000; margin-bottom: 8px; }
-  #startKnöpfe { margin-top: auto; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; }
-  #startKnöpfe .holz { width: 100%; height: 76px; font-size: 21px; letter-spacing: .03em; }
-  #startKnöpfe .holz.haupt { height: 88px; font-size: 25px; color: #fff3d6; }
-  #mTag small { color: var(--gold); }
-  #schalter { margin-top: 8px; text-align: center; display: flex; flex-wrap: wrap; justify-content: center; }
   .tabelle { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; } .tabelle td, .tabelle th { padding: 5px 4px; border-bottom: 1px solid rgba(227,189,111,.15); }
   .tabelle th { font-weight: 600; color: var(--leise); font-size: 12px; } .tabelle td:first-child, .tabelle th:first-child { text-align: left; } .tabelle td { color: #efe2c8; }
   .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; } .zahlen div { padding: 8px 2px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); font-size: 11px; color: var(--leise); }
-  .zahlen b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--gold); } #schalter button { color: var(--leise); font-size: 13px; padding: 8px 12px; text-shadow: 0 1px 3px #000; }
+  .zahlen b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--gold); }
 
   /* Fenster */
   .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8,4,2,.72); overflow: auto; z-index: 6; }
@@ -162,6 +190,15 @@
   <symbol id="iRechts" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="iLupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
   <symbol id="iTeilen" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/></symbol>
+  <symbol id="iFlamme" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.1 2-5.2 3.6-7.1.4 1.7 1.3 2.8 2.4 3.3C11 7.6 12.4 5 14.6 3c.3 3.1 3.9 5.6 3.9 10.6 0 4.4-2.6 7.4-6.5 7.4z"/></symbol>
+  <symbol id="iPokal" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></symbol>
+  <symbol id="iZahnrad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></symbol>
+  <symbol id="iBauer" viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="2.8"/><path d="M9.6 10.5h4.8M10.3 10.5c0 3.2-1.3 5.6-3.3 7.6h10c-2-2-3.3-4.4-3.3-7.6M6 20.5h12"/></symbol>
+  <symbol id="iRätsel" viewBox="0 0 24 24"><path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4V8z"/></symbol>
+  <symbol id="iHut" viewBox="0 0 24 24"><path d="m2.5 9.5 9.5-5 9.5 5-9.5 5-9.5-5z"/><path d="M6.5 11.6V16c1.6 1.6 3.4 2.3 5.5 2.3s3.9-.7 5.5-2.3v-4.4M21.5 9.5V15"/></symbol>
+  <symbol id="iMehr" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+  <symbol id="iZwei" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.4 2.7-5.2 5.5-5.2s4.9 1.8 5.5 5.2M14.6 14.2c.6-.3 1.2-.4 1.9-.4 2.3 0 4 1.5 4.5 4.7"/></symbol>
+  <symbol id="iUhr" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2M10 2.8h4M12 2.8v2.7"/></symbol>
   <symbol id="iAuge" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 </svg>
 <div id="app">
@@ -197,18 +234,44 @@
 </div>
 
 <div id="menü" class="an">
-  <img id="logo" src="bilder/logo.webp" alt="">
-  <h1 data-t>SCHACH</h1>
-  <div id="unterzeile" data-t>Spielen · Lernen · Rätseln</div>
-  <div id="startKnöpfe">
-    <button class="holz" id="weiter" style="display:none" data-t>Partie fortsetzen</button>
-    <button class="holz haupt" id="mSpielen"><span data-t>Spielen</span><small data-t>gegen den Computer</small></button>
-    <button class="holz" id="mTag" style="display:none"><span data-t>Tages-Aufgabe</span><small id="mTagText"></small></button>
-    <button class="holz" id="mZwei"><span data-t>Zu zweit</span><small data-t>an einem Handy</small></button>
-    <button class="holz" id="mLernen"><span data-t>Lernen</span><small data-t>Schule · Archiv · auf Zeit</small></button>
+  <div id="kopf">
+    <img id="logo" src="bilder/logo.webp" alt=""><h1 data-t>SCHACH</h1><span class="platz"></span>
+    <button class="kbtn" id="kSerie"><svg class="ik"><use href="#iFlamme"/></svg><b id="kSerieZahl">0</b></button>
+    <button class="kbtn" id="sErfolge"><svg class="ik"><use href="#iPokal"/></svg><b id="kErfolgZahl">0</b></button>
+    <button class="kbtn" id="sEinst"><svg class="ik"><use href="#iZahnrad"/></svg></button>
   </div>
-  <div id="schalter"><button id="sStat" data-t>Statistik</button><button id="sErfolge" data-t>Erfolge</button><button id="sEinst" data-t>Einstellungen</button></div>
+  <div id="karten">
+    <div class="kkarte" id="kTag"><canvas class="mini" id="miniTag" width="240" height="240"></canvas>
+      <div class="ktext"><b data-t>Tages-Aufgabe</b><small id="mTagText"></small><button class="gold" id="mTag" data-t>Lösen</button></div></div>
+    <div class="kkarte" id="kZeit"><div class="ksym"><svg class="ik"><use href="#iUhr"/></svg></div>
+      <div class="ktext"><b data-t>Aufgaben auf Zeit</b><small id="kZeitText"></small><button class="gold" id="kZeitLos" data-t>Start</button></div></div>
+    <div class="kkarte" id="kSchule"><div class="ksym"><svg class="ik"><use href="#iHut"/></svg></div>
+      <div class="ktext"><b data-t>Schachschule</b><small id="kSchuleText"></small><div class="balken"><i id="kSchuleBalken"></i></div><button class="gold" id="kSchuleLos" data-t>Weiter lernen</button></div></div>
+  </div>
+  <button class="kreihe" id="weiter" style="display:none"><canvas class="mini" id="miniWeiter" width="160" height="160"></canvas>
+    <span class="ktext"><b data-t>Partie fortsetzen</b><small id="weiterText"></small></span><svg class="ik"><use href="#iRechts"/></svg></button>
+  <div class="ktitel"><span data-t>Deine Zahlen</span><button id="sStat" data-t>Alle ansehen</button></div>
+  <div id="kacheln"></div>
+  <div class="ktitel"><span data-t>Letzte Partien</span></div>
+  <div id="verlauf"></div>
+  <div id="unten">
+    <div id="untenReihe"><button class="gold" id="mSpielen" data-t>Neue Partie</button>
+      <button class="kzwei" id="mZwei"><svg class="ik"><use href="#iZwei"/></svg><small data-t>Zu zweit</small></button></div>
+    <nav id="leiste">
+      <button class="an" id="tSpielen"><svg class="ik"><use href="#iBauer"/></svg><span data-t>Spielen</span></button>
+      <button id="tAufgaben"><svg class="ik"><use href="#iRätsel"/></svg><span data-t>Aufgaben</span></button>
+      <button id="mLernen"><svg class="ik"><use href="#iHut"/></svg><span data-t>Lernen</span></button>
+      <button id="tMehr"><svg class="ik"><use href="#iMehr"/></svg><span data-t>Mehr</span></button>
+    </nav>
+  </div>
 </div>
+<div id="mehr" class="fenster"><div class="karte">
+  <h2 data-t>Mehr</h2>
+  <button class="holz gross" id="mStat" data-t>Statistik</button>
+  <button class="holz gross" id="mErfolge" data-t>Erfolge</button>
+  <button class="holz gross" id="mEinst" data-t>Einstellungen</button>
+  <button class="holz klein" id="mehrZurück" data-t>Zurück</button>
+</div></div>
 
 <div id="neu" class="fenster"><div class="karte">
   <button id="neuZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button>
@@ -833,7 +896,7 @@ const neuZeichnen = () => { A.v++; };
 const HELL = '#ecd9b5', DUNKEL = '#6b4429';
 const BUCHST = ['', 'b', 's', 'l', 't', 'd', 'k'], BILD = {};
 for (const n of ['brett', 'brett6', 'tisch', 'logo', ...['w', 's'].flatMap(f => BUCHST.slice(1).map(t => f + t))]) {
-  const im = new Image(); im.onload = () => { BILD[n] = im; for (const k in bilder) delete bilder[k]; neuZeichnen(); flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }; im.src = 'bilder/' + n + '.webp'; }
+  const im = new Image(); im.onload = () => { BILD[n] = im; for (const k in bilder) delete bilder[k]; neuZeichnen(); try { if ($('menü').classList.contains('an')) zeichneStartseite(); } catch {} flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }; im.src = 'bilder/' + n + '.webp'; }
 const ik = n => '<svg class="ik"><use href="#' + n + '"/></svg>';
 
 /* ---------- Bretter: Holz & Gold aus dem Bild, Marmor und Ebenholz werden gemalt ---------- */
@@ -1233,6 +1296,9 @@ function merkeStatistik(e) {
   else { const ich = e.sieger < 0 ? 1 : e.sieger === P.farbe ? 0 : 2, k = s.stufen[P.stufe] || [0, 0, 0]; k[ich]++; s.stufen[P.stufe] = k;
     if (ich === 0) { s.serie = s.serieStufe === P.stufe ? s.serie + 1 : 1; s.serieStufe = P.stufe; } else s.serie = 0; }
   lager.schreib('statistik', s); P.statSerie = P.modus === 'computer' ? s.serie : 0;
+  // sc_verlauf: letzte Partien für die Startseite; e = 0 Sieg / 1 Remis / 2 Niederlage (zu zweit: 0 Weiß / 1 Remis / 2 Schwarz)
+  const v = lager.lies('verlauf', []), e2 = e.sieger < 0 ? 1 : P.modus === 'zwei' ? (e.sieger ? 2 : 0) : e.sieger === P.farbe ? 0 : 2;
+  v.unshift({ v: P.vname, m: P.modus, s: P.stufe, e: e2, n: Math.ceil(P.züge.length / 2) }); lager.schreib('verlauf', v.slice(0, 20));
 }
 function zeigeStatistik() {
   const s = lager.lies('statistik', { stufen: {}, varianten: {}, zwei: 0, serie: 0 }); let sieg = 0, remis = 0, verl = 0;
@@ -1352,6 +1418,43 @@ $('bAufgeben').onclick = () => { if (!P.aktiv) return;
 
 /* ---------- Menü ---------- */
 function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+/* ---------- Startseite ---------- */
+// Kleines Brett für Karten der Startseite; dreh = von Schwarz aus gesehen
+function miniBrett(cv, st, dreh) { const w = st.v.w, h = st.v.h, c = cv.getContext('2d'), q = cv.width / w; c.clearRect(0, 0, cv.width, cv.height);
+  const bild = brettQuelle(w, h); if (bild) { c.imageSmoothingQuality = 'high'; c.drawImage(bild, 0, 0, w * q, h * q); }
+  else for (let s = 0; s < w * h; s++) { c.fillStyle = ((s % w) + ((s / w) | 0)) % 2 ? HELL : DUNKEL; c.fillRect((s % w) * q, (h - 1 - ((s / w) | 0)) * q, q + 1, q + 1); }
+  const px = Math.round(q * 1.6), g = 1.08;
+  for (let s = 0; s < w * h; s++) { const p = st.b[s]; if (!p) continue; let k = s % w, z = h - 1 - ((s / w) | 0); if (dreh) { k = w - 1 - k; z = h - 1 - z; }
+    c.drawImage(figurBild(p, px), k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); } }
+function zeichneStartseite() {
+  const serie = serieJetzt(), erf = lager.lies('erfolge', {}), nErf = ERFOLGE.filter(x => erf[x[0]]).length;
+  $('kSerieZahl').textContent = serie; $('kSerie').classList.toggle('aus', !serie); $('kErfolgZahl').textContent = nErf;
+  if (AUFG.length) { try { const a = AUFG[aufgabeIndex(datumHeute())], st = Stellung.ausFEN(a.f); miniBrett($('miniTag'), st, st.am === 1); } catch {} } else $('kTag').style.display = 'none';
+  $('kZeitText').textContent = tx('3 Minuten · Rekord: {0}', lager.lies('rekord', 0));
+  const lek = lager.lies('lektionen', []); $('kSchuleText').textContent = lek.length >= LEKT.length ? tx('Alles geschafft!') : tx('{0} von {1} Lektionen', lek.length, LEKT.length);
+  $('kSchuleBalken').style.width = (LEKT.length ? lek.length / LEKT.length * 100 : 0) + '%';
+  const alt = lager.lies('partie', null), weiter = !!(alt && alt.züge && alt.züge.length); $('weiter').style.display = weiter ? 'flex' : 'none';
+  if (weiter) { try { const st = baueStellung(alt); miniBrett($('miniWeiter'), st, alt.modus === 'computer' && alt.farbe === 1);
+    $('weiterText').textContent = tx(VARIANTEN[alt.vname].name) + ' · ' + (alt.modus === 'zwei' ? tx('Zu zweit') : tx('Computer · Stufe {0}', alt.stufe)) + ' · ' + tx('{0} Züge', Math.ceil(alt.züge.length / 2)); } catch {} }
+  const s = lager.lies('statistik', { stufen: {} }); let sieg = 0; for (const k of Object.values(s.stufen || {})) sieg += k[0];
+  const kachel = (zahl, text, id) => `<button class="kachel" data-k="${id}"><b>${zahl}</b>${text}</button>`;
+  $('kacheln').innerHTML = kachel(sieg, tx('Siege'), 's') + kachel(lager.lies('geschafft', 0) || '–', tx('höchste Stufe'), 's') + kachel(lager.lies('aufgabenGelöst', []).length, tx('Aufgaben gelöst'), 's') + kachel(nErf + '/' + ERFOLGE.length, tx('Erfolge'), 'e');
+  const v = lager.lies('verlauf', []);
+  $('verlauf').innerHTML = v.length ? v.slice(0, 5).map(x => { const titel = x.m === 'zwei' ? tx(x.e === 1 ? 'Unentschieden' : x.e === 0 ? 'Weiß gewinnt' : 'Schwarz gewinnt') : tx(['Sieg', 'Unentschieden', 'Niederlage'][x.e]);
+    return `<div class="vzeile"><span class="punkt p${x.m === 'zwei' ? 1 : x.e}"></span><span><b>${titel}</b><small>${tx(VARIANTEN[x.v] ? VARIANTEN[x.v].name : 'Normal')} · ${x.m === 'zwei' ? tx('Zu zweit') : tx('Computer · Stufe {0}', x.s)} · ${tx('{0} Züge', x.n)}</small></span></div>`; }).join('')
+    : `<div class="vleer">${tx('Noch keine Partie gespielt – leg los!')}</div>`;
+}
+$('kacheln').onclick = e => { const b = e.target.closest('.kachel'); if (b) (b.dataset.k === 'e' ? zeigeErfolge : zeigeStatistik)(); };
+$('kTag').onclick = e => { if (e.target.closest('#mTag')) return; starteAufgabe(); };
+$('kZeit').onclick = () => starteZeit();
+$('kSchule').onclick = () => { const f = lager.lies('lektionen', []); let nr = 0; while (nr < LEKT.length - 1 && f.includes(nr)) nr++; starteLektion(nr); };
+$('kSerie').onclick = () => starteAufgabe();
+$('tSpielen').onclick = () => $('menü').scrollTo({ top: 0, behavior: 'smooth' });
+$('tAufgaben').onclick = () => { zeigeArchiv(); P.listeHeim = true; };
+$('tMehr').onclick = () => $('mehr').classList.add('an');
+$('mehrZurück').onclick = () => $('mehr').classList.remove('an');
+$('mehr').addEventListener('click', e => { if (e.target === $('mehr')) $('mehr').classList.remove('an'); });
+for (const [m, z] of [['mStat', 'sStat'], ['mErfolge', 'sErfolge'], ['mEinst', 'sEinst']]) $(m).onclick = () => { $('mehr').classList.remove('an'); $(z).click(); };
 function zeichneMenü() {
   for (const b of $('wModus').children) b.classList.toggle('an', b.dataset.modus === E.modus);
   const v = $('wVariante'); v.innerHTML = ''; for (const k of Object.keys(VARIANTEN)) { const b = document.createElement('button'); b.className = 'wahl' + (k === E.vname ? ' an' : ''); b.dataset.variante = k; b.innerHTML = `${tx(VARIANTEN[k].name)}<small>${tx(VARIANTEN[k].kurz)}</small>`; b.onclick = () => { E.vname = k; speichereE(); zeichneMenü(); }; v.appendChild(b); }
@@ -1362,8 +1465,8 @@ function zeichneMenü() {
   $('hGefahr').classList.toggle('an', !!E.gefahr);
   $('sTon').innerHTML = tx('Ton') + '<small>' + tx(E.ton ? 'an' : 'aus') + '</small>'; $('sTon').classList.toggle('an', !!E.ton);
   $('sVib').innerHTML = tx('Vibration') + '<small>' + tx(E.vib ? 'an' : 'aus') + '</small>'; $('sVib').classList.toggle('an', !!E.vib);
-  const alt = lager.lies('partie', null); $('weiter').style.display = alt && alt.züge && alt.züge.length ? 'block' : 'none';
-  if (AUFG.length) { const t = lager.lies('tag', null), heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], serie = serieJetzt(); $('mTag').style.display = 'block';
+  zeichneStartseite();
+  if (AUFG.length) { const t = lager.lies('tag', null), heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], serie = serieJetzt();
     const folge = n => ' · ' + tx('{0} Tage in Folge', n);
     $('mTagText').textContent = t && t.datum === heute ? (t.ok ? '✓ ' + tx('heute gelöst') + (serie > 1 ? folge(serie) : '') : tx('heute nicht geschafft – nochmal üben')) : tx('Heute: Matt in {0}', a.n) + (serie ? folge(serie) : ''); }
 }
@@ -1500,7 +1603,7 @@ function zeigeLernen() { const gel = lager.lies('aufgabenGelöst', []).length, l
   $('lSchuleText').textContent = tx('{0} Lektionen · {1} geschafft', LEKT.length, lek); $('lArchivText').textContent = tx('{0} Aufgaben · {1} gelöst', AUFG.length, gel);
   $('lZeitText').textContent = tx('3 Minuten · Rekord: {0}', rek); $('lernen').classList.add('an'); }
 function liste(titel, text, html, klasse) { $('listeTitel').textContent = titel; $('listeText').textContent = text; const el = $('listeInhalt'); el.className = klasse; el.innerHTML = html; el.scrollTop = 0;
-  $('lernen').classList.remove('an'); $('ergebnis').classList.remove('an'); $('liste').classList.add('an'); return el; }
+  P.listeHeim = false; $('lernen').classList.remove('an'); $('ergebnis').classList.remove('an'); $('liste').classList.add('an'); return el; }
 function zeigeArchiv() { const gel = lager.lies('aufgabenGelöst', []);
   const el = liste(tx('Aufgaben-Archiv'), tx('{0} von {1} gelöst. Tippe eine Nummer an.', gel.length, AUFG.length), AUFG.map((a, i) => `<button class="wahl${gel.includes(i) ? ' erledigt' : ''}" data-nr="${i}">${i + 1}</button>`).join(''), 'raster');
   el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteAufgabe(+b.dataset.nr, 'archiv'); } }; }
@@ -1509,7 +1612,7 @@ function zeigeLektionen() { const fertig = lager.lies('lektionen', []);
   el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteLektion(+b.dataset.nr); } }; }
 $('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
 $('lArchiv').onclick = zeigeArchiv; $('lSchule').onclick = zeigeLektionen; $('lZeit').onclick = () => { $('lernen').classList.remove('an'); starteZeit(); };
-$('listeZurück').onclick = () => { $('liste').classList.remove('an'); if ($('listeTitel').textContent === tx('Erfolge') && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else zumMenü(); };
+$('listeZurück').onclick = () => { $('liste').classList.remove('an'); if (P.listeHeim && $('menü').classList.contains('an')) return; if ($('listeTitel').textContent === tx('Erfolge') && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else zumMenü(); };
 for (const f of ['lernen', 'liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
 
 // Aufgaben auf Zeit: 3 Minuten, so viele wie möglich (Matt in 2 zuerst, dann auch Matt in 3)

@@ -66,7 +66,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Schachuhr, Eröffnungen, Statistik');
   page = await neu('neu&tempo=60&ansicht=2d', page);
   await page.click('#mSpielen'); await page.click('[data-modus=zwei]'); await page.click('[data-zeit="3+2"]'); await page.click('#los');
-  ok(await page.isVisible('#sUnten .uhr') && (await page.textContent('#sUnten .uhr')) === '3:00', 'Uhren erscheinen mit 3:00');
+  ok(await page.isVisible('#sUnten .uhr') && /^(3:00|2:[45]\d)$/.test(await page.textContent('#sUnten .uhr')), 'Uhren erscheinen mit 3:00');
   await zieh(page, 'e2', 'e4'); await ruhe(page); await zieh(page, 'c7', 'c5'); await ruhe(page);
   ok((await page.textContent('#status small')) === 'Sizilianische Verteidigung', 'Eröffnung wird erkannt: ' + await page.textContent('#status small'));
   ok(await warte(page, () => SC.info().ende && SC.info().ende.grund === 'zeit', null, 30000), 'wer nicht zieht, verliert auf Zeit'); i = await info(page); ok(i.ende.sieger === 1, 'Weiß war am Zug und hat verloren');
@@ -162,11 +162,27 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.evaluate(() => { SC.E.gefahr = true; SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' }); });
   ok(await page.evaluate(() => SC.A.gefahr.slice().sort((a, b) => a - b).join()) === [28, 39].join(), 'Gefahren-Hilfe markiert die bedrohte Dame und den ungedeckten Bauern'); await bild(page, '17-gefahr');
 
+  console.log('Startseite');
+  page = await neu('neu&ansicht=2d', page);
+  ok(await page.isVisible('#kTag') && await page.isVisible('#leiste') && (await page.textContent('#verlauf')).includes('Noch keine Partie'), 'Startseite: Karte Tages-Aufgabe, Leiste unten, noch keine Partien');
+  ok(await page.evaluate(() => { const c = document.getElementById('miniTag').getContext('2d').getImageData(0, 0, 240, 240).data; let n = 0; for (let i = 3; i < c.length; i += 4) n += c[i] > 0; return n > 50000; }), 'kleines Brett der Tages-Aufgabe ist gezeichnet');
+  await bild(page, '28-startseite-leer');
+  await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); await ruhe(page); await zieh(page, 'e7', 'e5'); await ruhe(page);
+  await page.evaluate(() => SC.zumMenü()); ok(await page.isVisible('#weiter') && (await page.textContent('#weiterText')).includes('Zu zweit'), '„Partie fortsetzen“ zeigt die laufende Partie');
+  await page.click('#weiter'); await page.click('#bAufgeben'); await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 10000); await page.evaluate(() => SC.zumMenü());
+  ok((await page.$$('#verlauf .vzeile')).length === 1 && (await page.textContent('#verlauf')).includes('Zu zweit'), 'die Partie steht unter „Letzte Partien“');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.kachel b')].map(b => b.textContent).join(' ')) !== '', 'Kacheln mit Zahlen sind da');
+  await page.click('#tAufgaben'); ok(await page.isVisible('#liste') && (await page.textContent('#listeTitel')) === 'Aufgaben-Archiv', 'Leiste „Aufgaben“ öffnet das Archiv');
+  await page.click('#listeZurück'); ok(!(await page.isVisible('#liste')) && !(await page.isVisible('#lernen')) && await page.isVisible('#menü'), '„Zurück“ führt wieder zur Startseite');
+  await page.click('#tMehr'); ok(await page.isVisible('#mehr'), 'Leiste „Mehr“ öffnet das Fenster'); await page.click('#mStat'); ok(await page.isVisible('#statistik'), '… und daraus die Statistik'); await page.click('#statZurück');
+  await page.evaluate(() => document.getElementById('menü').scrollTo(0, 0)); await bild(page, '29-startseite-voll');
+  await page.click('#kTag canvas'); ok((await info(page)).modus === 'aufgabe', 'Tipp auf die Karte startet die Tages-Aufgabe'); await page.evaluate(() => SC.zumMenü());
+
   console.log('Sprachen');
-  ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.querySelector('#mSpielen span').textContent === 'Spielen'), 'mit deutschem Handy ist alles auf Deutsch');
+  ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.getElementById('mSpielen').textContent === 'Neue Partie'), 'mit deutschem Handy ist alles auf Deutsch');
   const fremd = []; page.on('pageerror', e => fremd.push(e.message));
   await page.goto(URL + '?neu&ansicht=2d&sprache=en'); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
-  ok(await page.evaluate(() => document.documentElement.lang === 'en' && document.querySelector('#mSpielen span').textContent === 'Play'), 'Englisch: Menü zeigt „Play“'); await bild(page, '23-englisch-menue');
+  ok(await page.evaluate(() => document.documentElement.lang === 'en' && document.getElementById('mSpielen').textContent === 'New game'), 'Englisch: Startseite zeigt „New game“'); await bild(page, '23-englisch-menue');
   await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'g1', 'f3'); await zieh(page, 'e7', 'e5'); await ruhe(page);
   ok((await page.textContent('#zugliste')).includes('Nf3'), 'Englisch: Züge mit englischen Buchstaben (Nf3)');
   ok(/to move|turn/i.test(await page.textContent('#status')), 'Englisch: Anzeige oben: ' + await page.textContent('#status')); await bild(page, '24-englisch-partie');

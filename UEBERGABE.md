@@ -47,6 +47,9 @@ Der User hat aus allen Vorschlägen **alles** gewählt. Gebaut und jeweils im si
    **Maschinell übersetzt, nicht gegengelesen.** Eröffnungsnamen gibt es nur deutsch und englisch (andere Sprachen zeigen englisch).
 6. Anleitungen nachgeführt.
 
+Danach: **neue Startseite** nach einem Bildschirmfoto seiner gewohnten Schach-App („mehr in diese Richtung“):
+Karten, Kacheln mit Zahlen, letzte Partien, großer Knopf „Neue Partie“, Leiste unten – im eigenen Stil, ohne fremde Bilder/Namen.
+
 ## 7. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

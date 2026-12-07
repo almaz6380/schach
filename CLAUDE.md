@@ -38,7 +38,11 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift: Georgia (Überschriften, Knöpfe). Knöpfe: Klasse `holz`
 (Holzknopf-Bild als `border-image`). Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
 3D: `Ansicht3D` lädt `modelle/figuren.*` (`this.modell`), Material Elfenbein/Ebenholz mit Lack, Goldringe nach Tabelle `RINGE`, warme Spiegelungen über `PMREMGenerator`. `BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
-Startseite `#menü`: Logo, „SCHACH“, Knöpfe Spielen / Tages-Aufgabe / Zu zweit / Lernen, unten Statistik / Erfolge / Einstellungen.
+Startseite `#menü` (vom User am 07.12. nach dem Vorbild großer Schach-Apps gewünscht, aber im eigenen Holz-&-Gold-Stil):
+Kopfleiste (Logo, Serie `#kSerie`, Erfolge `#sErfolge`, Zahnrad `#sEinst`), wischbare Karten `#karten` (Tages-Aufgabe mit kleinem Brett,
+Aufgaben auf Zeit, Schachschule), `#weiter` (Partie fortsetzen), Kacheln `#kacheln`, „Letzte Partien“ `#verlauf` (`sc_verlauf`),
+unten fest: Gold-Knopf „Neue Partie“ `#mSpielen`, `#mZwei`, Leiste Spielen / Aufgaben / Lernen (`#mLernen`) / Mehr (`#mehr`).
+`zeichneStartseite()` füllt alles, `miniBrett(canvas, stellung, dreh)` zeichnet die kleinen Bretter.
 Fenster: `#neu` (neue Partie), `#lernen`, `#liste` (Archiv, Lektionen, Erfolge), `#einst` (Brett, Ton, Vibration, Sprache), `#statistik`, `#geteilt`.
 Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBrett` selbst.
 

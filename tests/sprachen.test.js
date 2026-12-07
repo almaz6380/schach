@@ -6,7 +6,17 @@ const wurzel = path.join(__dirname, '..'), h = fs.readFileSync(path.join(wurzel,
 function schlüssel() {
   const k = new Set(), add = s => { if (s && s.trim() && !s.includes('\n')) k.add(s); };
   for (const m of h.matchAll(/\btx\('((?:[^'\\\n]|\\.)*)'/g)) add(m[1].replace(/\\'/g, "'"));
-  for (const m of h.matchAll(/\btx\([^;\n]*?\?\s*'((?:[^'\\\n]|\\.)*)'\s*:\s*'((?:[^'\\\n]|\\.)*)'\s*[,)]/g)) { add(m[1]); add(m[2]); }
+  // tx(Bedingung ? 'A' : x ? 'B' : 'C', …): das erste Argument ausschneiden und alle Texte darin nehmen
+  for (const m of h.matchAll(/\btx\(/g)) {
+    let i = m.index + 3, tiefe = 0, arg = '';
+    for (; i < h.length; i++) { const c = h[i];
+      if (c === "'" || c === '`') { let j = i + 1; while (j < h.length && h[j] !== c) j += h[j] === '\\' ? 2 : 1; arg += h.slice(i, j + 1); i = j; continue; }
+      if ('([{'.includes(c)) tiefe++; else if (')]}'.includes(c)) { if (!tiefe) break; tiefe--; } else if (c === ',' && !tiefe) break;
+      arg += c; }
+    arg = arg.replace(/[=!]==\s*'(?:[^'\\]|\\.)*'/g, ''); // Vergleiche wie P.modus === 'computer' sind keine Texte
+    if (arg.includes('?')) for (const x of arg.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) add(x[1]);
+  }
+  for (const m of h.matchAll(/\btx\(\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) add(x[1]);
   for (const m of h.matchAll(/\btx\(\{([^}]*)\}/g)) for (const x of m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)) add(x[1]);
   for (const m of h.matchAll(/<[^>]*\bdata-t\b[^>]*>([^<]*)</g)) add(m[1].trim());
   const ev = re => { const m = re.exec(h); if (!m) throw new Error('nicht gefunden: ' + re); return eval('(' + m[1] + ')'); };
