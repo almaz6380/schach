@@ -66,6 +66,7 @@ Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBret
 | `neueUhr`, `uhrTick` | Schachuhr (läuft mit `performance.now()`, außerhalb des SIM-Blocks) |
 | `merkeStatistik`, `ERÖFF`/`eröffnung` | Statistik (`sc_statistik`), Name der Eröffnung |
 | `starteLektion`, `zeigeArchiv`, `starteZeit`, `gefahren` | Schachschule (`sc_lektionen`), Archiv, auf Zeit (`sc_rekord`), Gefahren-Hilfe |
+| `dreheBrett`, `passeDrehung` | Brett sichtbar herumdrehen (3D: `drehStart`, 2D: Web-Animation am Canvas); zu zweit automatisch zum Spieler am Zug, Schalter `E.autoDreh`. Während der Drehung sind Tipps gesperrt (`A.drehLauf`, `A.drehBald`) |
 | `ERFOLGE`, `erfolg(id)` | 21 Abzeichen (`sc_erfolge`), Einblendung oben |
 | `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
 | `window.SC` | Für Tests: `info()`, `tippe`, `feldPunkt`, `neuePartie`, … |

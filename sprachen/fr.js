@@ -284,6 +284,8 @@ SPRACHEN.fr = {
   "höchste Stufe": "meilleur niveau",
   "{0} Züge": "{0} coups",
   "{0} von {1} Lektionen": "{0} leçons sur {1}",
+  "Brett dreht sich mit": "L'échiquier tourne",
+  "beim Spiel zu zweit zum Spieler am Zug": "à deux, vers le joueur qui a le trait",
   lektionen: [
     { titel: "La tour", text: "La tour se déplace en ligne droite : en avant, en arrière ou sur le côté – aussi loin qu'elle veut, mais elle ne saute pas par-dessus les pièces. Prends le pion noir avec la tour.", tipp: "La tour en a1 peut monter toute la colonne a.", fertig: "Exactement ! Prendre, c'est aller sur la case d'une pièce adverse." },
     { titel: "Le fou", text: "Le fou se déplace en diagonale, aussi loin qu'il veut. Il reste toujours sur les cases de sa couleur. Prends le pion en h6.", tipp: "Suis la diagonale de c1 vers le haut à droite.", fertig: "Super ! Chaque joueur a un fou pour les cases claires et un pour les cases foncées." },

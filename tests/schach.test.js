@@ -17,7 +17,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   const warte = (page, f, arg, ms = 90000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true).catch(() => false);
   const bild = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.png'), timeout: 90000 });
   const ruhe = page => warte(page, () => !SC.A.anim && !SC.P.denkt);
-  const tipp = async (page, feld) => { const p = await page.evaluate(f => SC.feldPunkt(f), feld); await page.mouse.click(p.x, p.y); await page.waitForTimeout(60); };
+  const gedreht = page => warte(page, () => !SC.A.drehLauf && !SC.A.drehBald, null, 20000);
+  const tipp = async (page, feld) => { await gedreht(page); const p = await page.evaluate(f => SC.feldPunkt(f), feld); await page.mouse.click(p.x, p.y); await page.waitForTimeout(60); };
   const F = name => 'abcdefgh'.indexOf(name[0]) + (+name[1] - 1) * 8;
   const zieh = async (page, von, nach) => { await tipp(page, F(von)); await tipp(page, F(nach)); };
 
@@ -41,7 +42,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   { const a = await page.evaluate(f => SC.feldPunkt(f), F('g1')), b = await page.evaluate(f => SC.feldPunkt(f), F('f3')); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 3 }); await page.mouse.move(b.x, b.y, { steps: 3 }); await page.mouse.up(); }
   ok(await warte(page, () => SC.info().texte[0] === 'Sf3'), 'Figur lässt sich auch mit dem Finger ziehen'); await warte(page, () => SC.info().züge >= 2 && !SC.P.denkt); await ruhe(page);
   await tipp(page, F('a7')); ok((await info(page)).wahl === -1, 'fremde Figuren lassen sich nicht wählen');
-  await page.click('#bDreh'); ok((await info(page)).dreh === true, 'Brett lässt sich drehen'); await page.click('#bDreh');
+  await page.click('#bDreh'); ok(await page.evaluate(() => SC.A.drehLauf) && await gedreht(page) && (await info(page)).dreh === true, 'Brett dreht sich sichtbar herum'); await page.click('#bDreh'); await gedreht(page);
   await page.click('#bTipp'); ok(await warte(page, () => SC.A.pfeile.length === 1), 'Tipp zeigt einen Pfeil');
 
   console.log('3D-Ansicht');
@@ -125,7 +126,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   { const r = await page.evaluate(() => { const b = document.getElementById('brett').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
     await page.mouse.move(r.x, r.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) await page.mouse.move(r.x + k * 12, r.y); await page.mouse.up();
     ok(await page.evaluate(() => SC.drei().azi > .3 && SC.info().züge === 0), 'Wischen dreht das 3D-Brett, ohne einen Zug zu machen'); await page.waitForTimeout(600); await bild(page, '19-marmor-gedreht'); }
-  await page.click('#bDreh'); ok(await page.evaluate(() => SC.drei().azi === 0), '„Drehen“ stellt den Blick zurück'); await page.click('#bDreh'); await page.waitForTimeout(1200);
+  await page.click('#bDreh'); ok(await page.evaluate(() => SC.drei().azi === 0), '„Drehen“ stellt den Blick zurück'); await gedreht(page); await page.click('#bDreh'); await gedreht(page); await page.waitForTimeout(300);
   await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'Ziehen in 3D klappt weiterhin');
   await page.click('#bAufgeben'); ok(await warte(page, () => !!SC.lager.lies('erfolge', {}).partie, null, 10000), 'Erfolg „Erste Partie“ wird nach dem Aufgeben freigeschaltet'); await page.waitForTimeout(400); await bild(page, '19b-erfolg');
   await page.evaluate(() => SC.zumMenü()); await page.click('#sErfolge'); ok((await page.$$('#listeInhalt .erfolg')).length >= 20, 'Erfolge-Seite zeigt alle Abzeichen'); await bild(page, '20-erfolge'); await page.click('#listeZurück');
@@ -161,6 +162,15 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an') && document.getElementById('ergTitel').textContent.includes('Zeit'), null, 30000), 'nach Ablauf der Zeit kommt die Auswertung');
   await page.evaluate(() => { SC.E.gefahr = true; SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' }); });
   ok(await page.evaluate(() => SC.A.gefahr.slice().sort((a, b) => a - b).join()) === [28, 39].join(), 'Gefahren-Hilfe markiert die bedrohte Dame und den ungedeckten Bauern'); await bild(page, '17-gefahr');
+
+  console.log('Brett dreht sich zu zweit');
+  page = await neu('neu&ansicht=2d', page);
+  await page.click('#mZwei'); ok(await page.isVisible('#hDreh') && await page.evaluate(() => document.getElementById('hDreh').classList.contains('an')), 'Schalter „Brett dreht sich mit“ ist da und an'); await bild(page, '30-schalter-drehen');
+  await page.click('#los'); await zieh(page, 'e2', 'e4'); ok(await gedreht(page) && (await info(page)).dreh === true, 'nach Weiß dreht sich das Brett zu Schwarz');
+  await zieh(page, 'e7', 'e5'); ok(await gedreht(page) && (await info(page)).dreh === false && (await info(page)).züge === 2, 'nach Schwarz dreht es sich zurück, beide Züge kamen an');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#mZwei'); await page.click('#hDreh'); await page.click('#los'); await zieh(page, 'd2', 'd4'); await ruhe(page); await page.waitForTimeout(600);
+  ok((await info(page)).dreh === false && !(await page.evaluate(() => SC.A.drehLauf)), 'Schalter aus: das Brett bleibt stehen');
+  await page.evaluate(() => { SC.E.autoDreh = true; });
 
   console.log('Startseite');
   page = await neu('neu&ansicht=2d', page);

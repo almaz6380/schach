@@ -284,6 +284,8 @@ SPRACHEN.zh = {
   "höchste Stufe": "最高级别",
   "{0} Züge": "{0} 步",
   "{0} von {1} Lektionen": "{1} 课中完成 {0} 课",
+  "Brett dreht sich mit": "棋盘随之旋转",
+  "beim Spiel zu zweit zum Spieler am Zug": "双人对局时转向轮到走棋的一方",
   lektionen: [
     { titel: "车", text: "车走直线：向前、向后或向侧面，想走多远都行，但不能越过其他棋子。用车吃掉黑兵。", tipp: "a1 上的车可以沿整条 a 线向上走。", fertig: "就是这样！吃子就是走到对方棋子所在的格子上。" },
     { titel: "象", text: "象斜着走，想走多远都行，而且始终待在同一种颜色的格子上。吃掉 h6 上的兵。", tipp: "从 c1 沿斜线向右上方走。", fertig: "很好！每位棋手都有一个走白格的象和一个走黑格的象。" },

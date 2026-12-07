@@ -284,6 +284,8 @@ SPRACHEN.pt = {
   "höchste Stufe": "melhor nível",
   "{0} Züge": "{0} lances",
   "{0} von {1} Lektionen": "{0} de {1} lições",
+  "Brett dreht sich mit": "O tabuleiro gira",
+  "beim Spiel zu zweit zum Spieler am Zug": "a dois, para quem vai jogar",
   lektionen: [
     { titel: "A torre", text: "A torre anda em linha reta: para frente, para trás ou para o lado – quantas casas quiser, mas não pula peças. Capture o peão preto com a torre.", tipp: "A torre em a1 pode subir por toda a coluna a.", fertig: "Isso mesmo! Capturar é ir para a casa da peça adversária." },
     { titel: "O bispo", text: "O bispo anda na diagonal, quantas casas quiser. Ele fica sempre na cor da sua casa. Capture o peão em h6.", tipp: "Siga a diagonal de c1 para cima, à direita.", fertig: "Ótimo! Cada jogador tem um bispo das casas claras e um das escuras." },

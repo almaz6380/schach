@@ -284,6 +284,8 @@ SPRACHEN.pl = {
   "höchste Stufe": "najwyższy poziom",
   "{0} Züge": "{0} ruchów",
   "{0} von {1} Lektionen": "{0} z {1} lekcji",
+  "Brett dreht sich mit": "Plansza się obraca",
+  "beim Spiel zu zweit zum Spieler am Zug": "przy grze we dwoje do gracza na ruchu",
   lektionen: [
     { titel: "Wieża", text: "Wieża porusza się prosto: do przodu, do tyłu albo w bok – tak daleko, jak chce, ale nie przeskakuje bierek. Zbij wieżą czarnego piona.", tipp: "Wieża z a1 może iść w górę całej kolumny a.", fertig: "Właśnie tak! Bicie oznacza: wejść na pole bierki przeciwnika." },
     { titel: "Goniec", text: "Goniec porusza się po skosie, tak daleko, jak chce. Zawsze zostaje przy tym na polach swojego koloru. Zbij piona na h6.", tipp: "Idź po skosie od c1 w prawo do góry.", fertig: "Super! Każdy gracz ma jednego gońca na jasne i jednego na ciemne pola." },

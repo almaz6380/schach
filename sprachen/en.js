@@ -284,6 +284,8 @@ SPRACHEN.en = {
   "höchste Stufe": "best level",
   "{0} Züge": "{0} moves",
   "{0} von {1} Lektionen": "{0} of {1} lessons",
+  "Brett dreht sich mit": "Board turns along",
+  "beim Spiel zu zweit zum Spieler am Zug": "in two-player games, to whoever is to move",
   lektionen: [
     { titel: "The rook", text: "The rook moves in straight lines: forward, back or sideways – as far as it likes, but it can't jump over pieces. Capture the black pawn with the rook.", tipp: "The rook on a1 can move all the way up the a-file.", fertig: "Exactly! Capturing means moving onto the square of an enemy piece." },
     { titel: "The bishop", text: "The bishop moves diagonally, as far as it likes. It always stays on squares of the same color. Capture the pawn on h6.", tipp: "Follow the diagonal from c1 up to the right.", fertig: "Great! Each player has one bishop for light squares and one for dark squares." },

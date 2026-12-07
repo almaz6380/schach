@@ -284,6 +284,8 @@ SPRACHEN.tr = {
   "höchste Stufe": "en iyi seviye",
   "{0} Züge": "{0} hamle",
   "{0} von {1} Lektionen": "{1} dersten {0}",
+  "Brett dreht sich mit": "Tahta döner",
+  "beim Spiel zu zweit zum Spieler am Zug": "iki kişilik oyunda sırası gelen oyuncuya",
   lektionen: [
     { titel: "Kale", text: "Kale düz gider: ileri, geri ya da yana – istediği kadar, ama taşların üzerinden atlayamaz. Siyah piyonu kaleyle al.", tipp: "a1'deki kale bütün a hattı boyunca yukarı çıkabilir.", fertig: "Aynen böyle! Almak, rakip taşın karesine gitmek demektir." },
     { titel: "Fil", text: "Fil çapraz gider, istediği kadar. Hep kendi renkteki karelerde kalır. h6'daki piyonu al.", tipp: "c1'den sağ yukarı doğru çaprazı izle.", fertig: "Harika! Her oyuncunun açık kareler için bir, koyu kareler için bir fili vardır." },

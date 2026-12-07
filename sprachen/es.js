@@ -284,6 +284,8 @@ SPRACHEN.es = {
   "höchste Stufe": "mejor nivel",
   "{0} Züge": "{0} jugadas",
   "{0} von {1} Lektionen": "{0} de {1} lecciones",
+  "Brett dreht sich mit": "El tablero gira",
+  "beim Spiel zu zweit zum Spieler am Zug": "en partidas a dos, hacia quien mueve",
   lektionen: [
     { titel: "La torre", text: "La torre se mueve en línea recta: hacia delante, atrás o a los lados – tan lejos como quiera, pero no salta sobre piezas. Captura el peón negro con la torre.", tipp: "La torre de a1 puede subir por toda la columna a.", fertig: "¡Eso es! Capturar significa moverse a la casilla de una pieza rival." },
     { titel: "El alfil", text: "El alfil se mueve en diagonal, tan lejos como quiera. Siempre se queda en casillas de su color. Captura el peón de h6.", tipp: "Sigue la diagonal desde c1 hacia arriba a la derecha.", fertig: "¡Genial! Cada jugador tiene un alfil para casillas claras y otro para oscuras." },
