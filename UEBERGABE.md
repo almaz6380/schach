@@ -29,8 +29,15 @@ Stufe 3 gegen 1: 100 %, Stufe 5 gegen 3: 95 %, Stufe 7 gegen 5: 80 %, Stufe 8 ge
 Stufe 10 rechnet etwa eine halbe Sekunde je Zug (auf dem Testrechner; auf dem Handy langsamer).
 **Wie stark die Stufen für Menschen sind, ist ungeprüft.**
 
-## 5. Offen / nächste Schritte
+## 5. Neues Aussehen (07.12.)
+Der User fand das erste Design „eine Katastrophe“ und wählte **Edles Holz & Gold**. Er hat 8 Bilder erzeugt
+(Prompts siehe Verlauf; Vorlagen in `bilder/vorlagen/`). Eingebaut: Startseite mit Kaminzimmer-Bild und Logo,
+Holzknöpfe, Holztisch, Ahorn-Walnuss-Brett (2D und als 3D-Textur), Elfenbein- und Ebenholz-Figuren im 2D-Brett.
+Die 3D-Figuren sind noch einfache Drehkörper aus dem Code (nur umgefärbt).
+
+## 6. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)?
-2. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, weitere Varianten
+2. **3D-Figuren** als echte Modelle (z. B. Tripo) im Stil der Elfenbein/Ebenholz-Bilder.
+3. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, weitere Varianten
    (Räuberschach, Atomschach brauchen eigene Zugregeln), Offline-Betrieb.

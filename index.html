@@ -3,133 +3,185 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#14171c">
+<meta name="theme-color" content="#1a0f09">
 <title>Schach</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" as="image" href="bilder/start.webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  :root { --gold: #e8c170; --tinte: #14171c; --karte: #222831; --feld: #2c343f; --text: #f1ead9; --leise: #a9b0bb; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, #2a323d 0%, #14171c 70%); color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; touch-action: manipulation; }
+  :root { --gold: #e3bd6f; --gold2: #b8893c; --elfenbein: #f4e9d2; --leise: #c9b493; --holz: #2a1a10; --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--elfenbein); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #120a06 url(bilder/tisch.webp) center / cover no-repeat;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; touch-action: manipulation; cursor: pointer; }
+  svg.ik { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; margin: 0 auto; }
+  /* Holzknopf aus dem Bild, Mitte wird gedehnt */
+  .holz { border-style: solid; border-color: transparent; border-width: 13px 18px; border-image: url(bilder/knopf.webp) 70 95 fill / 13px 18px stretch; background: none;
+    color: var(--elfenbein); font-family: var(--serif); text-shadow: 0 1px 2px rgba(0,0,0,.85); filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); }
+  .holz:active { transform: scale(.97); filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)) brightness(1.15); }
+  .holz:disabled { opacity: .4; }
+  .holz small { display: block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 1px; text-shadow: 0 1px 2px #000; }
+
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  #oben { width: 100%; max-width: 560px; box-sizing: border-box; display: grid; grid-template-columns: 48px 1fr 64px; align-items: center; padding: 6px 8px 2px; }
-  #oben button { height: 40px; border-radius: 12px; background: var(--feld); font-weight: 700; font-size: 15px; }
-  #bMenü { font-size: 20px; }
-  #status { text-align: center; font-size: 16px; font-weight: 700; min-height: 22px; padding: 0 6px; }
-  #status small { display: block; font-size: 12px; font-weight: 500; color: var(--leise); }
-  .streifen { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 12px; min-height: 30px; font-size: 14px; }
-  .streifen .wer { font-weight: 700; white-space: nowrap; }
-  .streifen .wer i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); vertical-align: -1px; }
-  .streifen .beute { flex: 1; color: var(--leise); font-size: 15px; letter-spacing: -1px; white-space: nowrap; overflow: hidden; }
-  .streifen .beute b { letter-spacing: 0; font-size: 12px; margin-left: 5px; color: var(--gold); }
+  #oben { width: 100%; max-width: 560px; box-sizing: border-box; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 8px 8px 2px; gap: 4px; }
+  #oben .holz { height: 46px; padding: 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+  #bAnsicht { color: var(--gold); }
+  #status { text-align: center; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); text-shadow: 0 2px 6px #000; padding: 0 4px; }
+  #status small { display: block; font-family: system-ui, sans-serif; font-size: 12px; color: var(--leise); margin-top: 1px; }
+  .streifen { width: calc(100% - 20px); max-width: 540px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 5px 12px; margin: 6px 0; min-height: 34px; font-size: 14px;
+    border-radius: 12px; background: linear-gradient(180deg, rgba(48,30,18,.82), rgba(26,16,9,.82)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.28), 0 4px 12px rgba(0,0,0,.35); }
+  .streifen .wer { font-family: var(--serif); font-size: 16px; white-space: nowrap; }
+  .streifen .wer i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; box-shadow: 0 0 0 1.5px var(--gold2); }
+  .streifen .beute { flex: 1; color: var(--leise); font-size: 15px; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-align: right; }
+  .streifen .beute b { letter-spacing: 0; font-size: 12px; margin-left: 6px; color: var(--gold); }
   .streifen .extra { font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .streifen.dran { box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 16px rgba(227,189,111,.25), 0 4px 12px rgba(0,0,0,.35); }
   .streifen.dran .wer { color: var(--gold); }
+  #sOben { margin-top: auto; }
   #mitte { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
-  #sOben { margin-top: auto; } #knöpfe, #rück { margin-top: auto; }
-  #brett { position: relative; width: min(100vw, 560px, calc(100vh - 262px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); aspect-ratio: 1; touch-action: none; }
+  #brett { position: relative; width: min(100vw, 560px, calc(100vh - 286px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); aspect-ratio: 1; touch-action: none; }
   #brett canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #c2 { border-radius: 6px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
-  #umwandlung { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 8px; background: rgba(10,12,16,.6); border-radius: 6px; }
+  #c2 { border-radius: 4px; box-shadow: 0 0 0 5px #3a2315, 0 0 0 6.5px rgba(227,189,111,.65), 0 14px 36px rgba(0,0,0,.7); }
+  #umwandlung { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 8px; background: rgba(12,7,4,.66); border-radius: 6px; }
   #umwandlung.an { display: flex; }
-  #umwandlung button { width: 21%; aspect-ratio: 1; border-radius: 16px; background: #e9dcc3; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #umwandlung button { width: 21%; aspect-ratio: 1; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #5a3a24, #2a190e); box-shadow: inset 0 0 0 1.5px var(--gold), 0 6px 18px rgba(0,0,0,.6); }
   #umwandlung canvas { position: static; width: 100%; height: 100%; }
-  #zugliste { width: 100%; max-width: 560px; box-sizing: border-box; height: 30px; padding: 0 10px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; font-size: 14px; color: var(--leise); scrollbar-width: none; line-height: 30px; }
+  #zugliste { width: 100%; max-width: 560px; box-sizing: border-box; height: 30px; padding: 0 12px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; font-family: var(--serif); font-size: 15px; color: var(--leise); scrollbar-width: none; line-height: 30px; text-shadow: 0 1px 3px #000; }
   #zugliste::-webkit-scrollbar { display: none; }
   #zugliste span { padding: 3px 5px; border-radius: 6px; }
   #zugliste span.nr { padding: 0 0 0 6px; opacity: .6; }
-  #zugliste span.jetzt { background: var(--feld); color: var(--text); }
+  #zugliste span.jetzt { background: rgba(227,189,111,.22); color: var(--elfenbein); }
   #zugliste span.n1 { box-shadow: inset 0 -2px #d9b44a; } #zugliste span.n2 { box-shadow: inset 0 -2px #e08a3c; } #zugliste span.n3 { box-shadow: inset 0 -2px #e0483a; color: #ffb4a8; }
-  #knöpfe, #rückKnöpfe { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; gap: 8px; padding: 6px 10px 10px; }
-  #knöpfe button, #rückKnöpfe button { flex: 1; height: 54px; border-radius: 14px; background: var(--feld); font-size: 20px; line-height: 1.1; }
-  #knöpfe button small, #rückKnöpfe button small { display: block; font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 2px; }
-  #knöpfe button:disabled, #rückKnöpfe button:disabled { opacity: .35; }
-  button:active { filter: brightness(1.25); }
+  #knöpfe, #rückKnöpfe { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; gap: 6px; padding: 4px 8px 10px; }
+  #knöpfe button, #rückKnöpfe button { flex: 1; height: 66px; padding: 0; color: var(--gold); }
+  #knöpfe, #rück { margin-top: auto; }
   #rück { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; }
-  #rückText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 10px 12px; border-radius: 14px; background: var(--karte); font-size: 14px; line-height: 1.4; }
-  #rückText b.kopf { display: block; font-size: 15px; margin-bottom: 2px; }
-  #rückText .marke { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; color: #14171c; }
-  .m0 { background: #7fc98a; } .m1 { background: #d9b44a; } .m2 { background: #e08a3c; } .m3 { background: #e0483a; color: #fff !important; }
-  #rückText .besser { color: #9fe0a8; }
+  #rückText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
+    background: linear-gradient(180deg, rgba(52,33,20,.92), rgba(28,17,10,.92)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35), 0 6px 16px rgba(0,0,0,.4); }
+  #rückText b.kopf { display: block; font-family: var(--serif); font-size: 17px; font-weight: 400; margin-bottom: 3px; }
+  #rückText .marke { display: inline-block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; color: #1d1206; }
+  .m0 { background: #8fcf8f; } .m1 { background: #d9b44a; } .m2 { background: #e08a3c; } .m3 { background: #d8453a; color: #fff !important; }
+  #rückText .besser { color: #b5e3a6; }
   body.rück #rück { display: flex; } body.rück #knöpfe, body.rück .streifen { display: none; }
   body.aufgabe #bZurück, body.aufgabe #bTipp { display: none; }
+
+  /* Startseite */
+  #menü { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; background: #0d0704 url(bilder/start.webp) center bottom / cover no-repeat; overflow: auto;
+    padding: calc(18px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #menü.an { display: flex; }
+  #menü::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, rgba(8,4,2,.55) 0%, rgba(8,4,2,.1) 30%, rgba(8,4,2,0) 45%, rgba(8,4,2,.35) 70%, rgba(8,4,2,.8) 100%); pointer-events: none; }
+  #menü > * { position: relative; }
+  #logo { width: min(46vw, 190px); margin-top: 3vh; filter: drop-shadow(0 8px 18px rgba(0,0,0,.7)); }
+  #menü h1 { margin: 4px 0 0; font-family: var(--serif); font-weight: 400; font-size: 46px; letter-spacing: .14em; color: var(--gold);
+    background: linear-gradient(180deg, #fbe7b0 0%, #e3bd6f 45%, #a8762c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
+  #unterzeile { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--leise); text-shadow: 0 2px 6px #000; margin-bottom: 8px; }
+  #startKnöpfe { margin-top: auto; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; }
+  #startKnöpfe .holz { width: 100%; height: 76px; font-size: 21px; letter-spacing: .03em; }
+  #startKnöpfe .holz.haupt { height: 88px; font-size: 25px; color: #fff3d6; }
+  #mTag small { color: var(--gold); }
+  #schalter { margin-top: 8px; text-align: center; } #schalter button { color: var(--leise); font-size: 13px; padding: 8px 12px; text-shadow: 0 1px 3px #000; }
+
   /* Fenster */
-  .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8,10,13,.72); overflow: auto; z-index: 5; }
+  .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8,4,2,.72); overflow: auto; z-index: 6; }
   .fenster.an { display: flex; }
-  .karte { width: 100%; max-width: 360px; margin: auto; padding: 18px 16px 14px; border-radius: 22px; background: var(--karte); box-shadow: 0 12px 44px rgba(0,0,0,.6), inset 0 0 0 1.5px rgba(232,193,112,.25); text-align: center; }
-  .karte h1 { margin: 0 0 10px; font-size: 30px; letter-spacing: .02em; } .karte h1 span { color: var(--gold); }
-  .karte h2 { margin: 0 0 6px; font-size: 25px; }
-  .karte p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: #d6d0c2; }
-  .titel { text-align: left; font-size: 12px; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: .06em; margin: 12px 4px 6px; }
+  .karte { width: 100%; max-width: 370px; margin: auto; padding: 18px 16px 16px; border-radius: 22px; text-align: center; box-sizing: border-box;
+    background: linear-gradient(180deg, rgba(58,37,22,.97), rgba(30,18,10,.97)), url(bilder/tisch.webp) center / cover;
+    box-shadow: 0 16px 50px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(227,189,111,.55), inset 0 0 0 5px rgba(20,12,6,.6), inset 0 0 0 6px rgba(227,189,111,.22); }
+  .karte h2 { margin: 2px 0 8px; font-family: var(--serif); font-weight: 400; font-size: 28px; color: var(--gold); letter-spacing: .03em; }
+  .karte p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: #e6d6b8; }
+  .titel { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 13px; color: var(--gold); letter-spacing: .12em; text-transform: uppercase; margin: 14px 2px 7px; }
+  .titel::before, .titel::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(227,189,111,.5), transparent); }
   .reihe { display: flex; gap: 6px; } .gitter { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .wahl { flex: 1; border-radius: 12px; padding: 9px 6px; font-size: 14px; font-weight: 700; background: var(--feld); }
-  .wahl small { display: block; font-size: 11px; font-weight: 500; opacity: .75; margin-top: 1px; }
-  .wahl.an { background: var(--gold); color: #1d1608; }
+  .wahl { flex: 1; border-radius: 12px; padding: 9px 6px; font-family: var(--serif); font-size: 15px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.28); color: var(--elfenbein); }
+  .wahl small { display: block; font-family: system-ui, sans-serif; font-size: 11px; opacity: .75; margin-top: 2px; }
+  .wahl.an { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; box-shadow: 0 0 14px rgba(227,189,111,.35); }
+  .wahl.an small { opacity: .85; }
   #wVariante .wahl:first-child { grid-column: 1 / 3; }
-  #mTag { width: 100%; border-radius: 14px; padding: 11px 10px; font-size: 16px; font-weight: 800; background: linear-gradient(135deg, #3a5a47, #2d4a5a); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); }
-  #mTag small { display: block; font-size: 12px; font-weight: 500; opacity: .9; margin-top: 2px; }
-  #stufe { align-items: center; } #stufe button { width: 46px; height: 42px; border-radius: 12px; background: var(--feld); font-size: 22px; font-weight: 700; }
-  #stText { flex: 1; font-size: 15px; font-weight: 700; } #stText small { display: block; font-size: 11px; font-weight: 500; color: var(--leise); }
-  .gross { border-radius: 999px; padding: 13px 38px; font-size: 18px; font-weight: 800; background: var(--gold); color: #1d1608; box-shadow: 0 6px 20px rgba(0,0,0,.4); margin: 14px 4px 4px; }
-  .klein { border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 700; background: var(--feld); margin: 4px 3px; }
-  a.klein { display: inline-block; text-decoration: none; color: inherit; }
-  #schalter { margin-top: 4px; } #schalter button { color: var(--leise); font-size: 13px; padding: 6px 10px; }
-  #balken { height: 8px; border-radius: 4px; background: var(--feld); overflow: hidden; margin: 8px 20px 12px; display: none; } #balken i { display: block; height: 100%; width: 0; background: var(--gold); }
-  #toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(12px); max-width: 86%; padding: 9px 16px; border-radius: 999px; background: rgba(10,12,16,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+  #stufe { align-items: center; } #stufe button { flex: 0 0 52px; height: 46px; padding: 0; font-size: 26px; color: var(--gold); }
+  #stText { flex: 1; font-family: var(--serif); font-size: 17px; } #stText small { display: block; font-family: system-ui, sans-serif; font-size: 11px; color: var(--leise); }
+  .gross { display: block; width: 100%; height: 66px; margin: 14px 0 4px; font-size: 21px; }
+  .klein { display: inline-block; min-width: 46%; height: 52px; margin: 4px 1%; font-size: 15px; box-sizing: border-box; padding: 0 4px; vertical-align: top; }
+  a.klein { text-decoration: none; line-height: 26px; }
+  #neuZurück { position: absolute; left: 12px; top: 12px; width: 40px; height: 40px; border-radius: 50%; color: var(--gold); background: rgba(0,0,0,.3); }
+  #neu .karte { position: relative; }
+  #balken { height: 8px; border-radius: 4px; background: rgba(0,0,0,.4); overflow: hidden; margin: 8px 20px 12px; display: none; } #balken i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b8893c, #f2d48e); }
+  #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(12px); max-width: 86%; padding: 10px 18px; border-radius: 999px; background: rgba(20,12,6,.95); box-shadow: inset 0 0 0 1px rgba(227,189,111,.45);
     font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 9; text-align: center; }
   #toast.an { opacity: 1; transform: translateX(-50%); }
   #aufnahme { position: fixed; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); text-align: center; display: none; z-index: 8; pointer-events: none; }
-  #aufnahme span { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #c8362c; font-weight: 800; font-size: 14px; }
+  #aufnahme span { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #a8291f; font-weight: 800; font-size: 14px; }
   body.clip #aufnahme { display: block; } body.clip #knöpfe, body.clip #oben { visibility: hidden; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="iMenü" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="iZurück" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="iTipp" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="iDreh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></symbol>
+  <symbol id="iFahne" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="iHaken" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="iLinks" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="iRechts" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="iLupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="iAuge" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+</svg>
 <div id="app">
-  <div id="oben"><button id="bMenü" aria-label="Menü">☰</button><div id="status"></div><button id="bAnsicht"></button></div>
+  <div id="oben"><button class="holz" id="bMenü" aria-label="Menü"><svg class="ik"><use href="#iMenü"/></svg></button><div id="status"></div><button class="holz" id="bAnsicht"></button></div>
   <div class="streifen" id="sOben"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
   <div id="mitte"><div id="brett"><canvas id="c3"></canvas><canvas id="c2"></canvas><div id="umwandlung"></div></div></div>
   <div class="streifen" id="sUnten"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
   <div id="zugliste"></div>
   <div id="knöpfe">
-    <button id="bZurück">↩<small>Zurück</small></button>
-    <button id="bTipp">💡<small>Tipp</small></button>
-    <button id="bDreh">🔄<small>Drehen</small></button>
-    <button id="bAufgeben">🏳️<small>Aufgeben</small></button>
+    <button class="holz" id="bZurück"><svg class="ik"><use href="#iZurück"/></svg><small>Zurück</small></button>
+    <button class="holz" id="bTipp"><svg class="ik"><use href="#iTipp"/></svg><small>Tipp</small></button>
+    <button class="holz" id="bDreh"><svg class="ik"><use href="#iDreh"/></svg><small>Drehen</small></button>
+    <button class="holz" id="bAufgeben"></button>
   </div>
   <div id="rück">
     <div id="rückText"></div>
     <div id="rückKnöpfe">
-      <button id="rVor0">◀<small>Zug zurück</small></button>
-      <button id="rVor1">▶<small>Zug vor</small></button>
-      <button id="rFehler">🔎<small>Nächster Fehler</small></button>
-      <button id="rFertig">✓<small>Fertig</small></button>
+      <button class="holz" id="rVor0"><svg class="ik"><use href="#iLinks"/></svg><small>Zurück</small></button>
+      <button class="holz" id="rVor1"><svg class="ik"><use href="#iRechts"/></svg><small>Vor</small></button>
+      <button class="holz" id="rFehler"><svg class="ik"><use href="#iLupe"/></svg><small>Fehler</small></button>
+      <button class="holz" id="rFertig"><svg class="ik"><use href="#iHaken"/></svg><small>Fertig</small></button>
     </div>
   </div>
 </div>
 
-<div id="menü" class="fenster an"><div class="karte">
-  <h1>♞ <span>Schach</span></h1>
-  <button id="mTag" style="display:none">📅 Tages-Aufgabe<small id="mTagText"></small></button>
-  <div class="titel">Spielart</div>
+<div id="menü" class="an">
+  <img id="logo" src="bilder/logo.webp" alt="">
+  <h1>SCHACH</h1>
+  <div id="unterzeile">Spielen · Lernen · Rätseln</div>
+  <div id="startKnöpfe">
+    <button class="holz" id="weiter" style="display:none">Partie fortsetzen</button>
+    <button class="holz haupt" id="mSpielen">Spielen<small>gegen den Computer</small></button>
+    <button class="holz" id="mTag" style="display:none">Tages-Aufgabe<small id="mTagText"></small></button>
+    <button class="holz" id="mZwei">Zu zweit<small>an einem Handy</small></button>
+  </div>
+  <div id="schalter"><button id="sTon"></button></div>
+</div>
+
+<div id="neu" class="fenster"><div class="karte">
+  <button id="neuZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button>
+  <h2>Neue Partie</h2>
   <div class="reihe" id="wModus">
     <button class="wahl" data-modus="computer">Gegen Computer</button>
-    <button class="wahl" data-modus="zwei">Zu zweit<small>an einem Handy</small></button>
+    <button class="wahl" data-modus="zwei">Zu zweit</button>
   </div>
   <div class="titel">Variante</div>
   <div class="gitter" id="wVariante"></div>
   <div id="nurComputer">
-    <div class="titel">Stärke des Computers</div>
-    <div class="reihe" id="stufe"><button id="stMinus">−</button><div id="stText"></div><button id="stPlus">+</button></div>
+    <div class="titel">Stärke</div>
+    <div class="reihe" id="stufe"><button class="wahl" id="stMinus">−</button><div id="stText"></div><button class="wahl" id="stPlus">+</button></div>
     <div class="titel">Deine Farbe</div>
     <div class="reihe" id="wFarbe">
       <button class="wahl" data-farbe="weiss">Weiß</button><button class="wahl" data-farbe="zufall">Zufall</button><button class="wahl" data-farbe="schwarz">Schwarz</button>
     </div>
   </div>
-  <button class="gross" id="los">Spielen</button>
-  <div><button class="klein" id="weiter" style="display:none">Partie fortsetzen</button></div>
-  <div id="schalter"><button id="sTon"></button></div>
+  <button class="holz gross" id="los">Los geht's</button>
 </div></div>
 
 <div id="ergebnis" class="fenster"><div class="karte">
@@ -138,7 +190,7 @@
   <div id="ergKnöpfe"></div>
 </div></div>
 <div id="toast"></div>
-<div id="aufnahme"><span>🎬 Aufnahme läuft …</span></div>
+<div id="aufnahme"><span>● Aufnahme läuft …</span></div>
 
 <script src="aufgaben.js"></script>
 <script id="sim">
@@ -624,7 +676,11 @@ function ton(art) {
 /* ---------- Was beide Ansichten zeigen ---------- */
 const A = { b: new Int8Array(64), w: 8, h: 8, dreh: false, wahl: -1, ziele: [], letzter: null, schach: -1, pfeile: [], anim: null, zieh: null, hügel: false, v: 0 };
 const neuZeichnen = () => { A.v++; };
-const HELL = '#e9dcc3', DUNKEL = '#7d5b45';
+const HELL = '#ecd9b5', DUNKEL = '#6b4429';
+const BUCHST = ['', 'b', 's', 'l', 't', 'd', 'k'], BILD = {};
+for (const n of ['brett', 'brett6', 'tisch', 'logo', ...['w', 's'].flatMap(f => BUCHST.slice(1).map(t => f + t))]) {
+  const im = new Image(); im.onload = () => { BILD[n] = im; for (const k in bilder) delete bilder[k]; neuZeichnen(); flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }; im.src = 'bilder/' + n + '.webp'; }
+const ik = n => '<svg class="ik"><use href="#' + n + '"/></svg>';
 
 /* ---------- Figuren: ein Umriss je Figur, in 3D als Drehkörper, in 2D als Schattenriss ---------- */
 const PROFIL = {
@@ -642,7 +698,9 @@ const MASS2D = [0, .95, .9, .84, .97, .82, .76];
 const bilder = {};
 function figurBild(p, px) {
   const key = p + '_' + px; if (bilder[key]) return bilder[key];
-  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), t = p & 7, schwarz = p >> 3, s = px * MASS2D[t];
+  const cv = document.createElement('canvas'); cv.width = cv.height = px;
+  const spr = BILD[(p >> 3 ? 's' : 'w') + BUCHST[p & 7]];
+  if (spr) { const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(spr, 0, 0, px, px); return bilder[key] = cv; } const c = cv.getContext('2d'), t = p & 7, schwarz = p >> 3, s = px * MASS2D[t];
   c.translate(px / 2, px * 0.92); c.scale(s, -s);
   const g = c.createLinearGradient(-.34, 0, .34, 0);
   if (schwarz) { g.addColorStop(0, '#62554d'); g.addColorStop(.4, '#3b322d'); g.addColorStop(1, '#191512'); } else { g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#f4ecda'); g.addColorStop(1, '#c9bb9c'); }
@@ -673,20 +731,24 @@ class Ansicht2D {
   zeichne(jetzt, zwang) {
     this.größe(); if (!zwang && !A.anim && !A.zieh && this.gezeigt === A.v) return; this.gezeigt = A.v;
     const c = this.c, q = this.q, w = A.w, h = A.h, n = w * h;
-    for (let s = 0; s < n; s++) { const [k, z] = this.ort(s), hell = ((s % w) + ((s / w) | 0)) % 2 === 1; c.fillStyle = hell ? HELL : DUNKEL; c.fillRect(k * q, z * q, q + 1, q + 1);
+    const bild = w === 8 ? BILD.brett : w === 6 ? BILD.brett6 : null;
+    if (bild) { c.imageSmoothingQuality = 'high'; c.drawImage(bild, 0, 0, w * q, h * q); }
+    for (let s = 0; s < n; s++) { const [k, z] = this.ort(s), hell = ((s % w) + ((s / w) | 0)) % 2 === 1; if (!bild) { c.fillStyle = hell ? HELL : DUNKEL; c.fillRect(k * q, z * q, q + 1, q + 1); }
       if (A.hügel && Math.abs(s % w - (w - 1) / 2) < 1 && Math.abs(((s / w) | 0) - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.38)'; c.fillRect(k * q, z * q, q, q); } }
     const tönung = (s, farbe) => { if (s < 0) return; const [k, z] = this.ort(s); c.fillStyle = farbe; c.fillRect(k * q, z * q, q, q); };
     if (A.letzter) { tönung(A.letzter[0], 'rgba(238,205,70,.42)'); tönung(A.letzter[1], 'rgba(238,205,70,.42)'); }
     tönung(A.wahl, 'rgba(90,170,120,.6)');
     if (A.schach >= 0) { const [k, z] = this.ort(A.schach), g = c.createRadialGradient((k + .5) * q, (z + .5) * q, q * .1, (k + .5) * q, (z + .5) * q, q * .62); g.addColorStop(0, 'rgba(235,50,40,.95)'); g.addColorStop(1, 'rgba(235,50,40,0)'); c.fillStyle = g; c.fillRect(k * q, z * q, q, q); }
-    c.font = `600 ${Math.round(q * .17)}px system-ui, sans-serif`; c.textBaseline = 'alphabetic';
+    c.font = `${Math.round(q * .19)}px Georgia, serif`; c.textBaseline = 'alphabetic';
     for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = (f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
     for (let i = 0; i < h; i++) { const r = A.dreh ? i : h - 1 - i; c.fillStyle = (r + (A.dreh ? w - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'left'; c.fillText(String(r + 1), q * .05, i * q + q * .2); }
     let t = 1; if (A.anim) { t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer); }
     const weich = t * t * (3 - 2 * t), unterwegs = new Map(); if (A.anim && t < 1) for (const x of A.anim.teile) unterwegs.set(x.nach, x);
-    const px = Math.round(q), mal = (p, k, z, gross) => { const b = figurBild(p, px); if (gross) c.drawImage(b, k * q - q * .1, z * q - q * .22, q * 1.2, q * 1.2); else c.drawImage(b, k * q, z * q, q, q); };
-    for (let s = 0; s < n; s++) { const p = A.b[s]; if (!p || unterwegs.has(s) || (A.zieh && A.zieh.bewegt && A.zieh.feld === s)) continue; const [k, z] = this.ort(s); mal(p, k, z); }
-    for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(60,140,90,.85)'; c.lineWidth = q * .08; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(60,140,90,.7)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
+    const px = Math.round(q * 1.1), schatten = an => { c.shadowColor = an ? 'rgba(20,8,0,.55)' : 'transparent'; c.shadowBlur = an ? q * .09 : 0; c.shadowOffsetX = an ? q * .025 : 0; c.shadowOffsetY = an ? q * .04 : 0; };
+    const mal = (p, k, z, gross) => { const b = figurBild(p, px), g = gross ? 1.3 : 1.08; schatten(true); c.drawImage(b, k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); schatten(false); };
+    const reihen = []; for (let s = 0; s < n; s++) { const p = A.b[s]; if (!p || unterwegs.has(s) || (A.zieh && A.zieh.bewegt && A.zieh.feld === s)) continue; const [k, z] = this.ort(s); reihen.push([z, k, p]); }
+    reihen.sort((a, b) => a[0] - b[0]); for (const [z, k, p] of reihen) mal(p, k, z);
+    for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(40,120,70,.8)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(60,140,90,.7)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
     if (A.anim && t < 1) { const g = A.anim.geschlagen; if (g && t < .8) { const [k, z] = this.ort(g.feld); mal(g.p, k, z); }
       for (const x of A.anim.teile) { const [k0, z0] = this.ort(x.von), [k1, z1] = this.ort(x.nach); mal(A.b[x.nach], k0 + (k1 - k0) * weich, z0 + (z1 - z0) * weich); } }
     for (const pf of A.pfeile) this.pfeil(pf);
@@ -704,13 +766,13 @@ class Ansicht3D {
     this.cv = cv; const R = this.R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
     this.szene = new THREE.Scene(); this.kamera = new THREE.PerspectiveCamera(34, 1, 0.5, 80);
-    this.szene.add(new THREE.HemisphereLight(0xfff6e6, 0x4a3c30, 1.15));
-    const sonne = this.sonne = new THREE.DirectionalLight(0xfff1dc, 2.6); sonne.position.set(-4.5, 10, 6); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024);
+    this.szene.add(new THREE.HemisphereLight(0xffe9c8, 0x3a2414, 1.05));
+    const sonne = this.sonne = new THREE.DirectionalLight(0xffdfb0, 2.8); sonne.position.set(-4.5, 10, 6); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024);
     Object.assign(sonne.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.02; sonne.shadow.radius = 4; this.szene.add(sonne);
-    const gegen = new THREE.DirectionalLight(0xbcd4ff, 0.7); gegen.position.set(5, 6, -6); this.szene.add(gegen);
+    const gegen = new THREE.DirectionalLight(0xffc98a, 0.6); gegen.position.set(5, 6, -6); this.szene.add(gegen);
     this.gruppe = new THREE.Group(); this.szene.add(this.gruppe);
-    this.matW = new THREE.MeshStandardMaterial({ color: 0xfbf4e4, roughness: 0.42, metalness: 0.02 });
-    this.matS = new THREE.MeshStandardMaterial({ color: 0x4b3a31, roughness: 0.38, metalness: 0.08 });
+    this.matW = new THREE.MeshStandardMaterial({ color: 0xf2e4c6, roughness: 0.3, metalness: 0.02 });
+    this.matS = new THREE.MeshStandardMaterial({ color: 0x2c1c14, roughness: 0.26, metalness: 0.1 });
     this.geo = {}; this.figur = []; this.marken = new THREE.Group(); this.gruppe.add(this.marken); this.gast = null;
     this.brettSchlüssel = ''; this.gezeigt = -1; this.px = 0; this.strahl = new THREE.Raycaster();
   }
@@ -730,20 +792,22 @@ class Ansicht3D {
   baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW; for (const geo of this.teile(p & 7)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); }
     if ((p & 7) === 2) g.rotation.y = p >> 3 ? Math.PI - .55 : .55; g.userData.p = p; return g; }
   baueBrett() {
-    const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : ''); if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
+    const bild = A.w === 8 ? BILD.brett : A.w === 6 ? BILD.brett6 : null; const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : '') + (bild ? 'b' : ''); if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
     if (this.brett) { this.gruppe.remove(this.brett); this.brett.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     const w = A.w, h = A.h, cv = document.createElement('canvas'), q = 128; cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d');
-    for (let r = 0; r < h; r++) for (let f = 0; f < w; f++) { const x = f * q, y = (h - 1 - r) * q, hell = (f + r) % 2 === 1; c.fillStyle = hell ? '#dcc9a2' : '#7a563f'; c.fillRect(x, y, q, q);
-      const g = c.createLinearGradient(x, y, x + q, y + q); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.1)'); c.fillStyle = g; c.fillRect(x, y, q, q);
+    if (bild) c.drawImage(bild, 0, 0, w * q, h * q);
+    for (let r = 0; r < h; r++) for (let f = 0; f < w; f++) { const x = f * q, y = (h - 1 - r) * q, hell = (f + r) % 2 === 1;
+      if (!bild) { c.fillStyle = hell ? '#dcc9a2' : '#7a563f'; c.fillRect(x, y, q, q); }
       if (A.hügel && Math.abs(f - (w - 1) / 2) < 1 && Math.abs(r - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.45)'; c.fillRect(x, y, q, q); }
-      c.fillStyle = hell ? '#7a563f' : '#e6d7ba'; c.font = '600 22px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
+      c.fillStyle = hell ? 'rgba(90,55,30,.8)' : 'rgba(240,222,190,.8)'; c.font = '24px Georgia, serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
       const schreib = (text, tx, ty) => { c.save(); c.translate(tx, ty); if (A.dreh) c.rotate(Math.PI); c.fillText(text, 0, 0); c.restore(); };
       if (r === (A.dreh ? h - 1 : 0)) schreib('abcdefgh'[f], A.dreh ? x + 16 : x + q - 16, A.dreh ? y + 16 : y + q - 15);
       if (f === (A.dreh ? w - 1 : 0)) schreib(String(r + 1), A.dreh ? x + q - 14 : x + 14, A.dreh ? y + q - 17 : y + 17); }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const b = this.brett = new THREE.Group();
     const platte = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.02 })); platte.rotation.x = -Math.PI / 2; platte.receiveShadow = true; b.add(platte);
-    const rahmen = new THREE.Mesh(new THREE.BoxGeometry(w + .56, .3, h + .56), new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.5 })); rahmen.position.y = -.152; rahmen.receiveShadow = true; b.add(rahmen);
+    const rahmen = new THREE.Mesh(new THREE.BoxGeometry(w + .62, .32, h + .62), new THREE.MeshStandardMaterial({ color: 0x3a2213, roughness: 0.38, metalness: 0.05 })); rahmen.position.y = -.162; rahmen.receiveShadow = true; b.add(rahmen);
+    const messing = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .02, h + .1), new THREE.MeshStandardMaterial({ color: 0xd6a54e, roughness: 0.3, metalness: 0.85 })); messing.position.y = -.0125; b.add(messing);
     this.platte = platte; this.gruppe.add(b); this.gruppe.rotation.y = A.dreh ? Math.PI : 0; this.px = 0;
     for (const f of this.figur) if (f) this.gruppe.remove(f); this.figur = [];
   }
@@ -826,7 +890,7 @@ function neuePartie(o) {
   for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
   P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
   A.dreh = P.modus !== 'zwei' && P.farbe === 1; A.anim = null; document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe');
-  $('menü').classList.remove('an'); $('ergebnis').classList.remove('an');
+  $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an');
   P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
 }
 function zähleFiguren(st) { const n = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]; for (const p of st.b) if (p) n[p >> 3][p & 7]++; return n; }
@@ -874,12 +938,11 @@ function zeigeErgebnis() {
   let text = GRUND[e.grund] + '.'; if (ich > 0 && P.stufe < 10) text += ` Stufe ${P.stufe} geschafft – trau dich an Stufe ${P.stufe + 1}.`;
   $('ergText').textContent = text; $('balken').style.display = 'none';
   const k = $('ergKnöpfe'); k.innerHTML = '';
-  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = klasse; b.textContent = text; if (id) b.id = id; b.onclick = tun; k.appendChild(b); return b; };
-  if (P.züge.length >= 2) knopf('🔎 Partie erklären', 'gross', erkläre, 'eErklär');
-  k.appendChild(document.createElement('div'));
-  if (P.züge.length >= 2) knopf('🎬 Clip aufnehmen', 'klein', nimmClipAuf, 'eClip');
-  if (P.clip) { const a = document.createElement('a'); a.className = 'klein'; a.id = 'eClipLink'; a.textContent = '⬇️ Clip speichern'; a.href = P.clip.url; a.download = P.clip.name; k.appendChild(a);
-    if (navigator.canShare && navigator.canShare({ files: [P.clip.datei] })) knopf('📤 Clip teilen', 'klein', () => navigator.share({ files: [P.clip.datei], text: 'Meine Schachpartie' }).catch(() => {})); }
+  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; if (id) b.id = id; b.onclick = tun; k.appendChild(b); return b; };
+  if (P.züge.length >= 2) knopf('Partie erklären', 'gross', erkläre, 'eErklär');
+  if (P.züge.length >= 2) knopf('Clip aufnehmen', 'klein', nimmClipAuf, 'eClip');
+  if (P.clip) { const a = document.createElement('a'); a.className = 'holz klein'; a.id = 'eClipLink'; a.textContent = 'Clip speichern'; a.href = P.clip.url; a.download = P.clip.name; k.appendChild(a);
+    if (navigator.canShare && navigator.canShare({ files: [P.clip.datei] })) knopf('Clip teilen', 'klein', () => navigator.share({ files: [P.clip.datei], text: 'Meine Schachpartie' }).catch(() => {})); }
   knopf('Nochmal', 'klein', () => starteAusMenü(true), 'eNochmal'); knopf('Menü', 'klein', zumMenü, 'eMenü');
   $('ergebnis').classList.add('an');
 }
@@ -903,7 +966,7 @@ function aktualisiere() {
   else { s = P.denkt ? 'Computer überlegt …' : P.modus === 'computer' ? 'Du bist am Zug' : (st.am ? 'Schwarz' : 'Weiß') + ' ist am Zug'; if (st.imSchach()) s += ' · Schach!'; klein = VARIANTEN[P.vname].name + (st.v.hügel ? ' · König in die goldene Mitte' : st.v.dreiSchach ? ' · dreimal Schach gewinnt' : ''); }
   $('status').innerHTML = s + (klein ? `<small>${klein}</small>` : '');
   $('bZurück').disabled = !P.züge.length; $('bTipp').disabled = !!P.ende; $('bAufgeben').disabled = !!P.ende && P.modus !== 'aufgabe';
-  $('bAufgeben').innerHTML = P.modus === 'aufgabe' ? (P.aufgabe.zu ? '✓<small>Fertig</small>' : '🏳️<small>Lösung</small>') : '🏳️<small>Aufgeben</small>';
+  $('bAufgeben').innerHTML = P.modus === 'aufgabe' ? (P.aufgabe.zu ? ik('iHaken') + '<small>Fertig</small>' : ik('iAuge') + '<small>Lösung</small>') : ik('iFahne') + '<small>Aufgeben</small>';
   zeichneZugliste();
 }
 function zeichneZugliste() {
@@ -955,17 +1018,17 @@ $('bAufgeben').onclick = () => { if (!P.aktiv) return;
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
 
 /* ---------- Menü ---------- */
-function zumMenü() { if (clipLäuft) return; P.lauf++; P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
 function zeichneMenü() {
   for (const b of $('wModus').children) b.classList.toggle('an', b.dataset.modus === E.modus);
   const v = $('wVariante'); v.innerHTML = ''; for (const k of Object.keys(VARIANTEN)) { const b = document.createElement('button'); b.className = 'wahl' + (k === E.vname ? ' an' : ''); b.dataset.variante = k; b.innerHTML = `${VARIANTEN[k].name}<small>${VARIANTEN[k].kurz}</small>`; b.onclick = () => { E.vname = k; speichereE(); zeichneMenü(); }; v.appendChild(b); }
   $('nurComputer').style.display = E.modus === 'computer' ? 'block' : 'none';
   const geschafft = lager.lies('geschafft', 0); $('stText').innerHTML = `Stufe ${E.stufe} · ${STUFENNAME[E.stufe - 1]}<small>${geschafft ? 'bisher geschafft: Stufe ' + geschafft : 'von 10'}</small>`;
   for (const b of $('wFarbe').children) b.classList.toggle('an', b.dataset.farbe === E.farbe);
-  $('sTon').textContent = 'Ton: ' + (E.ton ? 'an' : 'aus');
-  const alt = lager.lies('partie', null); $('weiter').style.display = alt && alt.züge && alt.züge.length ? 'inline-block' : 'none';
+  $('sTon').textContent = 'Ton ' + (E.ton ? 'an' : 'aus');
+  const alt = lager.lies('partie', null); $('weiter').style.display = alt && alt.züge && alt.züge.length ? 'block' : 'none';
   if (AUFG.length) { const t = lager.lies('tag', null), heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], serie = serieJetzt(); $('mTag').style.display = 'block';
-    $('mTagText').textContent = t && t.datum === heute ? (t.ok ? `✅ heute gelöst${serie > 1 ? ' · Serie ' + serie + ' 🔥' : ''}` : '❌ heute nicht geschafft – nochmal üben') : `Heute: Matt in ${a.n}${serie ? ' · Serie ' + serie + ' 🔥' : ''}`; }
+    $('mTagText').textContent = t && t.datum === heute ? (t.ok ? `✓ heute gelöst${serie > 1 ? ' · ' + serie + ' Tage in Folge' : ''}` : 'heute nicht geschafft – nochmal üben') : `Heute: Matt in ${a.n}${serie ? ' · ' + serie + ' Tage in Folge' : ''}`; }
 }
 for (const b of $('wModus').children) b.onclick = () => { E.modus = b.dataset.modus; speichereE(); zeichneMenü(); };
 for (const b of $('wFarbe').children) b.onclick = () => { E.farbe = b.dataset.farbe; speichereE(); zeichneMenü(); };
@@ -973,6 +1036,10 @@ $('stMinus').onclick = () => { E.stufe = Math.max(1, E.stufe - 1); speichereE();
 $('stPlus').onclick = () => { E.stufe = Math.min(10, E.stufe + 1); speichereE(); zeichneMenü(); };
 $('sTon').onclick = () => { E.ton = !E.ton; speichereE(); zeichneMenü(); ton('zug'); };
 $('los').onclick = () => starteAusMenü(false);
+$('mSpielen').onclick = () => { E.modus = 'computer'; speichereE(); zeichneMenü(); $('neu').classList.add('an'); };
+$('mZwei').onclick = () => { E.modus = 'zwei'; speichereE(); zeichneMenü(); $('neu').classList.add('an'); };
+$('neuZurück').onclick = () => $('neu').classList.remove('an');
+$('neu').addEventListener('click', e => { if (e.target === $('neu')) $('neu').classList.remove('an'); });
 $('weiter').onclick = () => { const a = lager.lies('partie', null); if (a) neuePartie(a); };
 $('mTag').onclick = () => starteAufgabe();
 function starteAusMenü(gleich) {
@@ -1044,9 +1111,9 @@ function zeigeAufgabeErgebnis() {
   const a = P.aufgabe, t = lager.lies('tag', null), serie = serieJetzt(), k = $('ergKnöpfe'); k.innerHTML = ''; $('balken').style.display = 'none';
   $('ergTitel').textContent = a.gelöst ? 'Gelöst! 🎉' : 'Nicht geschafft';
   $('ergText').textContent = a.gelöst ? (a.üben ? 'Zum Üben gelöst.' : `Matt in ${a.a.n} in ${a.sek} Sekunden.` + (serie > 1 ? ` Serie: ${serie} Tage 🔥` : ' Morgen wartet die nächste Aufgabe.')) : 'Die Lösung hast du gerade gesehen. Du kannst sie zum Üben noch einmal selbst spielen.';
-  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
-  if (t && t.datum === a.heute) knopf('📤 Ergebnis teilen', 'gross', () => teile(`♞ Schach · Tages-Aufgabe ${a.heute.split('-').reverse().join('.')}\nMatt in ${a.a.n}: ${t.ok ? '✅ in ' + t.sek + ' s' : '❌'}${serie > 1 ? '\nSerie: ' + serie + ' Tage 🔥' : ''}`), 'eTeilen');
-  k.appendChild(document.createElement('div')); knopf('Nochmal üben', 'klein', starteAufgabe, 'eÜben'); knopf('Menü', 'klein', zumMenü, 'eMenü');
+  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
+  if (t && t.datum === a.heute) knopf('Ergebnis teilen', 'gross', () => teile(`♞ Schach · Tages-Aufgabe ${a.heute.split('-').reverse().join('.')}\nMatt in ${a.a.n}: ${t.ok ? '✅ in ' + t.sek + ' s' : '❌'}${serie > 1 ? '\nSerie: ' + serie + ' Tage 🔥' : ''}`), 'eTeilen');
+  knopf('Nochmal üben', 'klein', starteAufgabe, 'eÜben'); knopf('Menü', 'klein', zumMenü, 'eMenü');
   $('ergebnis').classList.add('an');
 }
 function teile(text) { P.geteilt = text; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Text kopiert – jetzt einfügen und verschicken'), () => toast(text, 4000)); else toast(text, 4000); }
@@ -1064,13 +1131,15 @@ async function nimmClipAuf() {
   const c = cv.getContext('2d'), st = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen }), n = P.züge.length, jeZug = Math.max(140, Math.min(560, 42000 / n)) / TEMPO, altDreh = A.dreh;
   const e = P.ende, schluss = e.sieger < 0 ? 'Unentschieden' : (e.sieger ? 'Schwarz' : 'Weiß') + ' gewinnt', wer = c => P.modus === 'computer' ? (c === P.farbe ? 'Ich' : 'Computer Stufe ' + P.stufe) : (c ? 'Schwarz' : 'Weiß');
   let text = '', ende = false;
-  const male = jetzt => { ansicht.zeichne(jetzt, true); const g = c.createLinearGradient(0, 0, 0, 1280); g.addColorStop(0, '#2a323d'); g.addColorStop(1, '#101317'); c.fillStyle = g; c.fillRect(0, 0, 720, 1280);
-    c.textAlign = 'center'; c.fillStyle = '#e8c170'; c.font = '800 64px system-ui, sans-serif'; c.fillText('♞ Schach', 360, 130);
-    c.fillStyle = '#f1ead9'; c.font = '600 30px system-ui, sans-serif'; c.fillText(VARIANTEN[P.vname].name, 360, 180);
-    c.font = '700 30px system-ui, sans-serif'; c.fillText('⚪ ' + wer(0) + '   –   ⚫ ' + wer(1), 360, 240);
-    c.drawImage(E.ansicht === '3d' ? c3 : c2, 20, 290, 680, 680);
-    c.font = '800 70px system-ui, sans-serif'; c.fillStyle = ende ? '#e8c170' : '#f1ead9'; c.fillText(ende ? schluss : text, 360, 1080);
-    if (ende) { c.font = '600 32px system-ui, sans-serif'; c.fillStyle = '#f1ead9'; c.fillText(GRUND[e.grund].split(' – ')[0] + ' nach ' + Math.ceil(n / 2) + ' Zügen', 360, 1140); } };
+  const male = jetzt => { ansicht.zeichne(jetzt, true); c.fillStyle = '#140a05'; c.fillRect(0, 0, 720, 1280);
+    if (BILD.tisch) { const t = BILD.tisch, f = Math.max(720 / t.width, 1280 / t.height); c.drawImage(t, (720 - t.width * f) / 2, (1280 - t.height * f) / 2, t.width * f, t.height * f); }
+    c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 12;
+    if (BILD.logo) c.drawImage(BILD.logo, 360 - 60, 40, 120, 120 * BILD.logo.height / BILD.logo.width);
+    c.fillStyle = '#e3bd6f'; c.font = '58px Georgia, serif'; c.fillText('S C H A C H', 360, 222);
+    c.fillStyle = '#c9b493'; c.font = 'italic 28px Georgia, serif'; c.fillText(VARIANTEN[P.vname].name + ' · ' + wer(0) + ' gegen ' + wer(1), 360, 268);
+    c.shadowBlur = 30; c.drawImage(E.ansicht === '3d' ? c3 : c2, 20, 300, 680, 680); c.shadowBlur = 12;
+    c.font = '68px Georgia, serif'; c.fillStyle = ende ? '#e3bd6f' : '#f4e9d2'; c.fillText(ende ? schluss : text, 360, 1090);
+    if (ende) { c.font = 'italic 32px Georgia, serif'; c.fillStyle = '#f4e9d2'; c.fillText(GRUND[e.grund].split(' – ')[0] + ' nach ' + Math.ceil(n / 2) + ' Zügen', 360, 1150); } c.shadowBlur = 0; };
   let läuft = true; const dreh = jetzt => { if (!läuft) return; if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } male(jetzt); requestAnimationFrame(dreh); };
   zeigeStellung(st, null); requestAnimationFrame(dreh); rec.start(250); await warte(700 / TEMPO);
   for (let i = 0; i < n; i++) { const z = P.züge[i], von = zVon(z), fl = zArt(z), teile = [], ziel = zielFeld(st, z); text = st.nr + (st.am ? '... ' : '. ') + P.texte[i];
@@ -1088,7 +1157,7 @@ window.addEventListener('resize', () => { neuZeichnen(); if (raum) raum.px = 0; 
 zeichneMenü(); requestAnimationFrame(schleife);
 // Leeres Brett hinter dem Menü
 zeigeStellung(new Stellung(E.vname, 1), null);
-window.SC = { bereit: true, figurBild, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }

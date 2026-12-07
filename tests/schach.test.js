@@ -24,9 +24,11 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Start und Menü');
   let page = await neu('neu&ansicht=2d');
   ok(page.fehler.length === 0, 'keine Fehler beim Laden' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
-  ok(await page.isVisible('#los') && await page.isVisible('#mTag'), 'Menü mit Start-Knopf und Tages-Aufgabe erscheint');
+  ok(await page.isVisible('#mSpielen') && await page.isVisible('#mTag') && await page.isVisible('#mZwei'), 'Startseite mit Spielen, Tages-Aufgabe und Zu zweit erscheint');
+  ok(await warte(page, () => ['brett', 'brett6', 'tisch', 'logo', 'wk', 'wd', 'wt', 'wl', 'ws', 'wb', 'sk', 'sd', 'st', 'sl', 'ss', 'sb'].every(n => SC.BILD[n]), null, 20000), 'alle 16 Bilder (Brett, Tisch, Logo, Figuren) sind geladen');
   ok((await page.$$('#wVariante button')).length === 5, 'fünf Varianten zur Auswahl');
   await bild(page, '1-menue');
+  await page.click('#mSpielen'); ok(await page.isVisible('#los'), '„Spielen“ öffnet das Fenster „Neue Partie“'); await bild(page, '1b-neue-partie');
   await page.click('[data-variante=mini]'); await page.click('[data-modus=zwei]'); ok(await page.evaluate(() => SC.E.vname === 'mini' && SC.E.modus === 'zwei') && !(await page.isVisible('#stufe')), 'Variante und Spielart lassen sich wählen, Stufe verschwindet bei „Zu zweit“');
   await page.click('[data-variante=normal]'); await page.click('[data-modus=computer]'); await page.click('#stMinus'); await page.click('#stMinus'); ok(await page.evaluate(() => SC.E.stufe === 1), 'Stufe lässt sich verstellen');
   await page.click('#los'); ok((await info(page)).aktiv && !(await page.isVisible('#menü')), 'Partie startet');
