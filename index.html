@@ -101,6 +101,15 @@
   .raster { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-height: 52vh; overflow: auto; margin-bottom: 8px; padding: 2px; }
   .raster .wahl { padding: 9px 0; font-size: 14px; } .raster .wahl.erledigt { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; }
   #lernen .holz.gross small { font-size: 12px; }
+  #trainer { display: none; box-sizing: border-box; width: calc(100% - 20px); max-width: 540px; margin: 2px 10px 0; padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.4; min-height: 58px;
+    background: linear-gradient(180deg, rgba(52,33,20,.92), rgba(28,17,10,.92)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35), 0 6px 16px rgba(0,0,0,.4); }
+  body.training #trainer { display: block; } body.training #zugliste { display: none; } body.training.rück #trainer { display: none; }
+  body.training #brett { width: min(100vw, 560px, calc(100vh - 350px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+  #trainer b.kopf::first-letter { text-transform: uppercase; }
+  #trainer b.kopf { display: block; font-family: var(--serif); font-size: 16px; font-weight: 400; color: var(--gold); margin-bottom: 2px; } #trainer .besser { color: #b5e3a6; }
+  #trainer .empf { display: flex; align-items: center; gap: 8px; margin-top: 2px; } #trainer .empf i { width: 10px; height: 10px; border-radius: 50%; flex: none; } #trainer .empf b { font-family: var(--serif); font-weight: 400; color: var(--elfenbein); }
+  #trainerKnöpfe { display: none; gap: 8px; margin-top: 8px; } #trainer.halt #trainerKnöpfe { display: flex; } #trainerKnöpfe button { flex: 1; padding: 9px 6px; font-size: 15px; }
+  #neu.training .nurPartie { display: none !important; } #neu.training #nurComputer { display: block !important; }
   body.rück #rück { display: flex; } body.rück #knöpfe, body.rück .streifen { display: none; }
   body.aufgabe #bZurück, body.aufgabe #bTipp, body.aufgabe #bTeilen { display: none; }
 
@@ -145,12 +154,45 @@
   #leiste { display: flex; margin-top: 10px; border-top: 1px solid rgba(227,189,111,.18); }
   #leiste button { flex: 1; padding: 7px 0 8px; color: rgba(201,180,147,.75); font-size: 11px; } #leiste button.an { color: var(--gold); } #leiste span { display: block; margin-top: 2px; }
   #mehr .holz.gross { width: 100%; margin-bottom: 8px; }
-  #menü h1 { margin: 0 0 0 4px; font-family: var(--serif); font-weight: 400; font-size: 25px; letter-spacing: .12em; color: var(--gold);
+  #menü h1, .skopf h1 { margin: 0 0 0 4px; font-family: var(--serif); font-weight: 400; font-size: 25px; letter-spacing: .12em; color: var(--gold);
     background: linear-gradient(180deg, #fbe7b0 0%, #e3bd6f 45%, #a8762c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
   .tabelle { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; } .tabelle td, .tabelle th { padding: 5px 4px; border-bottom: 1px solid rgba(227,189,111,.15); }
   .tabelle th { font-weight: 600; color: var(--leise); font-size: 12px; } .tabelle td:first-child, .tabelle th:first-child { text-align: left; } .tabelle td { color: #efe2c8; }
   .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; } .zahlen div { padding: 8px 2px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); font-size: 11px; color: var(--leise); }
   .zahlen b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--gold); }
+
+  /* Akademie: ganze Seite */
+  .seite { position: fixed; inset: 0; z-index: 6; display: none; flex-direction: column; overflow-x: hidden; overflow-y: auto; box-sizing: border-box;
+    background: linear-gradient(180deg, rgba(14,8,4,.72) 0, rgba(18,10,6,.94) 200px, #140b06 380px), url(bilder/start.webp) center top / 100% auto no-repeat, #140b06;
+    padding: calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+  .seite.an { display: flex; }
+  .skopf { display: flex; align-items: center; gap: 10px; min-height: 52px; } .skopf .kbtn { padding: 8px; } [dir=rtl] .skopf .kbtn svg { transform: scaleX(-1); }
+  .seite .kkarte { flex: none; min-height: 0; margin-top: 10px; }
+  .rang canvas { width: 92px; height: 92px; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #6a4a2c, #24150b); box-shadow: inset 0 0 0 2px rgba(227,189,111,.6); }
+  .rang .ktext small { margin: 2px 0 6px; } .rang .balken { margin: 4px 0 6px; }
+  .agitter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .akachel { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 13px 12px 12px; border-radius: 18px; text-align: start; min-height: 132px; box-sizing: border-box;
+    background: linear-gradient(160deg, rgba(74,47,27,.96), rgba(32,19,10,.96)); box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(227,189,111,.45); color: var(--gold); }
+  .akachel:active { transform: scale(.98); }
+  .akachel .asym { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.55); }
+  .akachel b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: #fbe7b0; line-height: 1.15; } .akachel small { font-size: 12px; color: var(--leise); line-height: 1.25; }
+  .akachel .balken { width: 100%; height: 5px; margin: auto 0 0; } .akachel.breit { grid-column: 1 / 3; }
+  .weisheit { padding: 11px 13px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); font-size: 14px; line-height: 1.45; color: #efe2c8; text-align: start; }
+  .weisheit.heute { box-shadow: inset 0 0 0 1.5px var(--gold); } .weisheit small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
+  #kWeisText { font-size: 14px; color: #efe2c8; font-style: italic; } .kkarte.weis .ksym { width: 84px; height: 84px; } .kkarte.weis .ksym svg.ik { width: 42px; height: 42px; }
+  .eröff { text-align: start; padding: 10px 12px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); }
+  .eröff b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: var(--gold); } .eröff p { font-size: 12.5px; line-height: 1.35; margin: 3px 0 8px; color: var(--leise); }
+  .eröff .reihe .wahl { font-size: 14px; padding: 8px 4px; } .sterne { display: block; color: var(--gold); letter-spacing: 1px; font-size: 12px; margin-top: 2px; } .wahl.an .sterne { color: #6e4a1a; }
+  .ezwischen { font-family: var(--serif); color: var(--elfenbein); font-size: 15px; margin: 8px 2px 0; text-align: start; }
+  /* Quiz */
+  .qkopf { display: flex; justify-content: space-between; font-size: 13px; color: var(--leise); margin: 0 2px 6px; }
+  #qLeiste { display: flex; gap: 4px; margin-bottom: 12px; } #qLeiste i { flex: 1; height: 6px; border-radius: 3px; background: rgba(0,0,0,.45); }
+  #qLeiste i.r { background: #7fc77a; } #qLeiste i.f { background: #d8584a; } #qLeiste i.j { background: var(--gold); }
+  #qBrett { width: 64%; aspect-ratio: 1; display: none; margin: 0 auto 10px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.6), 0 0 0 2px rgba(227,189,111,.55); direction: ltr; }
+  #qFrage { font-family: var(--serif); font-size: 19px; color: #fbe7b0; line-height: 1.3; margin: 4px 0 12px; }
+  #qAntworten { display: flex; flex-direction: column; gap: 7px; } #qAntworten .wahl { padding: 12px 10px; font-size: 16px; }
+  #qAntworten .wahl.richtig { background: linear-gradient(180deg, #a6dd95, #4f9a48); color: #0f2a0c; } #qAntworten .wahl.falsch { background: linear-gradient(180deg, #e88a7c, #a8382c); color: #fff; }
+  #qErkl { margin: 12px 0 0; font-size: 14px; min-height: 20px; } #qErkl b { color: var(--gold); }
 
   /* Fenster */
   .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8,4,2,.72); overflow: auto; z-index: 6; }
@@ -206,6 +248,8 @@
   <symbol id="iMehr" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
   <symbol id="iZwei" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.4 2.7-5.2 5.5-5.2s4.9 1.8 5.5 5.2M14.6 14.2c.6-.3 1.2-.4 1.9-.4 2.3 0 4 1.5 4.5 4.7"/></symbol>
   <symbol id="iUhr" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2M10 2.8h4M12 2.8v2.7"/></symbol>
+  <symbol id="iBuch" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></symbol>
+  <symbol id="iFrage" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.8M12 17.2v.1"/></symbol>
   <symbol id="iAuge" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 </svg>
 <div id="app">
@@ -214,6 +258,7 @@
   <div id="mitte"><div id="brett"><canvas id="c3"></canvas><canvas id="c2"></canvas><div id="umwandlung"></div></div></div>
   <div class="streifen" id="sUnten"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
   <div id="zugliste"></div>
+  <div id="trainer"><div id="trainerText"></div><div id="trainerKnöpfe"><button class="gold" id="trZurück" data-t>Zurücknehmen</button><button class="wahl" id="trWeiter" data-t>Trotzdem weiter</button></div></div>
   <div id="knöpfe">
     <button class="holz" id="bZurück"><svg class="ik"><use href="#iZurück"/></svg><small data-t>Zurück</small></button>
     <button class="holz" id="bTipp"><svg class="ik"><use href="#iTipp"/></svg><small data-t>Tipp</small></button>
@@ -250,6 +295,8 @@
   <div id="karten">
     <div class="kkarte" id="kTag"><canvas class="mini" id="miniTag" width="240" height="240"></canvas>
       <div class="ktext"><b data-t>Tages-Aufgabe</b><small id="mTagText"></small><button class="gold" id="mTag" data-t>Lösen</button></div></div>
+    <div class="kkarte weis" id="kWeis"><div class="ksym"><svg class="ik"><use href="#iTipp"/></svg></div>
+      <div class="ktext"><b data-t>Weisheit des Tages</b><small id="kWeisText"></small><button class="gold" id="kWeisLos" data-t>Mehr Weisheiten</button></div></div>
     <div class="kkarte" id="kZeit"><div class="ksym"><svg class="ik"><use href="#iUhr"/></svg></div>
       <div class="ktext"><b data-t>Aufgaben auf Zeit</b><small id="kZeitText"></small><button class="gold" id="kZeitLos" data-t>Start</button></div></div>
     <div class="kkarte" id="kSchule"><div class="ksym"><svg class="ik"><use href="#iHut"/></svg></div>
@@ -282,13 +329,13 @@
 
 <div id="neu" class="fenster"><div class="karte">
   <button id="neuZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button>
-  <h2 data-t>Neue Partie</h2>
-  <div class="reihe" id="wModus">
+  <h2 id="neuTitel"></h2>
+  <div class="reihe nurPartie" id="wModus">
     <button class="wahl" data-modus="computer" data-t>Gegen Computer</button>
     <button class="wahl" data-modus="zwei" data-t>Zu zweit</button>
   </div>
-  <div class="titel" data-t>Variante</div>
-  <div class="gitter" id="wVariante"></div>
+  <div class="titel nurPartie" data-t>Variante</div>
+  <div class="gitter nurPartie" id="wVariante"></div>
   <div id="nurComputer">
     <div class="titel" data-t>Stärke</div>
     <div class="reihe" id="stufe"><button class="wahl" id="stMinus">−</button><div id="stText"></div><button class="wahl" id="stPlus">+</button></div>
@@ -298,10 +345,10 @@
     </div>
   </div>
   <div class="titel" data-t>Hilfe</div>
-  <div class="reihe" id="nurZwei"><button class="wahl" id="hDreh"><span data-t>Brett dreht sich mit</span><small data-t>beim Spiel zu zweit zum Spieler am Zug</small></button></div>
+  <div class="reihe nurPartie" id="nurZwei"><button class="wahl" id="hDreh"><span data-t>Brett dreht sich mit</span><small data-t>beim Spiel zu zweit zum Spieler am Zug</small></button></div>
   <div class="reihe"><button class="wahl" id="hGefahr"><span data-t>Bedrohte Figuren rot zeigen</span><small data-t>ungeschützte und angegriffene Figuren</small></button></div>
-  <div class="titel" data-t>Bedenkzeit</div>
-  <div class="reihe" id="wZeit">
+  <div class="titel nurPartie" data-t>Bedenkzeit</div>
+  <div class="reihe nurPartie" id="wZeit">
     <button class="wahl" data-zeit="0" data-t>ohne</button><button class="wahl" data-zeit="3+2">3 Min<small>+2 s</small></button><button class="wahl" data-zeit="5">5 Min</button><button class="wahl" data-zeit="10">10 Min</button>
   </div>
   <button class="holz gross" id="los" data-t>Los geht's</button>
@@ -312,12 +359,22 @@
   <div id="balken"><i></i></div>
   <div id="ergKnöpfe"></div>
 </div></div>
-<div id="lernen" class="fenster"><div class="karte">
-  <h2 data-t>Lernen</h2>
-  <button class="holz gross" id="lSchule"><span data-t>Schachschule</span><small id="lSchuleText"></small></button>
-  <button class="holz gross" id="lArchiv"><span data-t>Aufgaben-Archiv</span><small id="lArchivText"></small></button>
-  <button class="holz gross" id="lZeit"><span data-t>Aufgaben auf Zeit</span><small id="lZeitText"></small></button>
-  <button class="holz klein" id="lZurück" data-t>Zurück</button>
+<div id="lernen" class="seite">
+  <div class="skopf"><button class="kbtn" id="lZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>AKADEMIE</h1></div>
+  <div class="kkarte rang"><canvas id="aRangBild" width="184" height="184"></canvas>
+    <div class="ktext"><small data-t>Dein Rang</small><b id="aRangName"></b><div class="balken"><i id="aRangBalken"></i></div><small id="aRangText"></small></div></div>
+  <div class="ktitel"><span data-t>Üben und lernen</span></div>
+  <div class="agitter" id="aKacheln"></div>
+</div>
+<div id="quiz" class="fenster"><div class="karte">
+  <div class="qkopf"><span id="qNr"></span><span id="qStand"></span></div>
+  <div id="qLeiste"></div>
+  <canvas id="qBrett" width="320" height="320"></canvas>
+  <p id="qFrage"></p>
+  <div id="qAntworten"></div>
+  <p id="qErkl"></p>
+  <button class="holz gross" id="qWeiter" data-t>Weiter</button>
+  <button class="holz klein" id="qZurück" data-t>Beenden</button>
 </div></div>
 <div id="liste" class="fenster"><div class="karte">
   <h2 id="listeTitel"></h2><p id="listeText"></p>
@@ -351,6 +408,9 @@
 <script src="aufgaben.js"></script>
 <script src="eroeffnungen.js"></script>
 <script src="lektionen.js"></script>
+<script src="weisheiten.js"></script>
+<script src="quiz.js"></script>
+<script src="eroeffnungstraining.js"></script>
 <script id="sim">
 /* SIM-START */
 // Alles zwischen den Markern ist reine Rechnung: kein Zufall außer mulberry32, keine Uhr, keine Seite.
@@ -766,7 +826,13 @@ function analysiere(m, melde) {
   const st = baueStellung({ vname: m.vname, seed: m.seed, fen: m.fen }), r = new Rechner(17), liste = [], N = m.knoten || 30000, T = m.tiefe || 10;
   for (let i = 0; i < m.züge.length; i++) {
     const z = m.züge[i];
-    if (m.farbe < 0 || st.am === m.farbe) {
+    if (m.farbe < 0 || st.am === m.farbe) liste.push(bewerteZug(st, z, r, N, T, i));
+    st.ziehe(z); if (melde) melde((i + 1) / m.züge.length);
+  }
+  return liste;
+}
+// Bewertet einen Zug in der Stellung st: Verlust gegenüber dem besten Zug, Note und ein Satz dazu (Erklär-Modus und Trainer)
+function bewerteZug(st, z, r, N, T, i) {
       const best = r.suche(st, { tiefe: T, knoten: N }), e = { i, farbe: st.am, zug: z, text: st.notation(z), best: best.zug, bestText: st.notation(best.zug), wertBest: best.wert, wertGespielt: best.wert, verlust: 0, satz: '', besser: '' };
       if (best.zug !== z) {
         let pvG = [z];
@@ -791,11 +857,29 @@ function analysiere(m, melde) {
         }
       }
       e.note = e.verlust >= 300 ? 3 : e.verlust >= 120 ? 2 : e.verlust >= 50 ? 1 : 0; // 3 grober Fehler, 2 Fehler, 1 ungenau
-      liste.push(e);
-    }
-    st.ziehe(z); if (melde) melde((i + 1) / m.züge.length);
-  }
-  return liste;
+      return e;
+}
+// Trainer: die drei besten Züge, erst grob für alle Züge, dann gründlich für die sechs besten; mit einem Grund je Zug
+function empfehle(st, r) {
+  const c = st.am, l = [], wertNach = (z, tiefe, knoten) => { st.ziehe(z); const e = st.ergebnis(); let w, pv = [];
+    if (e) w = e.sieger < 0 ? 0 : e.sieger === c ? MATT - 1 : -MATT + 1; else { const g = r.suche(st, { tiefe, knoten }); w = -g.wert; pv = g.pv; } st.zurück(); return { zug: z, wert: w, pv }; };
+  for (const z of st.züge()) l.push(wertNach(z, 4, 6000));
+  l.sort((a, b) => b.wert - a.wert);
+  // bei fast gleich guten Zügen die lehrreichen nach vorn: Mitte, Entwicklung, Rochade; Springer am Rand nach hinten
+  const LEHR = { mitte: 12, rochade: 15, entwickelt: 8 }, rand = z => (st.b[zVon(z)] & 7) === 2 && [0, st.v.w - 1].includes(zNach(z) % st.v.w) ? -10 : 0;
+  const top = l.slice(0, 6).map(x => wertNach(x.zug, 10, 60000)).map(x => { x.grund = zugGrund(st, x.zug, x.wert, x.pv, r); x.rang = x.wert + (LEHR[x.grund[0]] || 0) + rand(x.zug); return x; });
+  return top.sort((a, b) => b.rang - a.rang).slice(0, 3).map(x => ({ zug: x.zug, wert: x.wert, grund: x.grund }));
+}
+function zugGrund(st, z, w, pv, r) {
+  if (w > MATT - 500) return ['matt', mattIn(w)];
+  const f = folgeAuswerten(st, [z].concat(pv), r); if (f.mat >= 150 && f.fremde.length) return ['gewinnt', f.fremde];
+  if (zArt(z) >= 3) return ['rochade'];
+  const p = st.b[zVon(z)] & 7, ziel = st.b[zNach(z)], reihe = (zVon(z) / st.v.w) | 0; st.ziehe(z); const schach = st.imSchach(); st.zurück();
+  if (ziel && (ziel >> 3) !== st.am) return ['schlägt', ziel & 7];
+  if (schach) return ['schach'];
+  if ((p === 2 || p === 3) && reihe === (st.am ? st.v.h - 1 : 0)) return ['entwickelt'];
+  if (p === 1 && st.v.w === 8 && (st.am ? [35, 36] : [27, 28]).includes(zNach(z))) return ['mitte'];
+  return ['solide'];
 }
 // Prüft einen Zug in einer Matt-Aufgabe: Führt er noch in „rest“ Zügen zum Matt? Liefert auch die beste Antwort des Gegners.
 function prüfeMatt(st, z, rest, r) {
@@ -811,6 +895,8 @@ function auftrag(m, melde) {
   if (m.art === 'zug') { const st = baueStellung(m); return { zug: _rechner.wähle(st, m.stufe, mulberry32(m.zseed)) }; }
   if (m.art === 'analyse') return { liste: analysiere(m, melde) };
   if (m.art === 'matt') { const st = baueStellung(m); return prüfeMatt(st, m.zug, m.rest, _rechner); }
+  if (m.art === 'bewerte') { const st = baueStellung(m); return { e: bewerteZug(st, m.zug, _rechner, m.knoten || 30000, 10, 0) }; }
+  if (m.art === 'empfehlung') { const st = baueStellung(m); return { liste: empfehle(st, _rechner) }; }
   if (m.art === 'tipp') { const st = baueStellung(m); const x = _rechner.suche(st, { tiefe: 8, knoten: 60000 }); return { zug: x.zug }; }
   return {};
 }
@@ -831,6 +917,8 @@ const FIGBUCHST = { en: 'NBRQK', es: 'CATDR', fr: 'CFTDR', it: 'CATDR', pt: 'CBT
 function zeigZug(t) { const f = FIGBUCHST[SPR]; if (!f || !t) return t; const m = c => { const i = 'SLTDK'.indexOf(c); return i < 0 ? c : f[i]; };
   return t.replace(/^[SLTDK]/, m).replace(/=([SLTD])/, (_, c) => '=' + m(c)); }
 const lekT = i => (TX.lektionen && TX.lektionen[i]) || LEKT[i].de;
+const ETR = window.ERÖFFNUNGSTRAINING || [], etrT = i => (TX.training && TX.training[i]) || ETR[i].de;
+const quizT = i => (TX.quiz && TX.quiz[i]) || QUIZ[i], weisheitT = i => (TX.weisheiten && TX.weisheiten[i]) || WEIS[i];
 function figurenListe(l) { if (SPR === 'de') return aufzählung(l); const n = [0, 0, 0, 0, 0, 0], o = []; for (const t of l) n[t]++;
   for (let t = 5; t >= 1; t--) if (n[t] === 1) o.push(tx(EINE[t])); else if (n[t] > 1) o.push(n[t] + ' ' + tx(MEHRERE[t]));
   return o.length > 1 ? o.slice(0, -1).join(', ') + tx(' und ') + o[o.length - 1] : o[0]; }
@@ -859,7 +947,7 @@ const AUFG = window.AUFGABEN || [];
 // Eröffnungen in deutscher Kurzschrift, wie notation() sie schreibt
 const deKurz = m => m.replace(/^O-O-O/, '0-0-0').replace(/^O-O/, '0-0').replace(/^N/, 'S').replace(/^B/, 'L').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/=([NBRQ])/, (_, x) => '=' + 'SLTD'['NBRQ'.indexOf(x)]).replace(/[+#]/g, '');
 const ERÖFF = (window.ERÖFFNUNGEN || []).map(([de, en, z]) => ({ de, en, z: z.split(' ').map(deKurz) }));
-const LEKT = window.LEKTIONEN || [];
+const LEKT = window.LEKTIONEN || [], QUIZ = window.QUIZ || [], WEIS = window.WEISHEITEN || [];
 const ohneZeichen = t => t.replace(/[+#]/g, '');
 function eröffnung() { if (P.vname !== 'normal' || P.fen) return null; const t = P.texte.map(x => x.replace(/[+#]/g, '')); let best = null;
   for (const e of ERÖFF) if (e.z.length <= t.length && (!best || e.z.length > best.z.length) && e.z.every((m, i) => m === t[i])) best = e; return best; }
@@ -1195,14 +1283,15 @@ function gefahren(st, c) { const o = [], b = st.b; if (st.v.räuber) return o; c
   for (const [n, w] of min) { const t = b[n] & 7; if (t !== 6 && (!st.angegriffen(n, c) || w < WERT[t])) o.push(n); } return o; }
 function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !== st.b.length) A.b = new Int8Array(st.b.length); A.b.set(st.b); A.hügel = !!st.v.hügel; A.schach = st.imSchach() ? st.kp[st.am] : -1;
   A.gefahr = E.gefahr && st === P.st && (P.modus === 'computer' || P.modus === 'zwei') && !P.rück ? gefahren(st, P.modus === 'zwei' ? st.am : P.farbe) : []; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; A.kippe = null; neuZeichnen(); }
-function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu); }
+function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.halt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu); }
 function neuePartie(o) {
-  P.lauf++; if (raum) raum.blickZurück(); Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null });
+  P.lauf++; if (raum) raum.blickZurück(); Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null, training: !!o.training, halt: false, eröff: o.eröff || null });
   P.uhr = neueUhr(o.zeit, o.uhrRest); P.lektion = o.lektion || null; if (o.modus !== 'aufgabe') P.zeitLauf = null;
   P.st = baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen });
   for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
   P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
-  A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe'); document.body.classList.toggle('schule', P.modus === 'schule');
+  A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe'); document.body.classList.toggle('schule', P.modus === 'schule' || P.modus === 'eröffnung'); $('leListe').querySelector('small').textContent = tx(P.modus === 'eröffnung' ? 'Eröffnungen' : 'Lektionen'); document.body.classList.toggle('training', P.training);
+  if (P.training) trainer(tx('Ich schaue dir über die Schulter: Bei einem Fehler warne ich dich, und mit „Tipp“ zeige ich dir die drei besten Züge.'));
   $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an');
   P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
 }
@@ -1219,12 +1308,12 @@ function zeigeUhr() { if (!P.uhr || !P.aktiv) return; for (const el of document.
 function zähleFiguren(st) { const n = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]; for (const p of st.b) if (p) n[p >> 3][p & 7]++; return n; }
 function zielFeld(st, z) { if (zArt(z) < 3) return zNach(z); return st.rochadeZiele(z).kz; }
 function weiter() {
-  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'aufgabe' || P.modus === 'schule') return;
+  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung') return;
   if (e) return beende(e);
   speicherePartie(); passeDrehung();
   if (AUTO || (P.modus === 'computer' && P.st.am !== P.farbe)) computerZug();
 }
-function speicherePartie() { if (P.modus === 'computer' || P.modus === 'zwei') lager.schreib('partie', P.ende ? null : { modus: P.modus, vname: P.vname, seed: P.seed, farbe: P.farbe, stufe: P.stufe, züge: P.züge, zeit: P.uhr ? P.uhr.zeit : '0', uhrRest: P.uhr ? P.uhr.rest : null }); }
+function speicherePartie() { if ((P.modus === 'computer' || P.modus === 'zwei') && !P.training) lager.schreib('partie', P.ende ? null : { modus: P.modus, vname: P.vname, seed: P.seed, farbe: P.farbe, stufe: P.stufe, züge: P.züge, zeit: P.uhr ? P.uhr.zeit : '0', uhrRest: P.uhr ? P.uhr.rest : null }); }
 async function computerZug() {
   P.denkt = true; const lauf = P.lauf, n = P.züge.length, t0 = performance.now(); aktualisiere();
   const stufe = AUTO && P.st.am === P.farbe ? (+Q.get('spielerStufe') || P.stufe) : P.stufe;
@@ -1245,8 +1334,8 @@ function spiele(z, still) {
   ton(knall >= 0 ? 'knall' : st.imSchach() ? 'schach' : schlag ? 'schlag' : 'zug'); if (!still) weiter(); else aktualisiere();
 }
 function zurücknehmen() {
-  if (!P.aktiv || P.rück || clipLäuft || P.modus === 'aufgabe' || P.modus === 'schule' || !P.züge.length) return;
-  P.lauf++; P.denkt = false; let n = 1; if (P.modus === 'computer') n = P.st.am === P.farbe && !P.ende ? 2 : (P.ende && P.st.am === P.farbe ? 2 : 1);
+  if (!P.aktiv || P.rück || clipLäuft || P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung' || !P.züge.length) return;
+  P.lauf++; P.denkt = false; P.halt = false; $('trainer').classList.remove('halt'); let n = 1; if (P.modus === 'computer') n = P.st.am === P.farbe && !P.ende ? 2 : (P.ende && P.st.am === P.farbe ? 2 : 1);
   n = Math.min(n, P.züge.length); while (n-- > 0) { P.st.zurück(); P.züge.pop(); P.texte.pop(); }
   P.ende = null; $('ergebnis').classList.remove('an'); P.legal = P.st.züge(); if (P.uhr) P.uhr.rest = P.uhr.rest.map(r => Math.max(r, 10000)); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; A.anim = null;
   if (l) { P.st.zurück(); const zf = zielFeld(P.st, l); P.st.ziehe(l); zeigeStellung(P.st, [zVon(l), zf]); } else zeigeStellung(P.st, null);
@@ -1281,6 +1370,7 @@ const ERFOLGE = [
   ['aufgabe', '🧩', 'Rätselfreund', 'Löse deine erste Aufgabe.'],
   ['aufgaben25', '🧠', 'Rätselprofi', 'Löse 25 verschiedene Aufgaben.'],
   ['tag7', '📅', 'Eine Woche', 'Löse die Tages-Aufgabe 7 Tage in Folge.'],
+  ['quiz10', '💡', 'Besserwisser', 'Beantworte alle Fragen einer Quizrunde richtig.'],
   ['zeit10', '🚀', 'Schnelldenker', 'Löse 10 Aufgaben in einem Durchgang auf Zeit.'],
   ['schule', '🎓', 'Abschluss', 'Schaffe alle Lektionen der Schachschule.'],
   ['erklär', '🔍', 'Wissbegierig', 'Lass dir eine Partie erklären.'],
@@ -1295,7 +1385,7 @@ function prüfeErfolge() { const s = lager.lies('statistik', { stufen: {}, varia
   if (Object.keys(VARIANTEN).every(k => s.varianten[k])) erfolg('varianten'); if (s.zwei >= 10) erfolg('zwei10');
   if (gel.length >= 1) erfolg('aufgabe'); if (gel.length >= 25) erfolg('aufgaben25'); if (LEKT.length && LEKT.every((l, i) => lek.includes(i))) erfolg('schule');
   const serie = lager.lies('serie', null); if (serie && serie.n >= 7) erfolg('tag7'); }
-function erfolgePartie(e) { erfolg('partie'); if (P.modus === 'computer' && e.sieger === P.farbe) { erfolg('sieg'); if (e.grund === 'matt') erfolg('matt');
+function erfolgePartie(e) { if (P.training) return; erfolg('partie'); if (P.modus === 'computer' && e.sieger === P.farbe) { erfolg('sieg'); if (e.grund === 'matt') erfolg('matt');
     for (const n of [3, 5, 8, 10]) if (P.stufe >= n) erfolg('stufe' + n); if (P.züge.length < 50) erfolg('blitz'); if (P.statSerie >= 3) erfolg('serie3'); if (P.uhr) erfolg('uhr'); if (P.vname === 'atom') erfolg('atom'); }
   prüfeErfolge(); }
 function zeigeErfolge() { const e = lager.lies('erfolge', {}), n = ERFOLGE.filter(x => e[x[0]]).length;
@@ -1305,7 +1395,7 @@ $('sErfolge').onclick = zeigeErfolge;
 /* ---------- Statistik ---------- */
 // sc_statistik: { stufen: { 3: [Siege, Remis, Niederlagen] }, varianten: { normal: Anzahl }, zwei: Anzahl, serie: Siege in Folge, serieStufe }
 function merkeStatistik(e) {
-  if (P.modus !== 'computer' && P.modus !== 'zwei') return; if (P.züge.length < 2 && e.grund === 'aufgabe') return;
+  if ((P.modus !== 'computer' && P.modus !== 'zwei') || P.training) return; if (P.züge.length < 2 && e.grund === 'aufgabe') return;
   const s = lager.lies('statistik', { stufen: {}, varianten: {}, zwei: 0, serie: 0, serieStufe: 0 });
   s.varianten[P.vname] = (s.varianten[P.vname] || 0) + 1;
   if (P.modus === 'zwei') s.zwei++;
@@ -1365,8 +1455,9 @@ function aktualisiere() {
   if (P.rück) s = tx('Rückblick');
   else if (P.modus === 'aufgabe') { const a = P.aufgabe; s = a.zu ? tx(a.gelöst ? 'Gelöst! 🎉' : 'Lösung') : tx(P.farbe ? 'Schwarz zieht – Matt in {0}' : 'Weiß zieht – Matt in {0}', a.rest); klein = a.art === 'archiv' ? tx('Aufgabe {0} von {1}', a.nr + 1, AUFG.length) : a.art === 'zeit' ? tx('Auf Zeit · {0} · {1} gelöst', uhrText(Math.max(0, P.zeitLauf.bis - performance.now()) * TEMPO), P.zeitLauf.gelöst) : tx(a.üben ? 'Tages-Aufgabe · zum Üben' : 'Tages-Aufgabe · ein Versuch'); }
   else if (P.modus === 'schule') { s = tx('Schachschule'); klein = tx('Lektion {0} von {1}', P.lektion.nr + 1, LEKT.length); }
+  else if (P.modus === 'eröffnung') { s = tx('Eröffnungstraining'); klein = etrT(P.eröff.o).n; }
   else if (P.ende) s = tx(P.ende.sieger < 0 ? 'Unentschieden' : P.ende.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt');
-  else { s = P.denkt ? tx('Computer überlegt …') : P.modus === 'computer' ? tx('Du bist am Zug') : tx(st.am ? 'Schwarz ist am Zug' : 'Weiß ist am Zug'); if (st.imSchach()) s += ' · ' + tx('Schach!'); const ö = eröffnung(); klein = ö ? (SPR === 'de' ? ö.de : ö.en) : tx(VARIANTEN[P.vname].name) + (st.v.hügel ? ' · ' + tx('König in die goldene Mitte') : P.vname === 'normal' || P.vname === 's960' || P.vname === 'mini' ? '' : ' · ' + tx(VARIANTEN[P.vname].kurz)); }
+  else { s = P.denkt ? tx('Computer überlegt …') : P.modus === 'computer' ? tx('Du bist am Zug') : tx(st.am ? 'Schwarz ist am Zug' : 'Weiß ist am Zug'); if (st.imSchach()) s += ' · ' + tx('Schach!'); const ö = eröffnung(); klein = P.training ? tx('Trainingspartie') + (ö ? ' · ' + (SPR === 'de' ? ö.de : ö.en) : '') : ö ? (SPR === 'de' ? ö.de : ö.en) : tx(VARIANTEN[P.vname].name) + (st.v.hügel ? ' · ' + tx('König in die goldene Mitte') : P.vname === 'normal' || P.vname === 's960' || P.vname === 'mini' ? '' : ' · ' + tx(VARIANTEN[P.vname].kurz)); }
   $('status').innerHTML = s + (klein ? `<small>${klein}</small>` : '');
   $('bZurück').disabled = !P.züge.length; $('bTipp').disabled = !!P.ende; $('bAufgeben').disabled = !!P.ende && P.modus !== 'aufgabe';
   $('bAufgeben').innerHTML = P.modus === 'aufgabe' ? (P.aufgabe.art === 'zeit' ? ik('iRechts') + `<small>${tx('Weiter')}</small>` : P.aufgabe.zu ? ik('iHaken') + `<small>${tx('Fertig')}</small>` : ik('iAuge') + `<small>${tx('Lösung')}</small>`) : ik('iFahne') + `<small>${tx('Aufgeben')}</small>`;
@@ -1395,7 +1486,29 @@ function fragUmwandlung(k) { const el = $('umwandlung'); el.innerHTML = '';
   el.classList.add('an'); }
 $('umwandlung').addEventListener('pointerdown', e => e.stopPropagation());
 $('umwandlung').addEventListener('click', e => { if (e.target === $('umwandlung')) $('umwandlung').classList.remove('an'); });
-function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); if (P.modus === 'schule') return schuleZug(z); spiele(z); }
+function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); if (P.modus === 'schule') return schuleZug(z); if (P.modus === 'eröffnung') return eröffnungZug(z); if (P.training) return trainingZug(z); spiele(z); }
+/* ---------- Trainingspartie: Trainer warnt vor Fehlern, empfiehlt Züge ---------- */
+function trainer(html, halt) { $('trainerText').innerHTML = html; $('trainer').classList.toggle('halt', !!halt); }
+const EMPF = { rochade: 'bringt den König in Sicherheit', schach: 'gibt Schach', entwickelt: 'entwickelt eine Figur', mitte: 'besetzt die Mitte', solide: 'ein solider Zug' };
+function empfText(x) { if (x[0] === 'matt') return x[1] <= 1 ? tx('setzt sofort matt') : tx('setzt in {0} Zügen matt', x[1]);
+  if (x[0] === 'gewinnt') return tx('gewinnt {0}', figurenListe(x[1])); if (x[0] === 'schlägt') return tx('schlägt {0}', figurenListe([x[1]])); return tx(EMPF[x[0]] || EMPF.solide); }
+async function trainingZug(z) {
+  const lauf = P.lauf, vor = P.züge.slice(), von = zVon(z), ziel = zielFeld(P.st, z);
+  const antwort = frage({ art: 'bewerte', vname: P.vname, seed: P.seed, fen: P.fen, züge: vor, zug: z, knoten: +Q.get('trainer') || 30000 });
+  spiele(z, true); if (P.st.ergebnis()) return weiter();
+  P.denkt = true; trainer(tx('Der Trainer sieht sich deinen Zug an …')); aktualisiere();
+  const { e } = await antwort; if (lauf !== P.lauf || P.züge.length !== vor.length + 1) return; P.denkt = false; P.trainerE = e;
+  if (e.note >= 2) { P.denkt = true; while (A.anim) await bild(); if (lauf !== P.lauf) return; P.denkt = false; P.halt = true;
+    A.pfeile = [{ von, nach: ziel, farbe: '#e0483a' }]; if (e.best) { const s0 = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen, züge: vor }); A.pfeile.push({ von: zVon(e.best), nach: zielFeld(s0, e.best), farbe: '#3fae6a' }); }
+    neuZeichnen(); ton('falsch'); trainer(`<b class="kopf">${NOTE[e.note]}!</b>${satzText(e)} <span class="besser">${besserText(e)}</span>`, true); aktualisiere(); return; }
+  trainer(e.note === 1 ? tx('Geht so – besser war {0}.', zeigZug(e.bestText)) : '✓ ' + (e.best === z ? tx('Stark – das war der beste Zug!') : tx('Guter Zug.'))); weiter(); }
+async function empfehlung() { if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; trainer(tx('Ich suche die besten Züge …'));
+  const r = await frage({ art: 'empfehlung', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.liste) return;
+  const F = ['#3fae6a', '#d9b44a', '#d9b44a']; A.pfeile = r.liste.map((x, i) => ({ von: zVon(x.zug), nach: zielFeld(P.st, x.zug), farbe: F[i] })).reverse(); neuZeichnen();
+  trainer(`<b class="kopf">${tx('Die besten Züge:')}</b>` + r.liste.map((x, i) => `<span class="empf"><i style="background:${F[i]}"></i><b>${zeigZug(P.st.notation(x.zug))}</b> ${empfText(x.grund)}</span>`).join('')); }
+$('trZurück').onclick = () => { const e = P.trainerE; zurücknehmen(); trainer(tx('Zurückgenommen – versuch es noch einmal. Der grüne Pfeil zeigt einen besseren Zug.'));
+  if (e && e.best && P.legal.includes(e.best)) { A.pfeile = [{ von: zVon(e.best), nach: zielFeld(P.st, e.best), farbe: '#3fae6a' }]; neuZeichnen(); } };
+$('trWeiter').onclick = () => { if (!P.halt) return; P.halt = false; A.pfeile = []; neuZeichnen(); trainer(tx('Gut, wir spielen weiter.')); weiter(); };
 const brett = $('brett'), finger = new Map(); let geste = null;
 const blick = () => { raum.px = 0; neuZeichnen(); };
 brett.addEventListener('pointerdown', e => {
@@ -1437,7 +1550,7 @@ function passeDrehung() { if (P.modus !== 'zwei' || !E.autoDreh || P.ende || !P.
 $('bDreh').onclick = () => { if (raum) raum.blickZurück(); dreheBrett(); };
 $('bAnsicht').onclick = () => setzeAnsicht(E.ansicht === '3d' ? '2d' : '3d');
 $('bMenü').onclick = zumMenü;
-$('bTipp').onclick = async () => { if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast(tx('Ich suche einen guten Zug …'), 900);
+$('bTipp').onclick = async () => { if (P.training) return empfehlung(); if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast(tx('Ich suche einen guten Zug …'), 900);
   const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;
   A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#3fae6a' }]; neuZeichnen(); };
 $('bAufgeben').onclick = () => { if (!P.aktiv) return;
@@ -1446,7 +1559,7 @@ $('bAufgeben').onclick = () => { if (!P.aktiv) return;
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
 
 /* ---------- Menü ---------- */
-function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
 /* ---------- Startseite ---------- */
 // Kleines Brett für Karten der Startseite; dreh = von Schwarz aus gesehen
 function miniBrett(cv, st, dreh) { const w = st.v.w, h = st.v.h, c = cv.getContext('2d'), q = cv.width / w; c.clearRect(0, 0, cv.width, cv.height);
@@ -1460,6 +1573,7 @@ function zeichneStartseite() {
   $('kSerieZahl').textContent = serie; $('kSerie').classList.toggle('aus', !serie); $('kErfolgZahl').textContent = nErf;
   if (AUFG.length) { try { const a = AUFG[aufgabeIndex(datumHeute())], st = Stellung.ausFEN(a.f); miniBrett($('miniTag'), st, st.am === 1); } catch {} } else $('kTag').style.display = 'none';
   $('kZeitText').textContent = tx('3 Minuten · Rekord: {0}', lager.lies('rekord', 0));
+  if (WEIS.length) $('kWeisText').textContent = '„' + weisheitT(weisheitIndex(datumHeute())) + '“'; else $('kWeis').style.display = 'none';
   const lek = lager.lies('lektionen', []); $('kSchuleText').textContent = lek.length >= LEKT.length ? tx('Alles geschafft!') : tx('{0} von {1} Lektionen', lek.length, LEKT.length);
   $('kSchuleBalken').style.width = (LEKT.length ? lek.length / LEKT.length * 100 : 0) + '%';
   const alt = lager.lies('partie', null), weiter = !!(alt && alt.züge && alt.züge.length); $('weiter').style.display = weiter ? 'flex' : 'none';
@@ -1476,6 +1590,7 @@ function zeichneStartseite() {
 $('kacheln').onclick = e => { const b = e.target.closest('.kachel'); if (b) (b.dataset.k === 'e' ? zeigeErfolge : zeigeStatistik)(); };
 $('kTag').onclick = e => { if (e.target.closest('#mTag')) return; starteAufgabe(); };
 $('kZeit').onclick = () => starteZeit();
+$('kWeis').onclick = () => { zeigeWeisheiten(); P.listeHeim = true; };
 $('kSchule').onclick = () => { const f = lager.lies('lektionen', []); let nr = 0; while (nr < LEKT.length - 1 && f.includes(nr)) nr++; starteLektion(nr); };
 $('kSerie').onclick = () => starteAufgabe();
 $('tSpielen').onclick = () => $('menü').scrollTo({ top: 0, behavior: 'smooth' });
@@ -1518,15 +1633,17 @@ function zeichneStile() { const el = $('wStil'); if (!el.children.length) for (c
   for (const b of el.children) { b.classList.toggle('an', b.dataset.stil === E.stil); const cv = b.querySelector('canvas'), c = cv.getContext('2d'), alt = E.stil; E.stil = b.dataset.stil; const q = brettQuelle(8, 8); E.stil = alt;
     if (q) c.drawImage(q, 0, 0, q.width / 2, q.height / 2, 0, 0, 96, 96); } }
 $('los').onclick = () => starteAusMenü(false);
-$('mSpielen').onclick = () => { E.modus = 'computer'; speichereE(); zeichneMenü(); $('neu').classList.add('an'); };
-$('mZwei').onclick = () => { E.modus = 'zwei'; speichereE(); zeichneMenü(); $('neu').classList.add('an'); };
+function öffneNeu(training) { $('neu').classList.toggle('training', !!training); $('neuTitel').textContent = training ? tx('Trainingspartie') : tx('Neue Partie'); $('los').textContent = training ? tx('Training starten') : tx('Los geht\'s'); zeichneMenü(); $('neu').classList.add('an'); }
+$('mSpielen').onclick = () => { E.modus = 'computer'; speichereE(); öffneNeu(false); };
+$('mZwei').onclick = () => { E.modus = 'zwei'; speichereE(); öffneNeu(false); };
 $('neuZurück').onclick = () => $('neu').classList.remove('an');
 $('neu').addEventListener('click', e => { if (e.target === $('neu')) $('neu').classList.remove('an'); });
 $('weiter').onclick = () => { const a = lager.lies('partie', null); if (a) neuePartie(a); };
 $('mTag').onclick = () => starteAufgabe();
 function starteAusMenü(gleich) {
   const seed = +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1;
-  if (gleich && P.modus !== 'aufgabe') return neuePartie({ modus: P.modus, vname: P.vname, seed, farbe: P.farbe, stufe: P.stufe, zeit: P.uhr ? P.uhr.zeit : '0' });
+  if (gleich && P.modus !== 'aufgabe') return neuePartie({ modus: P.modus, vname: P.vname, seed, farbe: P.farbe, stufe: P.stufe, zeit: P.uhr ? P.uhr.zeit : '0', training: P.training });
+  if ($('neu').classList.contains('training')) { const f = E.farbe === 'weiss' ? 0 : E.farbe === 'schwarz' ? 1 : (Math.random() < .5 ? 0 : 1); return neuePartie({ modus: 'computer', training: true, vname: 'normal', seed, farbe: f, stufe: E.stufe, zeit: '0' }); }
   const farbe = E.farbe === 'weiss' ? 0 : E.farbe === 'schwarz' ? 1 : (Math.random() < .5 ? 0 : 1);
   neuePartie({ modus: E.modus, vname: E.vname, seed, farbe: E.modus === 'computer' ? farbe : 0, stufe: E.stufe, zeit: Q.get('zeit') || E.zeit });
 }
@@ -1615,7 +1732,7 @@ function teile(text) { P.geteilt = text; if (navigator.share) navigator.share({ 
 // Link: …/#p=<Variante>.<Seed>.<Züge zur Basis 36, mit „-“ getrennt>[.<Start-Stellung>]
 function partieLink() { const teile = [P.vname, P.seed || 1, P.züge.map(z => z.toString(36)).join('-')]; if (P.fen) teile.push(encodeURIComponent(P.fen));
   return location.origin + location.pathname + '#p=' + teile.join('.'); }
-function teilePartie() { if (!P.aktiv || P.modus === 'aufgabe' || P.modus === 'schule') return; const url = partieLink(), text = '♞ ' + tx('Meine Schachpartie ({0}, {1} Halbzüge) – spiel weiter:', tx(VARIANTEN[P.vname].name), P.texte.length); P.geteilt = url;
+function teilePartie() { if (!P.aktiv || P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung') return; const url = partieLink(), text = '♞ ' + tx('Meine Schachpartie ({0}, {1} Halbzüge) – spiel weiter:', tx(VARIANTEN[P.vname].name), P.texte.length); P.geteilt = url;
   if (navigator.share) navigator.share({ title: tx('Schach'), text, url }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tx('Link kopiert – jetzt einfügen und verschicken')), () => toast(url, 5000)); else toast(url, 5000); }
 $('bTeilen').onclick = teilePartie;
@@ -1629,9 +1746,71 @@ function zeigeGeteilt(o) { $('geteiltText').textContent = tx(VARIANTEN[o.vname].
   $('gAnsehen').onclick = () => { los('zwei'); A.dreh = false; neuZeichnen(); }; $('geteilt').classList.add('an'); }
 
 /* ---------- Lernen: Archiv, auf Zeit, Schachschule ---------- */
-function zeigeLernen() { const gel = lager.lies('aufgabenGelöst', []).length, lek = lager.lies('lektionen', []).length, rek = lager.lies('rekord', 0);
-  $('lSchuleText').textContent = tx('{0} Lektionen · {1} geschafft', LEKT.length, lek); $('lArchivText').textContent = tx('{0} Aufgaben · {1} gelöst', AUFG.length, gel);
-  $('lZeitText').textContent = tx('3 Minuten · Rekord: {0}', rek); $('lernen').classList.add('an'); }
+// Akademie: Rang aus allem, was schon geschafft ist
+const RÄNGE = [[0, tx('Bauer|Rang')], [25, tx('Springer|Rang')], [75, tx('Läufer|Rang')], [150, tx('Turm|Rang')], [300, tx('Dame|Rang')], [500, tx('König|Rang')]];
+function akademiePunkte() { const q = lager.lies('quiz', {}); return lager.lies('aufgabenGelöst', []).length * 2 + lager.lies('lektionen', []).length * 3 + (q.richtig || 0) + lager.lies('rekord', 0) + Object.values(lager.lies('eroeffnung', {})).reduce((a, b) => a + b, 0) * 2; }
+function akademieRang(p) { let r = 0; while (r + 1 < RÄNGE.length && p >= RÄNGE[r + 1][0]) r++; return r; }
+function zeigeLernen() { const gel = lager.lies('aufgabenGelöst', []).length, lek = lager.lies('lektionen', []).length, rek = lager.lies('rekord', 0), q = lager.lies('quiz', {}), gek = (q.gekonnt || []).length;
+  const p = akademiePunkte(), r = akademieRang(p), nächster = RÄNGE[r + 1];
+  $('aRangName').textContent = RÄNGE[r][1]; $('aRangBalken').style.width = (nächster ? (p - RÄNGE[r][0]) / (nächster[0] - RÄNGE[r][0]) * 100 : 100) + '%';
+  $('aRangText').textContent = tx('{0} Punkte', p) + ' · ' + (nächster ? tx('noch {0} bis {1}', nächster[0] - p, nächster[1]) : tx('höchster Rang erreicht!'));
+  const cv = $('aRangBild'), c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); try { c.drawImage(figurBild(r + 1, 150), 17, 12, 150, 150); } catch {}
+  const balken = (a, b) => `<span class="balken"><i style="width:${b ? Math.round(a / b * 100) : 0}%"></i></span>`;
+  const kachel = (id, ik, titel, text, extra, breit) => `<button class="akachel${breit ? ' breit' : ''}" id="${id}"><span class="asym"><svg class="ik"><use href="#${ik}"/></svg></span><b>${titel}</b><small>${text}</small>${extra || ''}</button>`;
+  $('aKacheln').innerHTML =
+    kachel('lTraining', 'iBauer', tx('Trainingspartie'), tx('Spiel gegen den Computer mit Trainer: Tipps, Warnungen und Zurücknehmen'), '', true) +
+    kachel('lEröff', 'iBuch', tx('Eröffnungen'), tx('{0} von {1} Linien gelernt', Object.keys(lager.lies('eroeffnung', {})).length, ETR.reduce((n, o) => n + o.linien.length, 0)), balken(Object.keys(lager.lies('eroeffnung', {})).length, ETR.reduce((n, o) => n + o.linien.length, 0))) +
+    kachel('lSchule', 'iHut', tx('Schachschule'), tx('{0} Lektionen · {1} geschafft', LEKT.length, lek), balken(lek, LEKT.length)) +
+    kachel('lQuiz', 'iFrage', tx('Quiz'), tx('{0} von {1} Fragen gekonnt', gek, QUIZ.length), balken(gek, QUIZ.length)) +
+    kachel('lArchiv', 'iRätsel', tx('Aufgaben-Archiv'), tx('{0} Aufgaben · {1} gelöst', AUFG.length, gel), balken(gel, AUFG.length)) +
+    kachel('lZeit', 'iUhr', tx('Aufgaben auf Zeit'), tx('3 Minuten · Rekord: {0}', rek)) +
+    kachel('lWeis', 'iTipp', tx('Weisheiten'), tx('{0} Merksätze für bessere Partien', WEIS.length));
+  for (const f of ['liste', 'quiz', 'ergebnis']) $(f).classList.remove('an'); $('lernen').classList.add('an'); }
+const AKADEMIE = { lTraining: () => { $('lernen').classList.remove('an'); öffneNeu(true); }, lSchule: () => zeigeLektionen(), lArchiv: () => zeigeArchiv(), lZeit: () => { $('lernen').classList.remove('an'); starteZeit(); }, lQuiz: () => starteQuiz(), lEröff: () => zeigeEröffnungen(), lWeis: () => zeigeWeisheiten() };
+$('aKacheln').onclick = e => { const b = e.target.closest('.akachel'); if (b && AKADEMIE[b.id]) AKADEMIE[b.id](); };
+// Weisheiten: eine pro Tag auf der Startseite, alle zum Durchlesen
+function weisheitIndex(s) { const n = WEIS.length; return ((tagNummer(s) * 31 + 7) % n + n) % n; }
+function zeigeWeisheiten() { const h = weisheitIndex(datumHeute()), folge = [h, ...WEIS.map((w, i) => i).filter(i => i !== h)];
+  const el = liste(tx('Weisheiten'), tx('{0} Merksätze für bessere Partien', WEIS.length), folge.map(i => `<div class="weisheit${i === h ? ' heute' : ''}">${i === h ? `<small>${tx('Weisheit des Tages')}</small>` : ''}${weisheitT(i)}</div>`).join(''), 'liste'); el.onclick = null; }
+/* ---------- Quiz ---------- */
+let QZ = null;
+function starteQuiz() {
+  const r = mulberry32(+Q.get('seed') || ((Math.random() * 1e9) | 0) + 1), q = lager.lies('quiz', {}), gekonnt = q.gekonnt || [];
+  const misch = l => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const alle = QUIZ.map((x, i) => i), nStell = AUFG.length ? 3 : 0;
+  const wissen = misch(alle.filter(i => !gekonnt.includes(i))).concat(misch(alle.filter(i => gekonnt.includes(i)))).slice(0, 10 - nStell).map(i => {
+    const T = quizT(i); return { art: 'w', i, frage: T.f, antw: misch(T.a.map((t, k) => ({ t, ok: k === 0 }))), erkl: T.e }; });
+  const stellung = misch(AUFG.map((a, i) => i)).slice(0, nStell).map(i => { const a = AUFG[i], st = Stellung.ausFEN(a.f), rest = st.züge().filter(z => z !== a.l[0]);
+    // falsche Antworten: am liebsten Schachgebote und Schlagzüge, damit es nicht zu leicht wird
+    const reiz = z => { let w = r(); if (st.istSchlag(z)) w += 1; st.ziehe(z); if (st.imSchach()) w += 2; st.zurück(); return w; };
+    const falsch = rest.map(z => [reiz(z), z]).sort((x, y) => y[0] - x[0]).slice(0, 3).map(x => x[1]);
+    const name = z => zeigZug(ohneZeichen(st.notation(z))), lösung = []; const s2 = Stellung.ausFEN(a.f); for (const z of a.l) { lösung.push(zeigZug(s2.notation(z))); s2.ziehe(z); }
+    return { art: 's', i, fen: a.f, am: st.am, frage: tx(st.am ? 'Schwarz am Zug setzt in {0} Zügen matt. Mit welchem Zug geht es los?' : 'Weiß am Zug setzt in {0} Zügen matt. Mit welchem Zug geht es los?', a.n),
+      antw: misch([{ t: name(a.l[0]), ok: true }, ...falsch.map(z => ({ t: name(z), ok: false }))]), erkl: tx('Die Lösung: {0}', lösung.join(' ')) }; });
+  QZ = { fragen: misch(wissen.concat(stellung)), nr: 0, richtig: 0, erg: [], zu: false };
+  for (const f of ['lernen', 'liste', 'ergebnis']) $(f).classList.remove('an'); $('quiz').classList.add('an'); zeigeFrage(); }
+function zeigeFrage() { const Z = QZ, f = Z.fragen[Z.nr]; Z.zu = false;
+  $('qNr').textContent = tx('Frage {0} von {1}', Z.nr + 1, Z.fragen.length); $('qStand').textContent = tx('{0} richtig', Z.richtig);
+  $('qLeiste').innerHTML = Z.fragen.map((x, i) => `<i class="${i < Z.erg.length ? (Z.erg[i] ? 'r' : 'f') : i === Z.nr ? 'j' : ''}"></i>`).join('');
+  const cv = $('qBrett'); cv.style.display = f.fen ? 'block' : 'none'; if (f.fen) miniBrett(cv, Stellung.ausFEN(f.fen), f.am === 1);
+  $('qFrage').textContent = f.frage; $('qErkl').innerHTML = ''; $('qWeiter').style.visibility = 'hidden';
+  $('qAntworten').innerHTML = f.antw.map((a, k) => `<button class="wahl" data-k="${k}">${a.t}</button>`).join(''); }
+function antworte(k) { const Z = QZ; if (!Z || Z.zu) return; const f = Z.fragen[Z.nr]; Z.zu = true; const ok = f.antw[k].ok; Z.erg.push(ok); if (ok) Z.richtig++;
+  if (ok && f.art === 'w') Z.gekonnt = (Z.gekonnt || []).concat(f.i);
+  const knöpfe = $('qAntworten').children; for (let j = 0; j < knöpfe.length; j++) { if (f.antw[j].ok) knöpfe[j].classList.add('richtig'); else if (j === k) knöpfe[j].classList.add('falsch'); }
+  ton(ok ? 'gut' : 'falsch'); $('qErkl').innerHTML = `<b>${ok ? '✓ ' + tx('Richtig!') : '✗ ' + tx('Leider falsch.')}</b> ` + f.erkl;
+  $('qStand').textContent = tx('{0} richtig', Z.richtig); $('qLeiste').children[Z.nr].className = ok ? 'r' : 'f';
+  $('qWeiter').textContent = tx(Z.nr + 1 < Z.fragen.length ? 'Weiter' : 'Ergebnis'); $('qWeiter').style.visibility = 'visible'; }
+$('qAntworten').onclick = e => { const b = e.target.closest('button'); if (b) antworte(+b.dataset.k); };
+$('qWeiter').onclick = () => { if (!QZ || !QZ.zu) return; if (++QZ.nr < QZ.fragen.length) zeigeFrage(); else quizEnde(); };
+$('qZurück').onclick = () => { QZ = null; $('quiz').classList.remove('an'); zeigeLernen(); };
+function quizEnde() { const Z = QZ, q = lager.lies('quiz', {}), n = Z.fragen.length, alt = q.best || 0;
+  q.runden = (q.runden || 0) + 1; q.richtig = (q.richtig || 0) + Z.richtig; q.best = Math.max(alt, Z.richtig); q.gekonnt = [...new Set((q.gekonnt || []).concat(Z.gekonnt || []))]; lager.schreib('quiz', q);
+  if (Z.richtig === n) erfolg('quiz10'); QZ = null; $('quiz').classList.remove('an'); ton(Z.richtig >= n * .7 ? 'sieg' : 'ende');
+  $('ergTitel').textContent = tx(Z.richtig === n ? 'Alles richtig! 🎉' : Z.richtig >= n * .7 ? 'Sehr gut!' : 'Gut geübt!'); $('balken').style.display = 'none';
+  $('ergText').textContent = tx('{0} von {1} Fragen richtig.', Z.richtig, n) + ' ' + (Z.richtig > alt ? tx('Neuer Rekord! 🎉') : tx('Dein Rekord: {0}.', alt));
+  const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
+  knopf(tx('Neue Runde'), 'gross', starteQuiz, 'eNochmal'); knopf(tx('Akademie'), 'klein', zeigeLernen, 'eAkademie'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü'); $('ergebnis').classList.add('an'); }
 function liste(titel, text, html, klasse) { $('listeTitel').textContent = titel; $('listeText').textContent = text; const el = $('listeInhalt'); el.className = klasse; el.innerHTML = html; el.scrollTop = 0;
   P.listeHeim = false; $('lernen').classList.remove('an'); $('ergebnis').classList.remove('an'); $('liste').classList.add('an'); return el; }
 function zeigeArchiv() { const gel = lager.lies('aufgabenGelöst', []);
@@ -1641,9 +1820,8 @@ function zeigeLektionen() { const fertig = lager.lies('lektionen', []);
   const el = liste(tx('Schachschule'), tx('Von den Figuren bis zu den ersten Tricks.'), LEKT.map((l, i) => `<button class="wahl${fertig.includes(i) ? ' erledigt' : ''}" data-nr="${i}">${i + 1}. ${lekT(i).titel}</button>`).join(''), 'liste');
   el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteLektion(+b.dataset.nr); } }; }
 $('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
-$('lArchiv').onclick = zeigeArchiv; $('lSchule').onclick = zeigeLektionen; $('lZeit').onclick = () => { $('lernen').classList.remove('an'); starteZeit(); };
 $('listeZurück').onclick = () => { $('liste').classList.remove('an'); if (P.listeHeim && $('menü').classList.contains('an')) return; if ($('listeTitel').textContent === tx('Erfolge') && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else zumMenü(); };
-for (const f of ['lernen', 'liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
+for (const f of ['liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
 
 // Aufgaben auf Zeit: 3 Minuten, so viele wie möglich (Matt in 2 zuerst, dann auch Matt in 3)
 function starteZeit() { const seed = +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1; P.zeitLauf = { bis: performance.now() + 180000 / TEMPO, gelöst: 0, rng: mulberry32(seed), fertig: false, zuletzt: -1 }; nächsteZeitAufgabe(); }
@@ -1676,9 +1854,42 @@ function lektionFertig() { const l = P.lektion, f = lager.lies('lektionen', []);
     const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
     if (l.nr + 1 < LEKT.length) knopf(tx('Nächste Lektion'), 'gross', () => starteLektion(l.nr + 1), 'eNächste'); else knopf(tx('Jetzt eine Partie spielen'), 'gross', () => { zumMenü(); $('mSpielen').click(); }, 'eNächste');
     knopf(tx('Alle Lektionen'), 'klein', zeigeLektionen, 'eListe'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü'); $('ergebnis').classList.add('an'); }, 1300 / TEMPO); }
-$('leTipp').onclick = () => { if (!menschDran()) return; const z = lektionsZug(P.lektion); if (z) { A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#3fae6a' }]; neuZeichnen(); } };
-$('leNochmal').onclick = () => starteLektion(P.lektion.nr);
-$('leListe').onclick = zeigeLektionen;
+$('leTipp').onclick = () => { if (!menschDran()) return; if (P.modus === 'eröffnung') { const z = sollZug(); if (z) { P.eröff.fehler++; A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#3fae6a' }]; neuZeichnen(); } return; } const z = lektionsZug(P.lektion); if (z) { A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#3fae6a' }]; neuZeichnen(); } };
+$('leNochmal').onclick = () => P.modus === 'eröffnung' ? starteLinie(P.eröff.o, P.eröff.l) : starteLektion(P.lektion.nr);
+$('leListe').onclick = () => P.modus === 'eröffnung' ? zeigeEröffnungen() : zeigeLektionen();
+
+/* ---------- Eröffnungstraining ---------- */
+// sc_eroeffnung: { "Eröffnung-Linie": Sterne 1–3 } (3 = ohne Fehler gespielt)
+const sterneText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function zeigeEröffnungen() { const st = lager.lies('eroeffnung', {}); let h = `<button class="gold" id="eÜbenLos">${tx('Üben: die schwächste Linie')}</button>`;
+  for (const farbe of [0, 1]) { h += `<div class="ezwischen">${tx(farbe ? 'Mit Schwarz' : 'Mit Weiß')}</div>`;
+    ETR.forEach((o, i) => { if (o.farbe !== farbe) return; const T = etrT(i);
+      h += `<div class="eröff"><b>${T.n}</b><p>${T.i}</p><div class="reihe">` + o.linien.map((l, k) => { const n = st[i + '-' + k] || 0; return `<button class="wahl${n === 3 ? ' an' : ''}" data-o="${i}" data-l="${k}">${T.l[k]}<span class="sterne">${sterneText(n)}</span></button>`; }).join('') + '</div></div>'; }); }
+  const gelernt = Object.keys(st).length, alle = ETR.reduce((n, o) => n + o.linien.length, 0);
+  const el = liste(tx('Eröffnungen'), tx('{0} von {1} Linien gelernt. Der Computer spielt die Gegenzüge, du die Züge der Eröffnung.', gelernt, alle), h, 'liste');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; $('liste').classList.remove('an');
+    if (b.id === 'eÜbenLos') { let best = null; ETR.forEach((o, i) => o.linien.forEach((l, k) => { const n = st[i + '-' + k] || 0; if (!best || n < best[0]) best = [n, i, k]; })); return starteLinie(best[1], best[2]); }
+    starteLinie(+b.dataset.o, +b.dataset.l); }; }
+function starteLinie(o, l) { const O = ETR[o];
+  neuePartie({ modus: 'eröffnung', vname: 'normal', seed: 1, farbe: O.farbe, eröff: { o, l, schritt: 0, fehler: 0, züge: O.linien[l].split(' ').map(deKurz) } });
+  zeigeLinie(); if (O.farbe === 1) gegnerLinie(); }
+function zeigeLinie(extra) { const e = P.eröff, T = etrT(e.o), du = Math.ceil((e.schritt + (P.farbe ? 0 : 1)) / 2), alle = e.züge.length / 2;
+  $('schuleText').innerHTML = `<b class="kopf">${T.n} · ${T.l[e.l]}</b>${T.i}<br><small>${tx('Dein Zug {0} von {1}', Math.min(du, alle), alle)}</small>` + (extra ? `<br><span class="besser">${extra}</span>` : ''); }
+function sollZug() { const e = P.eröff, t = e.züge[e.schritt]; return t ? P.legal.find(z => ohneZeichen(P.st.notation(z)) === ohneZeichen(t)) : 0; }
+async function gegnerLinie() { const e = P.eröff, lauf = P.lauf; P.denkt = true; aktualisiere(); await warte(650 / TEMPO); while (A.anim) await bild(); if (lauf !== P.lauf) return; P.denkt = false;
+  const z = sollZug(); if (z) { spiele(z, true); e.schritt++; } if (e.schritt >= e.züge.length) linieFertig(); else zeigeLinie(); }
+function eröffnungZug(z) { const e = P.eröff, soll = sollZug();
+  if (z !== soll) { e.fehler++; ton('falsch'); A.wahl = -1; A.ziele = []; A.pfeile = [{ von: zVon(soll), nach: zielFeld(P.st, soll), farbe: '#3fae6a' }]; neuZeichnen();
+    return zeigeLinie(tx('Nicht ganz – in dieser Eröffnung spielt man {0}. Versuch es!', zeigZug(ohneZeichen(P.st.notation(soll))))); }
+  spiele(z, true); e.schritt++; if (e.schritt >= e.züge.length) return linieFertig(); zeigeLinie(); gegnerLinie(); }
+function linieFertig() { const e = P.eröff, n = e.fehler === 0 ? 3 : e.fehler === 1 ? 2 : 1, st = lager.lies('eroeffnung', {}), k = e.o + '-' + e.l, T = etrT(e.o);
+  if ((st[k] || 0) < n) { st[k] = n; lager.schreib('eroeffnung', st); } ton('sieg'); zeigeLinie('✓ ' + tx('Linie gelernt!')); const lauf = P.lauf;
+  setTimeout(() => { if (lauf !== P.lauf) return; $('ergTitel').textContent = tx('Linie gelernt! ✓'); $('balken').style.display = 'none';
+    $('ergText').textContent = T.n + ' · ' + T.l[e.l] + ' – ' + sterneText(n) + ' ' + (e.fehler ? tx(e.fehler === 1 ? 'Ein Fehler – noch einmal, dann sitzt sie.' : '{0} Fehler – übe sie noch ein paarmal.', e.fehler) : tx('Ohne Fehler gespielt!'));
+    const k2 = $('ergKnöpfe'); k2.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k2.appendChild(b); };
+    const nächste = e.l + 1 < ETR[e.o].linien.length ? [e.o, e.l + 1] : [(e.o + 1) % ETR.length, 0];
+    knopf(tx('Nächste Linie'), 'gross', () => starteLinie(...nächste), 'eNächste'); knopf(tx('Nochmal'), 'klein', () => starteLinie(e.o, e.l), 'eNochmal'); knopf(tx('Alle Eröffnungen'), 'klein', zeigeEröffnungen, 'eListe');
+    $('ergebnis').classList.add('an'); }, 1100 / TEMPO); }
 
 /* ---------- Clip im Hochformat ---------- */
 let clipLäuft = false;
@@ -1721,7 +1932,7 @@ zeichneMenü(); requestAnimationFrame(schleife);
 zeigeStellung(new Stellung(E.vname, 1), null);
 { const g = liesLink(); if (g) zeigeGeteilt(g); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.SC = { bereit: true, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, quiz: () => QZ, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }

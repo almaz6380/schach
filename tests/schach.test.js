@@ -163,6 +163,45 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.evaluate(() => { SC.E.gefahr = true; SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' }); });
   ok(await page.evaluate(() => SC.A.gefahr.slice().sort((a, b) => a - b).join()) === [28, 39].join(), 'Gefahren-Hilfe markiert die bedrohte Dame und den ungedeckten Bauern'); await bild(page, '17-gefahr');
 
+  console.log('Akademie');
+  page = await neu('neu&ansicht=2d&seed=4', page);
+  ok((await page.textContent('#kWeisText')).length > 10, 'Startseite zeigt die Weisheit des Tages: ' + await page.textContent('#kWeisText'));
+  await page.click('#mLernen'); ok(await page.isVisible('#lernen') && (await page.textContent('#aRangName')) === 'Bauer' && (await page.$$('#aKacheln .akachel')).length >= 5, 'Leiste „Lernen“ öffnet die Akademie mit Rang und Kacheln'); await bild(page, '31-akademie');
+  await page.click('#lQuiz'); ok(await page.isVisible('#quiz') && (await page.$$('#qAntworten button')).length === 4, 'Quiz startet mit vier Antworten');
+  { let richtig = 0, brett = 0; for (let n = 0; n < 10; n++) { const k = await page.evaluate(n => { const f = SC.quiz().fragen[SC.quiz().nr]; const r = f.antw.findIndex(a => a.ok); return n % 3 === 2 ? (r + 1) % 4 : r; }, n);
+      if (await page.evaluate(() => !!SC.quiz().fragen[SC.quiz().nr].fen)) brett++; await page.click(`#qAntworten [data-k="${k}"]`); if (n % 3 !== 2) richtig++;
+      if (n === 2) { ok(await page.isVisible('#qAntworten .falsch') && await page.isVisible('#qAntworten .richtig') && (await page.textContent('#qErkl')).includes('Leider falsch'), 'falsche Antwort wird rot, die richtige grün gezeigt, mit Erklärung'); await bild(page, '32-quiz'); }
+      await page.click('#qWeiter'); }
+    ok(brett === 3, 'drei Fragen zeigen eine Stellung auf dem Brett');
+    ok(await page.isVisible('#ergebnis') && (await page.textContent('#ergText')).includes(richtig + ' von 10'), 'Quiz-Auswertung: ' + await page.textContent('#ergText'));
+    ok(await page.evaluate(r => SC.lager.lies('quiz', {}).richtig === r && SC.lager.lies('quiz', {}).runden === 1, richtig), 'Quiz-Ergebnis wird gemerkt'); }
+  await page.click('#eAkademie'); ok((await page.textContent('#aRangText')).includes('7 Punkte'), 'richtige Antworten bringen Punkte für den Rang');
+  await page.click('#lWeis'); ok((await page.$$('#listeInhalt .weisheit')).length >= 40 && await page.isVisible('#listeInhalt .heute'), 'Weisheiten-Liste mit der Weisheit des Tages oben');
+  await page.click('#listeZurück'); ok(await page.isVisible('#lernen'), '„Zurück“ führt zur Akademie'); await page.click('#lZurück'); ok(await page.isVisible('#menü') && !(await page.isVisible('#lernen')), 'Pfeil oben führt zur Startseite');
+
+  console.log('Trainingspartie');
+  await page.click('#mLernen'); await page.click('#lTraining'); ok(await page.isVisible('#los') && (await page.textContent('#neuTitel')) === 'Trainingspartie' && !(await page.isVisible('#wVariante')), 'Kachel „Trainingspartie“ öffnet den Startdialog ohne Varianten');
+  await page.click('#los'); i = await info(page); ok(i.aktiv && await page.evaluate(() => SC.P.training) && await page.isVisible('#trainer'), 'Trainingspartie startet mit Trainer-Feld');
+  await page.click('#bTipp'); ok(await warte(page, () => SC.A.pfeile.length === 3, null, 60000) && (await page.$$('#trainer .empf')).length === 3, 'Tipp zeigt die drei besten Züge als Pfeile mit Begründung: ' + (await page.textContent('#trainerText'))); await bild(page, '33-training-empfehlung');
+  await page.evaluate(() => SC.neuePartie({ modus: 'computer', training: true, vname: 'normal', seed: 1, farbe: 0, stufe: 1, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2' }));
+  await zieh(page, 'd1', 'g4'); ok(await warte(page, () => SC.P.halt, null, 60000) && (await page.textContent('#trainerText')).includes('Dame') && await page.isVisible('#trZurück'), 'Dame eingestellt: der Trainer warnt („' + (await page.textContent('#trainerText')).slice(0, 40) + '…“) und der Computer wartet');
+  await ruhe(page); ok((await info(page)).züge === 1 && await page.evaluate(() => SC.A.pfeile.length === 2), 'roter Pfeil für den Fehler, grüner für den besseren Zug'); await bild(page, '34-training-warnung');
+  await page.click('#trZurück'); i = await info(page); ok(i.züge === 0 && !(await page.evaluate(() => SC.P.halt)) && (await page.textContent('#trainerText')).includes('Zurückgenommen'), '„Zurücknehmen“ stellt die Stellung wieder her');
+  await zieh(page, 'e4', 'd5'); ok(await warte(page, () => SC.info().züge >= 2 && !SC.P.denkt, null, 60000) && (await page.textContent('#trainerText')).includes('✓'), 'guter Zug wird gelobt, der Computer antwortet');
+  await ruhe(page); await page.click('#bZurück'); ok((await info(page)).züge === 0, 'auch mit „Zurück“ unten lässt sich beliebig zurücknehmen');
+  await page.evaluate(() => SC.zumMenü()); ok(!(await page.isVisible('#weiter')), 'Trainingspartien werden nicht als „Partie fortsetzen“ gespeichert');
+
+  console.log('Eröffnungstraining');
+  await page.click('#mLernen'); await page.click('#lEröff'); ok((await page.$$('#listeInhalt [data-o]')).length === 24, 'Liste mit 12 Eröffnungen und 24 Linien'); await bild(page, '35-eroeffnungen');
+  await page.click('#listeInhalt [data-o="0"][data-l="0"]'); ok((await page.textContent('#schuleText')).includes('Italienische Partie'), 'Linie „Giuoco Piano“ startet mit Erklärung');
+  await zieh(page, 'e2', 'e4'); ok(await warte(page, () => SC.info().züge === 2 && !SC.P.denkt, null, 20000) && (await info(page)).texte[1] === 'e5', 'richtiger Zug, der Computer antwortet mit dem Zug der Linie (e5)'); await ruhe(page);
+  await zieh(page, 'b1', 'c3'); ok((await info(page)).züge === 2 && (await page.textContent('#schuleText')).includes('Sf3') && await page.evaluate(() => SC.A.pfeile.length === 1), 'falscher Zug wird nicht gespielt, der richtige (Sf3) wird gezeigt'); await bild(page, '36-eroeffnung-falsch');
+  for (const [a, b] of [['g1', 'f3'], ['f1', 'c4'], ['c2', 'c3'], ['d2', 'd3'], ['e1', 'g1']]) { await zieh(page, a, b); await warte(page, () => !SC.P.denkt && !SC.A.anim, null, 20000); }
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 20000) && await page.evaluate(() => SC.lager.lies('eroeffnung', {})['0-0'] === 2), 'Linie zu Ende gespielt: gelernt, mit 2 von 3 Sternen (ein Fehler)');
+  await page.click('#eListe'); await page.click('#listeInhalt [data-o="6"][data-l="0"]'); ok(await warte(page, () => SC.info().züge === 1 && SC.info().texte[0] === 'e4' && !SC.P.denkt, null, 20000), 'mit Schwarz beginnt der Computer (1. e4)');
+  await ruhe(page); await zieh(page, 'c7', 'c5'); ok(await warte(page, () => SC.info().züge === 3, null, 20000), 'Sizilianisch: c5 wird angenommen');
+  await page.evaluate(() => SC.zumMenü());
+
   console.log('Brett dreht sich zu zweit');
   page = await neu('neu&ansicht=2d', page);
   await page.click('#mZwei'); ok(await page.isVisible('#hDreh') && await page.evaluate(() => document.getElementById('hDreh').classList.contains('an')), 'Schalter „Brett dreht sich mit“ ist da und an'); await bild(page, '30-schalter-drehen');

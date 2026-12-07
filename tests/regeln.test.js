@@ -43,7 +43,15 @@ console.log('Eröffnungen und Schachschule');
   const de = m => m.replace(/^O-O-O/, '0-0-0').replace(/^O-O/, '0-0').replace(/^N/, 'S').replace(/^B/, 'L').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/=([NBRQ])/, (_, x) => '=' + 'SLTD'['NBRQ'.indexOf(x)]).replace(/[+#]/g, '');
   const geht = (st, m) => { const z = st.züge().find(z => st.notation(z).replace(/[+#]/g, '') === de(m)); if (z) st.ziehe(z); return !!z; };
   ok(win.ERÖFFNUNGEN.every(([n, , z]) => { const st = new Stellung('normal'); return z.split(' ').every(m => geht(st, m)); }), win.ERÖFFNUNGEN.length + ' Eröffnungen: alle Zugfolgen sind gültig');
-  ok(win.LEKTIONEN.every(l => { const st = Stellung.ausFEN(l.fen); return l.z.split(' ').every(x => x.split('|').every(m => { const k = st.kopie(); return geht(k, m); }) && geht(st, x.split('|')[0])); }), win.LEKTIONEN.length + ' Lektionen: alle Züge sind erlaubt'); }
+  ok(win.LEKTIONEN.every(l => { const st = Stellung.ausFEN(l.fen); return l.z.split(' ').every(x => x.split('|').every(m => { const k = st.kopie(); return geht(k, m); }) && geht(st, x.split('|')[0])); }), win.LEKTIONEN.length + ' Lektionen: alle Züge sind erlaubt');
+  { const w2 = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', 'eroeffnungstraining.js'), 'utf8'))(w2); const T = w2.ERÖFFNUNGSTRAINING, schlecht = [];
+    for (const o of T) for (const l of o.linien) { const st = new Stellung('normal'); for (const m of l.split(' ')) if (!geht(st, m)) { schlecht.push(o.de.n + ': ' + m); break; } }
+    ok(!schlecht.length && T.every(o => o.linien.length === o.de.l.length && o.linien.every(l => l.split(' ').length % 2 === 0)), T.length + ' Eröffnungen im Training, ' + T.reduce((n, o) => n + o.linien.length, 0) + ' Linien: alle Züge sind erlaubt' + (schlecht.length ? ' – falsch: ' + schlecht.join(', ') : '')); } }
+
+console.log('Quiz und Weisheiten');
+{ const win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'weisheiten.js'), 'utf8'))(win);
+  ok(win.QUIZ.length >= 30 && win.QUIZ.every(q => q.f && q.e && q.a.length === 4 && new Set(q.a).size === 4 && q.a.every(a => a.trim())), win.QUIZ.length + ' Quizfragen: jede mit Erklärung und vier verschiedenen Antworten');
+  ok(win.WEISHEITEN.length >= 40 && new Set(win.WEISHEITEN).size === win.WEISHEITEN.length, win.WEISHEITEN.length + ' Weisheiten, keine doppelt'); }
 
 console.log('Regeln');
 { let st = new Stellung('normal'); spiele(st, 'f3 e5 g4 Dh4'); const e = st.ergebnis(); ok(e && e.sieger === 1 && e.grund === 'matt', 'Narrenmatt wird erkannt');
