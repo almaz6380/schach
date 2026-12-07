@@ -116,6 +116,23 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await tipp(page, falsch[0]); await tipp(page, falsch[1]); ok(await warte(page, () => SC.info().aufgabe.zu, null, 60000) && !(await info(page)).aufgabe.gelöst, 'ein falscher Zug beendet den Versuch');
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 60000), 'danach wird die Lösung vorgespielt und das Ergebnis gezeigt'); await page.click('#eMenü');
   ok((await page.textContent('#mTagText')).includes('nicht geschafft'), 'Menü merkt sich: heute nicht geschafft');
+
+  console.log('Lernen');
+  page = await neu('neu&tempo=30&seed=5&ansicht=2d', page);
+  await page.click('#mLernen'); await page.click('#lSchule'); ok((await page.$$('#listeInhalt button')).length >= 12, 'Schachschule zeigt die Lektionen'); await bild(page, '13-schachschule');
+  await page.click('#listeInhalt [data-nr="0"]'); ok((await page.textContent('#schuleText')).includes('Turm'), 'Lektion 1 erklärt den Turm');
+  await zieh(page, 'a1', 'b1'); ok((await info(page)).züge === 0, 'ein falscher Zug wird nicht ausgeführt');
+  await zieh(page, 'a1', 'a6'); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 20000) && await page.evaluate(() => SC.lager.lies('lektionen', []).includes(0)), 'richtiger Zug beendet die Lektion und wird gemerkt');
+  await page.click('#eNächste'); ok((await page.textContent('#schuleText')).includes('Läufer'), '„Nächste Lektion“ führt weiter'); await bild(page, '14-lektion');
+  await page.click('#leListe'); await page.click('#listeInhalt [data-nr="11"]'); await zieh(page, 'c4', 'd6'); await warte(page, () => SC.info().züge === 2 && !SC.P.denkt, null, 20000); await ruhe(page); await zieh(page, 'd6', 'b7');
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 20000), 'Lektion mit Antwortzug (Gabel) lässt sich lösen');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#mLernen'); await page.click('#lArchiv'); ok((await page.$$('#listeInhalt button')).length === (await page.evaluate(() => SC.AUFG.length)), 'Archiv zeigt alle Aufgaben'); await bild(page, '15-archiv');
+  await page.click('#listeInhalt [data-nr="5"]'); i = await info(page); ok(i.modus === 'aufgabe' && (await page.textContent('#status small')).includes('Aufgabe 6'), 'Aufgabe 6 startet aus dem Archiv');
+  await page.click('#bAufgeben'); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 30000) && await page.isVisible('#eNächste'), 'Lösung wird gezeigt, „Nächste Aufgabe“ wird angeboten');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#mLernen'); await page.click('#lZeit'); ok((await page.textContent('#status small')).includes('Auf Zeit'), 'Aufgaben auf Zeit starten'); await bild(page, '16-auf-zeit');
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an') && document.getElementById('ergTitel').textContent.includes('Zeit'), null, 30000), 'nach Ablauf der Zeit kommt die Auswertung');
+  await page.evaluate(() => { SC.E.gefahr = true; SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' }); });
+  ok(await page.evaluate(() => SC.A.gefahr.slice().sort((a, b) => a - b).join()) === [28, 39].join(), 'Gefahren-Hilfe markiert die bedrohte Dame und den ungedeckten Bauern'); await bild(page, '17-gefahr');
   ok(page.fehler.length === 0, 'keine Fehler im ganzen Durchlauf' + (page.fehler.length ? ': ' + page.fehler.join(' | ') : ''));
 
   await browser.close();

@@ -57,16 +57,24 @@
   #zugliste span.nr { padding: 0 0 0 6px; opacity: .6; }
   #zugliste span.jetzt { background: rgba(227,189,111,.22); color: var(--elfenbein); }
   #zugliste span.n1 { box-shadow: inset 0 -2px #d9b44a; } #zugliste span.n2 { box-shadow: inset 0 -2px #e08a3c; } #zugliste span.n3 { box-shadow: inset 0 -2px #e0483a; color: #ffb4a8; }
-  #knöpfe, #rückKnöpfe { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; gap: 6px; padding: 4px 8px 10px; }
-  #knöpfe button, #rückKnöpfe button { flex: 1; height: 66px; padding: 0; color: var(--gold); }
+  #knöpfe, #rückKnöpfe, #schuleKnöpfe { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; gap: 6px; padding: 4px 8px 10px; }
+  #knöpfe button, #rückKnöpfe button, #schuleKnöpfe button { flex: 1; height: 66px; padding: 0; color: var(--gold); }
   #knöpfe, #rück { margin-top: auto; }
   #rück { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; }
-  #rückText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
+  #rückText, #schuleText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
     background: linear-gradient(180deg, rgba(52,33,20,.92), rgba(28,17,10,.92)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35), 0 6px 16px rgba(0,0,0,.4); }
-  #rückText b.kopf { display: block; font-family: var(--serif); font-size: 17px; font-weight: 400; margin-bottom: 3px; }
+  #schuleText b.kopf, #rückText b.kopf { display: block; font-family: var(--serif); font-size: 17px; font-weight: 400; margin-bottom: 3px; }
   #rückText .marke { display: inline-block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; color: #1d1206; }
   .m0 { background: #8fcf8f; } .m1 { background: #d9b44a; } .m2 { background: #e08a3c; } .m3 { background: #d8453a; color: #fff !important; }
   #rückText .besser { color: #b5e3a6; }
+  #schule { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; margin-top: auto; }
+  body.schule #schule { display: flex; } body.schule #knöpfe, body.schule .streifen, body.schule #zugliste { display: none; }
+  #schuleText { min-height: 120px; }
+  .liste { display: flex; flex-direction: column; gap: 6px; max-height: 58vh; overflow: auto; margin-bottom: 8px; text-align: left; }
+  .liste .wahl { flex: none; text-align: left; padding: 10px 12px; } .liste .wahl.erledigt::after { content: '✓'; float: right; color: var(--gold); }
+  .raster { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-height: 52vh; overflow: auto; margin-bottom: 8px; padding: 2px; }
+  .raster .wahl { padding: 9px 0; font-size: 14px; } .raster .wahl.erledigt { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; }
+  #lernen .holz.gross small { font-size: 12px; }
   body.rück #rück { display: flex; } body.rück #knöpfe, body.rück .streifen { display: none; }
   body.aufgabe #bZurück, body.aufgabe #bTipp { display: none; }
 
@@ -147,6 +155,14 @@
     <button class="holz" id="bDreh"><svg class="ik"><use href="#iDreh"/></svg><small>Drehen</small></button>
     <button class="holz" id="bAufgeben"></button>
   </div>
+  <div id="schule">
+    <div id="schuleText"></div>
+    <div id="schuleKnöpfe">
+      <button class="holz" id="leTipp"><svg class="ik"><use href="#iTipp"/></svg><small>Tipp</small></button>
+      <button class="holz" id="leNochmal"><svg class="ik"><use href="#iZurück"/></svg><small>Nochmal</small></button>
+      <button class="holz" id="leListe"><svg class="ik"><use href="#iMenü"/></svg><small>Lektionen</small></button>
+    </div>
+  </div>
   <div id="rück">
     <div id="rückText"></div>
     <div id="rückKnöpfe">
@@ -167,6 +183,7 @@
     <button class="holz haupt" id="mSpielen">Spielen<small>gegen den Computer</small></button>
     <button class="holz" id="mTag" style="display:none">Tages-Aufgabe<small id="mTagText"></small></button>
     <button class="holz" id="mZwei">Zu zweit<small>an einem Handy</small></button>
+    <button class="holz" id="mLernen">Lernen<small>Schule · Archiv · auf Zeit</small></button>
   </div>
   <div id="schalter"><button id="sStat">Statistik</button><button id="sTon"></button></div>
 </div>
@@ -188,6 +205,8 @@
       <button class="wahl" data-farbe="weiss">Weiß</button><button class="wahl" data-farbe="zufall">Zufall</button><button class="wahl" data-farbe="schwarz">Schwarz</button>
     </div>
   </div>
+  <div class="titel">Hilfe</div>
+  <div class="reihe"><button class="wahl" id="hGefahr">Bedrohte Figuren rot zeigen<small>ungeschützte und angegriffene Figuren</small></button></div>
   <div class="titel">Bedenkzeit</div>
   <div class="reihe" id="wZeit">
     <button class="wahl" data-zeit="0">ohne</button><button class="wahl" data-zeit="3+2">3 Min<small>+2 s</small></button><button class="wahl" data-zeit="5">5 Min</button><button class="wahl" data-zeit="10">10 Min</button>
@@ -200,6 +219,18 @@
   <div id="balken"><i></i></div>
   <div id="ergKnöpfe"></div>
 </div></div>
+<div id="lernen" class="fenster"><div class="karte">
+  <h2>Lernen</h2>
+  <button class="holz gross" id="lSchule">Schachschule<small id="lSchuleText"></small></button>
+  <button class="holz gross" id="lArchiv">Aufgaben-Archiv<small id="lArchivText"></small></button>
+  <button class="holz gross" id="lZeit">Aufgaben auf Zeit<small id="lZeitText"></small></button>
+  <button class="holz klein" id="lZurück">Zurück</button>
+</div></div>
+<div id="liste" class="fenster"><div class="karte">
+  <h2 id="listeTitel"></h2><p id="listeText"></p>
+  <div id="listeInhalt"></div>
+  <button class="holz klein" id="listeZurück">Zurück</button>
+</div></div>
 <div id="statistik" class="fenster"><div class="karte">
   <h2>Statistik</h2>
   <div id="statInhalt"></div>
@@ -210,6 +241,7 @@
 
 <script src="aufgaben.js"></script>
 <script src="eroeffnungen.js"></script>
+<script src="lektionen.js"></script>
 <script id="sim">
 /* SIM-START */
 // Alles zwischen den Markern ist reine Rechnung: kein Zufall außer mulberry32, keine Uhr, keine Seite.
@@ -684,12 +716,15 @@ const lager = {
   schreib(k, v) { try { if (v == null) localStorage.removeItem('sc_' + k); else localStorage.setItem('sc_' + k, JSON.stringify(v)); } catch {} },
 };
 if (Q.has('neu')) try { Object.keys(localStorage).filter(k => k.startsWith('sc_')).forEach(k => localStorage.removeItem(k)); } catch {}
-const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0' }, lager.lies('einst', {}));
+const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false }, lager.lies('einst', {}));
 if (Q.get('ansicht')) E.ansicht = Q.get('ansicht') === '2d' ? '2d' : '3d';
 const speichereE = () => lager.schreib('einst', E);
 const AUFG = window.AUFGABEN || [];
 // Eröffnungen in deutscher Kurzschrift, wie notation() sie schreibt
-const ERÖFF = (window.ERÖFFNUNGEN || []).map(([de, en, z]) => ({ de, en, z: z.split(' ').map(m => m.replace(/^O-O-O/, '0-0-0').replace(/^O-O/, '0-0').replace(/^N/, 'S').replace(/^B/, 'L').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/[+#]/g, '')) }));
+const deKurz = m => m.replace(/^O-O-O/, '0-0-0').replace(/^O-O/, '0-0').replace(/^N/, 'S').replace(/^B/, 'L').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/=([NBRQ])/, (_, x) => '=' + 'SLTD'['NBRQ'.indexOf(x)]).replace(/[+#]/g, '');
+const ERÖFF = (window.ERÖFFNUNGEN || []).map(([de, en, z]) => ({ de, en, z: z.split(' ').map(deKurz) }));
+const LEKT = window.LEKTIONEN || [];
+const ohneZeichen = t => t.replace(/[+#]/g, '');
 function eröffnung() { if (P.vname !== 'normal' || P.fen) return null; const t = P.texte.map(x => x.replace(/[+#]/g, '')); let best = null;
   for (const e of ERÖFF) if (e.z.length <= t.length && (!best || e.z.length > best.z.length) && e.z.every((m, i) => m === t[i])) best = e; return best; }
 const STUFENNAME = ['ganz leicht', 'sehr leicht', 'leicht', 'eher leicht', 'mittel', 'mittel bis schwer', 'fordernd', 'schwer', 'sehr schwer', 'am stärksten'];
@@ -719,7 +754,7 @@ function ton(art) {
 }
 
 /* ---------- Was beide Ansichten zeigen ---------- */
-const A = { b: new Int8Array(64), w: 8, h: 8, dreh: false, wahl: -1, ziele: [], letzter: null, schach: -1, pfeile: [], anim: null, zieh: null, hügel: false, v: 0 };
+const A = { b: new Int8Array(64), w: 8, h: 8, dreh: false, wahl: -1, ziele: [], letzter: null, schach: -1, gefahr: [], pfeile: [], anim: null, zieh: null, hügel: false, v: 0 };
 const neuZeichnen = () => { A.v++; };
 const HELL = '#ecd9b5', DUNKEL = '#6b4429';
 const BUCHST = ['', 'b', 's', 'l', 't', 'd', 'k'], BILD = {};
@@ -783,6 +818,7 @@ class Ansicht2D {
     const tönung = (s, farbe) => { if (s < 0) return; const [k, z] = this.ort(s); c.fillStyle = farbe; c.fillRect(k * q, z * q, q, q); };
     if (A.letzter) { tönung(A.letzter[0], 'rgba(238,205,70,.42)'); tönung(A.letzter[1], 'rgba(238,205,70,.42)'); }
     tönung(A.wahl, 'rgba(90,170,120,.6)');
+    for (const s of A.gefahr) { const [k, z] = this.ort(s); c.strokeStyle = 'rgba(232,58,40,.95)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .42, 0, Math.PI * 2); c.stroke(); }
     if (A.schach >= 0) { const [k, z] = this.ort(A.schach), g = c.createRadialGradient((k + .5) * q, (z + .5) * q, q * .1, (k + .5) * q, (z + .5) * q, q * .62); g.addColorStop(0, 'rgba(235,50,40,.95)'); g.addColorStop(1, 'rgba(235,50,40,0)'); c.fillStyle = g; c.fillRect(k * q, z * q, q, q); }
     c.font = `${Math.round(q * .19)}px Georgia, serif`; c.textBaseline = 'alphabetic';
     for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = (f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
@@ -913,6 +949,7 @@ class Ansicht3D {
     if (A.letzter) for (const s of A.letzter) flach(new THREE.PlaneGeometry(1, 1), 0xf0cf46, .45, s, .004);
     if (A.wahl >= 0) flach(new THREE.PlaneGeometry(1, 1), 0x4fb07a, .65, A.wahl, .006);
     if (A.schach >= 0) flach(new THREE.CircleGeometry(.5, 28), 0xeb3228, .75, A.schach, .008);
+    for (const s of A.gefahr) flach(new THREE.RingGeometry(.36, .47, 32), 0xe83a28, .9, s, .007);
     for (const s of A.ziele) A.b[s] ? flach(new THREE.RingGeometry(.4, .49, 32), 0x2f9a62, .9, s, .01) : flach(new THREE.CircleGeometry(.17, 24), 0x2f9a62, .8, s, .01);
     for (const pf of A.pfeile) { const a = this.pos(pf.von, new THREE.Vector3()), b = this.pos(pf.nach, new THREE.Vector3()), l = a.distanceTo(b), f = new THREE.Shape();
       f.moveTo(.25, -.1); f.lineTo(l - .36, -.1); f.lineTo(l - .36, -.24); f.lineTo(l, 0); f.lineTo(l - .36, .24); f.lineTo(l - .36, .1); f.lineTo(.25, .1); f.closePath();
@@ -943,7 +980,7 @@ function setzeAnsicht(name) {
   E.ansicht = name; ansicht = name === '3d' ? raum : flach; c2.style.display = name === '2d' ? 'block' : 'none'; c3.style.display = name === '3d' ? 'block' : 'none';
   $('bAnsicht').textContent = name === '3d' ? '2D' : '3D'; speichereE(); neuZeichnen(); if (raum) raum.gezeigt = -1; flach.gezeigt = -1;
 }
-function schleife(jetzt) { uhrTick(performance.now()); zeigeUhr(); if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } if (!clipLäuft) ansicht.zeichne(jetzt); requestAnimationFrame(schleife); }
+function schleife(jetzt) { uhrTick(performance.now()); zeigeUhr(); zeitTick(); if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } if (!clipLäuft) ansicht.zeichne(jetzt); requestAnimationFrame(schleife); }
 
 /* ---------- Hintergrund-Arbeiter ---------- */
 let arbeiter = null, auftragNr = 0; const offen = new Map();
@@ -957,15 +994,20 @@ function frage(m, fortschritt) { m.id = ++auftragNr; return new Promise(fertig =
 /* ---------- Die Partie ---------- */
 const P = { aktiv: false, modus: 'computer', st: null, züge: [], texte: [], legal: [], ende: null, denkt: false, lauf: 0, rück: null, aufgabe: null };
 const GLYPH = ['', '♟︎', '♞︎', '♝︎', '♜︎', '♛︎', '♚︎'];
-function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !== st.b.length) A.b = new Int8Array(st.b.length); A.b.set(st.b); A.hügel = !!st.v.hügel; A.schach = st.imSchach() ? st.kp[st.am] : -1; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; neuZeichnen(); }
+// Eigene Figuren, die angegriffen und nicht ausreichend gedeckt sind
+function gefahren(st, c) { const o = [], b = st.b; if (st.v.räuber) return o; const am = st.am, ep = st.ep; st.am = c ^ 1; st.ep = -1; const sch = st.pseudo(true); st.am = am; st.ep = ep;
+  const min = new Map(); for (const z of sch) { const n = zNach(z), p = b[n]; if (!p || (p >> 3) !== c) continue; const w = WERT[b[zVon(z)] & 7] || 2000; if (!min.has(n) || w < min.get(n)) min.set(n, w); }
+  for (const [n, w] of min) { const t = b[n] & 7; if (t !== 6 && (!st.angegriffen(n, c) || w < WERT[t])) o.push(n); } return o; }
+function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !== st.b.length) A.b = new Int8Array(st.b.length); A.b.set(st.b); A.hügel = !!st.v.hügel; A.schach = st.imSchach() ? st.kp[st.am] : -1;
+  A.gefahr = E.gefahr && st === P.st && (P.modus === 'computer' || P.modus === 'zwei') && !P.rück ? gefahren(st, P.modus === 'zwei' ? st.am : P.farbe) : []; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; neuZeichnen(); }
 function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu); }
 function neuePartie(o) {
   P.lauf++; Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null });
-  P.uhr = neueUhr(o.zeit, o.uhrRest);
+  P.uhr = neueUhr(o.zeit, o.uhrRest); P.lektion = o.lektion || null; if (o.modus !== 'aufgabe') P.zeitLauf = null;
   P.st = baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen });
   for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
   P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
-  A.dreh = P.modus !== 'zwei' && P.farbe === 1; A.anim = null; document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe');
+  A.dreh = P.modus !== 'zwei' && P.farbe === 1; A.anim = null; document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe'); document.body.classList.toggle('schule', P.modus === 'schule');
   $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an');
   P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
 }
@@ -982,7 +1024,7 @@ function zeigeUhr() { if (!P.uhr || !P.aktiv) return; for (const el of document.
 function zähleFiguren(st) { const n = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]; for (const p of st.b) if (p) n[p >> 3][p & 7]++; return n; }
 function zielFeld(st, z) { if (zArt(z) < 3) return zNach(z); return st.rochadeZiele(z).kz; }
 function weiter() {
-  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'aufgabe') return;
+  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'aufgabe' || P.modus === 'schule') return;
   if (e) return beende(e);
   speicherePartie();
   if (AUTO || (P.modus === 'computer' && P.st.am !== P.farbe)) computerZug();
@@ -1005,7 +1047,7 @@ function spiele(z, still) {
   ton(st.imSchach() ? 'schach' : schlag ? 'schlag' : 'zug'); if (!still) weiter(); else aktualisiere();
 }
 function zurücknehmen() {
-  if (!P.aktiv || P.rück || clipLäuft || P.modus === 'aufgabe' || !P.züge.length) return;
+  if (!P.aktiv || P.rück || clipLäuft || P.modus === 'aufgabe' || P.modus === 'schule' || !P.züge.length) return;
   P.lauf++; P.denkt = false; let n = 1; if (P.modus === 'computer') n = P.st.am === P.farbe && !P.ende ? 2 : (P.ende && P.st.am === P.farbe ? 2 : 1);
   n = Math.min(n, P.züge.length); while (n-- > 0) { P.st.zurück(); P.züge.pop(); P.texte.pop(); }
   P.ende = null; $('ergebnis').classList.remove('an'); P.legal = P.st.züge(); if (P.uhr) P.uhr.rest = P.uhr.rest.map(r => Math.max(r, 10000)); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; A.anim = null;
@@ -1078,12 +1120,13 @@ function aktualisiere() {
   zeigeUhr();
   let s = '', klein = '';
   if (P.rück) s = 'Rückblick';
-  else if (P.modus === 'aufgabe') { const a = P.aufgabe; s = a.zu ? (a.gelöst ? 'Gelöst! 🎉' : 'Lösung') : (P.farbe ? 'Schwarz' : 'Weiß') + ' zieht – Matt in ' + a.rest; klein = a.üben ? 'Tages-Aufgabe · zum Üben' : 'Tages-Aufgabe · ein Versuch'; }
+  else if (P.modus === 'aufgabe') { const a = P.aufgabe; s = a.zu ? (a.gelöst ? 'Gelöst! 🎉' : 'Lösung') : (P.farbe ? 'Schwarz' : 'Weiß') + ' zieht – Matt in ' + a.rest; klein = a.art === 'archiv' ? `Aufgabe ${a.nr + 1} von ${AUFG.length}` : a.art === 'zeit' ? `Auf Zeit · ${uhrText(Math.max(0, P.zeitLauf.bis - performance.now()) * TEMPO)} · ${P.zeitLauf.gelöst} gelöst` : a.üben ? 'Tages-Aufgabe · zum Üben' : 'Tages-Aufgabe · ein Versuch'; }
+  else if (P.modus === 'schule') { s = 'Schachschule'; klein = `Lektion ${P.lektion.nr + 1} von ${LEKT.length}`; }
   else if (P.ende) s = P.ende.sieger < 0 ? 'Unentschieden' : (P.ende.sieger ? 'Schwarz' : 'Weiß') + ' gewinnt';
   else { s = P.denkt ? 'Computer überlegt …' : P.modus === 'computer' ? 'Du bist am Zug' : (st.am ? 'Schwarz' : 'Weiß') + ' ist am Zug'; if (st.imSchach()) s += ' · Schach!'; const ö = eröffnung(); klein = ö ? ö.de : VARIANTEN[P.vname].name + (st.v.hügel ? ' · König in die goldene Mitte' : P.vname === 'normal' || P.vname === 's960' || P.vname === 'mini' ? '' : ' · ' + VARIANTEN[P.vname].kurz); }
   $('status').innerHTML = s + (klein ? `<small>${klein}</small>` : '');
   $('bZurück').disabled = !P.züge.length; $('bTipp').disabled = !!P.ende; $('bAufgeben').disabled = !!P.ende && P.modus !== 'aufgabe';
-  $('bAufgeben').innerHTML = P.modus === 'aufgabe' ? (P.aufgabe.zu ? ik('iHaken') + '<small>Fertig</small>' : ik('iAuge') + '<small>Lösung</small>') : ik('iFahne') + '<small>Aufgeben</small>';
+  $('bAufgeben').innerHTML = P.modus === 'aufgabe' ? (P.aufgabe.art === 'zeit' ? ik('iRechts') + '<small>Weiter</small>' : P.aufgabe.zu ? ik('iHaken') + '<small>Fertig</small>' : ik('iAuge') + '<small>Lösung</small>') : ik('iFahne') + '<small>Aufgeben</small>';
   zeichneZugliste();
 }
 function zeichneZugliste() {
@@ -1109,7 +1152,7 @@ function fragUmwandlung(k) { const el = $('umwandlung'); el.innerHTML = '';
   el.classList.add('an'); }
 $('umwandlung').addEventListener('pointerdown', e => e.stopPropagation());
 $('umwandlung').addEventListener('click', e => { if (e.target === $('umwandlung')) $('umwandlung').classList.remove('an'); });
-function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); spiele(z); }
+function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); if (P.modus === 'schule') return schuleZug(z); spiele(z); }
 const brett = $('brett');
 brett.addEventListener('pointerdown', e => {
   if (!menschDran()) return; const feld = ansicht.feldBei(e.clientX, e.clientY); if (feld < 0) return; const p = P.st.b[feld];
@@ -1130,12 +1173,12 @@ $('bTipp').onclick = async () => { if (!menschDran()) return; const lauf = P.lau
   const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;
   A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#3fae6a' }]; neuZeichnen(); };
 $('bAufgeben').onclick = () => { if (!P.aktiv) return;
-  if (P.modus === 'aufgabe') { if (P.aufgabe.zu) return zeigeAufgabeErgebnis(); return aufgabeFalsch(true); }
+  if (P.modus === 'aufgabe') { if (P.aufgabe.art === 'zeit') { P.lauf++; return nächsteZeitAufgabe(); } if (P.aufgabe.zu) return zeigeAufgabeErgebnis(); return aufgabeFalsch(true); }
   if (P.ende) return; if (!P.züge.length) return zumMenü();
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
 
 /* ---------- Menü ---------- */
-function zumMenü() { if (clipLäuft) return; P.lauf++; P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
 function zeichneMenü() {
   for (const b of $('wModus').children) b.classList.toggle('an', b.dataset.modus === E.modus);
   const v = $('wVariante'); v.innerHTML = ''; for (const k of Object.keys(VARIANTEN)) { const b = document.createElement('button'); b.className = 'wahl' + (k === E.vname ? ' an' : ''); b.dataset.variante = k; b.innerHTML = `${VARIANTEN[k].name}<small>${VARIANTEN[k].kurz}</small>`; b.onclick = () => { E.vname = k; speichereE(); zeichneMenü(); }; v.appendChild(b); }
@@ -1143,6 +1186,7 @@ function zeichneMenü() {
   const geschafft = lager.lies('geschafft', 0); $('stText').innerHTML = `Stufe ${E.stufe} · ${STUFENNAME[E.stufe - 1]}<small>${geschafft ? 'bisher geschafft: Stufe ' + geschafft : 'von 10'}</small>`;
   for (const b of $('wFarbe').children) b.classList.toggle('an', b.dataset.farbe === E.farbe);
   for (const b of $('wZeit').children) b.classList.toggle('an', b.dataset.zeit === E.zeit);
+  $('hGefahr').classList.toggle('an', !!E.gefahr);
   $('sTon').textContent = 'Ton ' + (E.ton ? 'an' : 'aus');
   const alt = lager.lies('partie', null); $('weiter').style.display = alt && alt.züge && alt.züge.length ? 'block' : 'none';
   if (AUFG.length) { const t = lager.lies('tag', null), heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], serie = serieJetzt(); $('mTag').style.display = 'block';
@@ -1150,6 +1194,7 @@ function zeichneMenü() {
 }
 for (const b of $('wModus').children) b.onclick = () => { E.modus = b.dataset.modus; speichereE(); zeichneMenü(); };
 for (const b of $('wFarbe').children) b.onclick = () => { E.farbe = b.dataset.farbe; speichereE(); zeichneMenü(); };
+$('hGefahr').onclick = () => { E.gefahr = !E.gefahr; speichereE(); zeichneMenü(); };
 for (const b of $('wZeit').children) b.onclick = () => { E.zeit = b.dataset.zeit; speichereE(); zeichneMenü(); };
 $('stMinus').onclick = () => { E.stufe = Math.max(1, E.stufe - 1); speichereE(); zeichneMenü(); };
 $('stPlus').onclick = () => { E.stufe = Math.min(10, E.stufe + 1); speichereE(); zeichneMenü(); };
@@ -1203,9 +1248,12 @@ function datumHeute() { if (Q.get('tag')) return Q.get('tag'); const d = new Dat
 function tagNummer(s) { const [j, m, t] = s.split('-').map(Number); return Math.round(Date.UTC(j, m - 1, t) / 86400000); }
 function aufgabeIndex(s) { const n = AUFG.length, k = tagNummer(s); return ((k * 7919 + 13) % n + n) % n; }
 function serieJetzt() { const s = lager.lies('serie', null); if (!s) return 0; const d = tagNummer(datumHeute()) - tagNummer(s.letzter); return d <= 1 ? s.n : 0; }
-function starteAufgabe() {
-  const heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], t = lager.lies('tag', null), st = Stellung.ausFEN(a.f);
-  neuePartie({ modus: 'aufgabe', vname: 'normal', seed: 1, fen: a.f, farbe: st.am, aufgabe: { a, rest: a.n, heute, start: performance.now(), üben: !!(t && t.datum === heute), zu: false, gelöst: false } });
+// art: 'tag' (Tages-Aufgabe), 'archiv' (frei gewählt), 'zeit' (Aufgaben auf Zeit)
+function starteAufgabe(nr, art) {
+  art = typeof art === 'string' ? art : 'tag'; const heute = datumHeute(); if (typeof nr !== 'number') nr = aufgabeIndex(heute);
+  const a = AUFG[nr], t = lager.lies('tag', null), st = Stellung.ausFEN(a.f), zl = art === 'zeit' ? P.zeitLauf : null;
+  neuePartie({ modus: 'aufgabe', vname: 'normal', seed: 1, fen: a.f, farbe: st.am, aufgabe: { a, nr, art, rest: a.n, heute, start: performance.now(), üben: art !== 'tag' || !!(t && t.datum === heute), zu: false, gelöst: false } });
+  P.zeitLauf = zl;
 }
 async function aufgabeZug(z) {
   const a = P.aufgabe, lauf = P.lauf; P.denkt = true;
@@ -1219,9 +1267,11 @@ function merkeAufgabe(ok) { const a = P.aufgabe, nr = AUFG.indexOf(a.a), gel = l
   if (ok && nr >= 0 && !gel.includes(nr)) { gel.push(nr); lager.schreib('aufgabenGelöst', gel); }
   if (a.üben) return; a.sek = Math.round((performance.now() - a.start) / 1000); lager.schreib('tag', { datum: a.heute, ok, sek: a.sek });
   const s = lager.lies('serie', null), d = s ? tagNummer(a.heute) - tagNummer(s.letzter) : 99; lager.schreib('serie', ok ? { n: d === 1 ? s.n + 1 : d === 0 ? s.n : 1, letzter: a.heute } : null); }
-function aufgabeFertig(ok) { const a = P.aufgabe; a.zu = true; a.gelöst = ok; merkeAufgabe(ok); ton(ok ? 'sieg' : 'falsch'); aktualisiere(); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) zeigeAufgabeErgebnis(); }, 900 / TEMPO); }
+function aufgabeFertig(ok) { const a = P.aufgabe; a.zu = true; a.gelöst = ok; merkeAufgabe(ok);
+  if (a.art === 'zeit') { P.zeitLauf.gelöst++; ton('sieg'); toast('✓ Gelöst!', 700); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) nächsteZeitAufgabe(); }, 650 / TEMPO); return; } ton(ok ? 'sieg' : 'falsch'); aktualisiere(); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) zeigeAufgabeErgebnis(); }, 900 / TEMPO); }
 async function aufgabeFalsch(aufgegeben) {
-  const a = P.aufgabe, lauf = P.lauf; a.zu = true; a.gelöst = false; merkeAufgabe(false); if (!aufgegeben) { ton('falsch'); toast('Das führt nicht zum Matt in ' + a.a.n + '. So geht es:', 2600); }
+  const a = P.aufgabe, lauf = P.lauf; a.zu = true; a.gelöst = false; merkeAufgabe(false);
+  if (a.art === 'zeit') { ton('falsch'); toast('Leider falsch – die nächste', 900); aktualisiere(); await warte(800 / TEMPO); if (lauf === P.lauf) nächsteZeitAufgabe(); return; } if (!aufgegeben) { ton('falsch'); toast('Das führt nicht zum Matt in ' + a.a.n + '. So geht es:', 2600); }
   aktualisiere(); await warte(aufgegeben ? 200 : 1300 / TEMPO); if (lauf !== P.lauf) return;
   // Lösung vorspielen
   P.st = baueStellung({ vname: 'normal', fen: P.fen }); P.züge = []; P.texte = []; P.legal = []; zeigeStellung(P.st, null); aktualisiere();
@@ -1233,11 +1283,66 @@ function zeigeAufgabeErgebnis() {
   $('ergTitel').textContent = a.gelöst ? 'Gelöst! 🎉' : 'Nicht geschafft';
   $('ergText').textContent = a.gelöst ? (a.üben ? 'Zum Üben gelöst.' : `Matt in ${a.a.n} in ${a.sek} Sekunden.` + (serie > 1 ? ` Serie: ${serie} Tage 🔥` : ' Morgen wartet die nächste Aufgabe.')) : 'Die Lösung hast du gerade gesehen. Du kannst sie zum Üben noch einmal selbst spielen.';
   const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
+  if (a.art === 'archiv') { $('ergText').textContent = a.gelöst ? `Aufgabe ${a.nr + 1} gelöst – Matt in ${a.a.n}.` : 'Die Lösung hast du gerade gesehen.';
+    knopf('Nächste Aufgabe', 'gross', () => starteAufgabe((a.nr + 1) % AUFG.length, 'archiv'), 'eNächste'); knopf('Nochmal', 'klein', () => starteAufgabe(a.nr, 'archiv'), 'eÜben'); knopf('Archiv', 'klein', zeigeArchiv, 'eArchiv');
+    return $('ergebnis').classList.add('an'); }
   if (t && t.datum === a.heute) knopf('Ergebnis teilen', 'gross', () => teile(`♞ Schach · Tages-Aufgabe ${a.heute.split('-').reverse().join('.')}\nMatt in ${a.a.n}: ${t.ok ? '✅ in ' + t.sek + ' s' : '❌'}${serie > 1 ? '\nSerie: ' + serie + ' Tage 🔥' : ''}`), 'eTeilen');
-  knopf('Nochmal üben', 'klein', starteAufgabe, 'eÜben'); knopf('Menü', 'klein', zumMenü, 'eMenü');
+  knopf('Nochmal üben', 'klein', () => starteAufgabe(a.nr, 'tag'), 'eÜben'); knopf('Menü', 'klein', zumMenü, 'eMenü');
   $('ergebnis').classList.add('an');
 }
 function teile(text) { P.geteilt = text; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Text kopiert – jetzt einfügen und verschicken'), () => toast(text, 4000)); else toast(text, 4000); }
+
+/* ---------- Lernen: Archiv, auf Zeit, Schachschule ---------- */
+function zeigeLernen() { const gel = lager.lies('aufgabenGelöst', []).length, lek = lager.lies('lektionen', []).length, rek = lager.lies('rekord', 0);
+  $('lSchuleText').textContent = `${LEKT.length} Lektionen · ${lek} geschafft`; $('lArchivText').textContent = `${AUFG.length} Aufgaben · ${gel} gelöst`;
+  $('lZeitText').textContent = `3 Minuten · Rekord: ${rek}`; $('lernen').classList.add('an'); }
+function liste(titel, text, html, klasse) { $('listeTitel').textContent = titel; $('listeText').textContent = text; const el = $('listeInhalt'); el.className = klasse; el.innerHTML = html; el.scrollTop = 0;
+  $('lernen').classList.remove('an'); $('ergebnis').classList.remove('an'); $('liste').classList.add('an'); return el; }
+function zeigeArchiv() { const gel = lager.lies('aufgabenGelöst', []);
+  const el = liste('Aufgaben-Archiv', `${gel.length} von ${AUFG.length} gelöst. Tippe eine Nummer an.`, AUFG.map((a, i) => `<button class="wahl${gel.includes(i) ? ' erledigt' : ''}" data-nr="${i}">${i + 1}</button>`).join(''), 'raster');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteAufgabe(+b.dataset.nr, 'archiv'); } }; }
+function zeigeLektionen() { const fertig = lager.lies('lektionen', []);
+  const el = liste('Schachschule', 'Von den Figuren bis zu den ersten Tricks.', LEKT.map((l, i) => `<button class="wahl${fertig.includes(i) ? ' erledigt' : ''}" data-nr="${i}">${i + 1}. ${l.de.titel}</button>`).join(''), 'liste');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteLektion(+b.dataset.nr); } }; }
+$('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
+$('lArchiv').onclick = zeigeArchiv; $('lSchule').onclick = zeigeLektionen; $('lZeit').onclick = () => { $('lernen').classList.remove('an'); starteZeit(); };
+$('listeZurück').onclick = () => { $('liste').classList.remove('an'); if ($('menü').classList.contains('an')) zeigeLernen(); else zumMenü(); };
+for (const f of ['lernen', 'liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
+
+// Aufgaben auf Zeit: 3 Minuten, so viele wie möglich (Matt in 2 zuerst, dann auch Matt in 3)
+function starteZeit() { const seed = +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1; P.zeitLauf = { bis: performance.now() + 180000 / TEMPO, gelöst: 0, rng: mulberry32(seed), fertig: false, zuletzt: -1 }; nächsteZeitAufgabe(); }
+function nächsteZeitAufgabe() { const z = P.zeitLauf; if (!z || z.fertig) return; const pool = AUFG.map((a, i) => i).filter(i => AUFG[i].n <= (z.gelöst < 5 ? 2 : 3) && i !== z.zuletzt);
+  z.zuletzt = pool[(z.rng() * pool.length) | 0]; starteAufgabe(z.zuletzt, 'zeit'); }
+let zeitAnzeige = '';
+function zeitTick() { const z = P.zeitLauf; if (!z || z.fertig || P.modus !== 'aufgabe' || $('menü').classList.contains('an')) return;
+  const rest = z.bis - performance.now(); if (rest <= 0) return zeitEnde(); const t = uhrText(rest * TEMPO) + z.gelöst; if (t !== zeitAnzeige) { zeitAnzeige = t; aktualisiere(); } }
+function zeitEnde() { const z = P.zeitLauf; z.fertig = true; P.lauf++; P.denkt = false; P.aufgabe.zu = true; const alt = lager.lies('rekord', 0), neu = z.gelöst > alt; if (neu) lager.schreib('rekord', z.gelöst);
+  ton(z.gelöst ? 'sieg' : 'ende'); aktualisiere(); $('balken').style.display = 'none';
+  $('ergTitel').textContent = 'Zeit ist um!'; $('ergText').textContent = `${z.gelöst} ${z.gelöst === 1 ? 'Aufgabe' : 'Aufgaben'} gelöst. ` + (neu ? 'Neuer Rekord! 🎉' : `Dein Rekord: ${alt}.`);
+  const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
+  if (z.gelöst) knopf('Ergebnis teilen', 'gross', () => teile(`♞ Schach · Aufgaben auf Zeit\n${z.gelöst} Matt-Aufgaben in 3 Minuten gelöst ⏱️`), 'eTeilen');
+  knopf('Nochmal', 'klein', starteZeit, 'eNochmal'); knopf('Menü', 'klein', zumMenü, 'eMenü'); $('ergebnis').classList.add('an'); }
+
+// Schachschule
+function starteLektion(nr) { const L = LEKT[nr], st = Stellung.ausFEN(L.fen);
+  neuePartie({ modus: 'schule', vname: 'normal', seed: 1, fen: L.fen, farbe: st.am, lektion: { nr, schritt: 0, L, fehler: 0 } }); zeigeLektion(); }
+function zeigeLektion(extra) { const l = P.lektion, T = l.L.de; $('schuleText').innerHTML = `<b class="kopf">${l.nr + 1}. ${T.titel}</b>${T.text}` + (extra ? `<br><span class="besser">${extra}</span>` : ''); }
+function schritte(l) { return l.L.z.split(' ').map(x => x.split('|').map(deKurz)); }
+function lektionsZug(l) { const soll = schritte(l)[l.schritt]; return soll ? P.legal.find(z => soll.includes(ohneZeichen(P.st.notation(z)))) : 0; }
+async function schuleZug(z) {
+  const l = P.lektion, lauf = P.lauf, soll = schritte(l)[l.schritt];
+  if (!soll.includes(ohneZeichen(P.st.notation(z)))) { l.fehler++; ton('falsch'); toast(l.L.de.tipp, 2600); A.wahl = -1; A.ziele = []; neuZeichnen(); return; }
+  spiele(z, true); l.schritt++; if (l.schritt < schritte(l).length) { P.denkt = true; await warte(700 / TEMPO); if (lauf !== P.lauf) return; P.denkt = false; spiele(lektionsZug(l), true); l.schritt++; }
+  if (l.schritt >= schritte(l).length) lektionFertig(); }
+function lektionFertig() { const l = P.lektion, f = lager.lies('lektionen', []); if (!f.includes(l.nr)) { f.push(l.nr); lager.schreib('lektionen', f); }
+  ton('sieg'); zeigeLektion('✓ ' + l.L.de.fertig); const lauf = P.lauf;
+  setTimeout(() => { if (lauf !== P.lauf) return; $('ergTitel').textContent = 'Geschafft! 🎉'; $('ergText').textContent = l.L.de.fertig; $('balken').style.display = 'none';
+    const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
+    if (l.nr + 1 < LEKT.length) knopf('Nächste Lektion', 'gross', () => starteLektion(l.nr + 1), 'eNächste'); else knopf('Jetzt eine Partie spielen', 'gross', () => { zumMenü(); $('mSpielen').click(); }, 'eNächste');
+    knopf('Alle Lektionen', 'klein', zeigeLektionen, 'eListe'); knopf('Menü', 'klein', zumMenü, 'eMenü'); $('ergebnis').classList.add('an'); }, 1300 / TEMPO); }
+$('leTipp').onclick = () => { if (!menschDran()) return; const z = lektionsZug(P.lektion); if (z) { A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#3fae6a' }]; neuZeichnen(); } };
+$('leNochmal').onclick = () => starteLektion(P.lektion.nr);
+$('leListe').onclick = zeigeLektionen;
 
 /* ---------- Clip im Hochformat ---------- */
 let clipLäuft = false;

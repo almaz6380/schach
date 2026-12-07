@@ -38,6 +38,13 @@ for (const vn of ['atom', 'raeuber', 'horde']) { const st = new Stellung(vn); co
   for (let i = 0; i < 300; i++) { const zs = st.züge(); if (!zs.length || st.ergebnis()) break; st.ziehe(zs[(rng() * zs.length) | 0]); const k = st.key(); st._schlüssel(); if (st.key() !== k) gut = false; if (Stellung.ausFEN(st.fen()).fen() !== st.fen()) gut = false; }
   while (st.stapel.length) st.zurück(); ok(gut, 'Stellungsschlüssel und Stellungstext bleiben über 300 Zufallszüge stimmig'); ok(st.fen() === f0 && st.key() === k0, 'alle Züge zurückgenommen ⇒ wieder Grundstellung'); }
 
+console.log('Eröffnungen und Schachschule');
+{ const win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', 'eroeffnungen.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'lektionen.js'), 'utf8'))(win);
+  const de = m => m.replace(/^O-O-O/, '0-0-0').replace(/^O-O/, '0-0').replace(/^N/, 'S').replace(/^B/, 'L').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/=([NBRQ])/, (_, x) => '=' + 'SLTD'['NBRQ'.indexOf(x)]).replace(/[+#]/g, '');
+  const geht = (st, m) => { const z = st.züge().find(z => st.notation(z).replace(/[+#]/g, '') === de(m)); if (z) st.ziehe(z); return !!z; };
+  ok(win.ERÖFFNUNGEN.every(([n, , z]) => { const st = new Stellung('normal'); return z.split(' ').every(m => geht(st, m)); }), win.ERÖFFNUNGEN.length + ' Eröffnungen: alle Zugfolgen sind gültig');
+  ok(win.LEKTIONEN.every(l => { const st = Stellung.ausFEN(l.fen); return l.z.split(' ').every(x => x.split('|').every(m => { const k = st.kopie(); return geht(k, m); }) && geht(st, x.split('|')[0])); }), win.LEKTIONEN.length + ' Lektionen: alle Züge sind erlaubt'); }
+
 console.log('Regeln');
 { let st = new Stellung('normal'); spiele(st, 'f3 e5 g4 Dh4'); const e = st.ergebnis(); ok(e && e.sieger === 1 && e.grund === 'matt', 'Narrenmatt wird erkannt');
   st = Stellung.ausFEN('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'); ok(st.ergebnis().grund === 'patt', 'Patt wird erkannt');
