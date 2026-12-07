@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14171c">
+<title>Schach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { --gold: #e8c170; --tinte: #14171c; --karte: #222831; --feld: #2c343f; --text: #f1ead9; --leise: #a9b0bb; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, #2a323d 0%, #14171c 70%); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; touch-action: manipulation; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  #oben { width: 100%; max-width: 560px; box-sizing: border-box; display: grid; grid-template-columns: 48px 1fr 64px; align-items: center; padding: 6px 8px 2px; }
+  #oben button { height: 40px; border-radius: 12px; background: var(--feld); font-weight: 700; font-size: 15px; }
+  #bMenü { font-size: 20px; }
+  #status { text-align: center; font-size: 16px; font-weight: 700; min-height: 22px; padding: 0 6px; }
+  #status small { display: block; font-size: 12px; font-weight: 500; color: var(--leise); }
+  .streifen { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 12px; min-height: 30px; font-size: 14px; }
+  .streifen .wer { font-weight: 700; white-space: nowrap; }
+  .streifen .wer i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); vertical-align: -1px; }
+  .streifen .beute { flex: 1; color: var(--leise); font-size: 15px; letter-spacing: -1px; white-space: nowrap; overflow: hidden; }
+  .streifen .beute b { letter-spacing: 0; font-size: 12px; margin-left: 5px; color: var(--gold); }
+  .streifen .extra { font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .streifen.dran .wer { color: var(--gold); }
+  #mitte { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  #sOben { margin-top: auto; } #knöpfe, #rück { margin-top: auto; }
+  #brett { position: relative; width: min(100vw, 560px, calc(100vh - 262px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); aspect-ratio: 1; touch-action: none; }
+  #brett canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #c2 { border-radius: 6px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  #umwandlung { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 8px; background: rgba(10,12,16,.6); border-radius: 6px; }
+  #umwandlung.an { display: flex; }
+  #umwandlung button { width: 21%; aspect-ratio: 1; border-radius: 16px; background: #e9dcc3; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #umwandlung canvas { position: static; width: 100%; height: 100%; }
+  #zugliste { width: 100%; max-width: 560px; box-sizing: border-box; height: 30px; padding: 0 10px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; font-size: 14px; color: var(--leise); scrollbar-width: none; line-height: 30px; }
+  #zugliste::-webkit-scrollbar { display: none; }
+  #zugliste span { padding: 3px 5px; border-radius: 6px; }
+  #zugliste span.nr { padding: 0 0 0 6px; opacity: .6; }
+  #zugliste span.jetzt { background: var(--feld); color: var(--text); }
+  #zugliste span.n1 { box-shadow: inset 0 -2px #d9b44a; } #zugliste span.n2 { box-shadow: inset 0 -2px #e08a3c; } #zugliste span.n3 { box-shadow: inset 0 -2px #e0483a; color: #ffb4a8; }
+  #knöpfe, #rückKnöpfe { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; gap: 8px; padding: 6px 10px 10px; }
+  #knöpfe button, #rückKnöpfe button { flex: 1; height: 54px; border-radius: 14px; background: var(--feld); font-size: 20px; line-height: 1.1; }
+  #knöpfe button small, #rückKnöpfe button small { display: block; font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 2px; }
+  #knöpfe button:disabled, #rückKnöpfe button:disabled { opacity: .35; }
+  button:active { filter: brightness(1.25); }
+  #rück { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; }
+  #rückText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 10px 12px; border-radius: 14px; background: var(--karte); font-size: 14px; line-height: 1.4; }
+  #rückText b.kopf { display: block; font-size: 15px; margin-bottom: 2px; }
+  #rückText .marke { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; color: #14171c; }
+  .m0 { background: #7fc98a; } .m1 { background: #d9b44a; } .m2 { background: #e08a3c; } .m3 { background: #e0483a; color: #fff !important; }
+  #rückText .besser { color: #9fe0a8; }
+  body.rück #rück { display: flex; } body.rück #knöpfe, body.rück .streifen { display: none; }
+  body.aufgabe #bZurück, body.aufgabe #bTipp { display: none; }
+  /* Fenster */
+  .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8,10,13,.72); overflow: auto; z-index: 5; }
+  .fenster.an { display: flex; }
+  .karte { width: 100%; max-width: 360px; margin: auto; padding: 18px 16px 14px; border-radius: 22px; background: var(--karte); box-shadow: 0 12px 44px rgba(0,0,0,.6), inset 0 0 0 1.5px rgba(232,193,112,.25); text-align: center; }
+  .karte h1 { margin: 0 0 10px; font-size: 30px; letter-spacing: .02em; } .karte h1 span { color: var(--gold); }
+  .karte h2 { margin: 0 0 6px; font-size: 25px; }
+  .karte p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: #d6d0c2; }
+  .titel { text-align: left; font-size: 12px; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: .06em; margin: 12px 4px 6px; }
+  .reihe { display: flex; gap: 6px; } .gitter { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .wahl { flex: 1; border-radius: 12px; padding: 9px 6px; font-size: 14px; font-weight: 700; background: var(--feld); }
+  .wahl small { display: block; font-size: 11px; font-weight: 500; opacity: .75; margin-top: 1px; }
+  .wahl.an { background: var(--gold); color: #1d1608; }
+  #wVariante .wahl:first-child { grid-column: 1 / 3; }
+  #mTag { width: 100%; border-radius: 14px; padding: 11px 10px; font-size: 16px; font-weight: 800; background: linear-gradient(135deg, #3a5a47, #2d4a5a); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); }
+  #mTag small { display: block; font-size: 12px; font-weight: 500; opacity: .9; margin-top: 2px; }
+  #stufe { align-items: center; } #stufe button { width: 46px; height: 42px; border-radius: 12px; background: var(--feld); font-size: 22px; font-weight: 700; }
+  #stText { flex: 1; font-size: 15px; font-weight: 700; } #stText small { display: block; font-size: 11px; font-weight: 500; color: var(--leise); }
+  .gross { border-radius: 999px; padding: 13px 38px; font-size: 18px; font-weight: 800; background: var(--gold); color: #1d1608; box-shadow: 0 6px 20px rgba(0,0,0,.4); margin: 14px 4px 4px; }
+  .klein { border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 700; background: var(--feld); margin: 4px 3px; }
+  a.klein { display: inline-block; text-decoration: none; color: inherit; }
+  #schalter { margin-top: 4px; } #schalter button { color: var(--leise); font-size: 13px; padding: 6px 10px; }
+  #balken { height: 8px; border-radius: 4px; background: var(--feld); overflow: hidden; margin: 8px 20px 12px; display: none; } #balken i { display: block; height: 100%; width: 0; background: var(--gold); }
+  #toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(12px); max-width: 86%; padding: 9px 16px; border-radius: 999px; background: rgba(10,12,16,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+    font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 9; text-align: center; }
+  #toast.an { opacity: 1; transform: translateX(-50%); }
+  #aufnahme { position: fixed; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); text-align: center; display: none; z-index: 8; pointer-events: none; }
+  #aufnahme span { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #c8362c; font-weight: 800; font-size: 14px; }
+  body.clip #aufnahme { display: block; } body.clip #knöpfe, body.clip #oben { visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="oben"><button id="bMenü" aria-label="Menü">☰</button><div id="status"></div><button id="bAnsicht"></button></div>
+  <div class="streifen" id="sOben"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
+  <div id="mitte"><div id="brett"><canvas id="c3"></canvas><canvas id="c2"></canvas><div id="umwandlung"></div></div></div>
+  <div class="streifen" id="sUnten"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
+  <div id="zugliste"></div>
+  <div id="knöpfe">
+    <button id="bZurück">↩<small>Zurück</small></button>
+    <button id="bTipp">💡<small>Tipp</small></button>
+    <button id="bDreh">🔄<small>Drehen</small></button>
+    <button id="bAufgeben">🏳️<small>Aufgeben</small></button>
+  </div>
+  <div id="rück">
+    <div id="rückText"></div>
+    <div id="rückKnöpfe">
+      <button id="rVor0">◀<small>Zug zurück</small></button>
+      <button id="rVor1">▶<small>Zug vor</small></button>
+      <button id="rFehler">🔎<small>Nächster Fehler</small></button>
+      <button id="rFertig">✓<small>Fertig</small></button>
+    </div>
+  </div>
+</div>
+
+<div id="menü" class="fenster an"><div class="karte">
+  <h1>♞ <span>Schach</span></h1>
+  <button id="mTag" style="display:none">📅 Tages-Aufgabe<small id="mTagText"></small></button>
+  <div class="titel">Spielart</div>
+  <div class="reihe" id="wModus">
+    <button class="wahl" data-modus="computer">Gegen Computer</button>
+    <button class="wahl" data-modus="zwei">Zu zweit<small>an einem Handy</small></button>
+  </div>
+  <div class="titel">Variante</div>
+  <div class="gitter" id="wVariante"></div>
+  <div id="nurComputer">
+    <div class="titel">Stärke des Computers</div>
+    <div class="reihe" id="stufe"><button id="stMinus">−</button><div id="stText"></div><button id="stPlus">+</button></div>
+    <div class="titel">Deine Farbe</div>
+    <div class="reihe" id="wFarbe">
+      <button class="wahl" data-farbe="weiss">Weiß</button><button class="wahl" data-farbe="zufall">Zufall</button><button class="wahl" data-farbe="schwarz">Schwarz</button>
+    </div>
+  </div>
+  <button class="gross" id="los">Spielen</button>
+  <div><button class="klein" id="weiter" style="display:none">Partie fortsetzen</button></div>
+  <div id="schalter"><button id="sTon"></button></div>
+</div></div>
+
+<div id="ergebnis" class="fenster"><div class="karte">
+  <h2 id="ergTitel"></h2><p id="ergText"></p>
+  <div id="balken"><i></i></div>
+  <div id="ergKnöpfe"></div>
+</div></div>
+<div id="toast"></div>
+<div id="aufnahme"><span>🎬 Aufnahme läuft …</span></div>
+
+<script src="aufgaben.js"></script>
+<script id="sim">
+/* SIM-START */
+// Alles zwischen den Markern ist reine Rechnung: kein Zufall außer mulberry32, keine Uhr, keine Seite.
+// Dieser Block läuft unverändert auch im Hintergrund-Arbeiter und in den Tests.
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Figuren: 1 Bauer, 2 Springer, 3 Läufer, 4 Turm, 5 Dame, 6 König; Schwarz zusätzlich +8
+const WERT = [0, 100, 320, 330, 500, 900, 0];
+const FEN_Z = '.PNBRQK', DE_Z = ['', '', 'S', 'L', 'T', 'D', 'K'];
+const FIGURNAME = ['', 'Bauer', 'Springer', 'Läufer', 'Turm', 'Dame', 'König'];
+const MATT = 30000;
+
+const VARIANTEN = {
+  normal: { name: 'Normal', kurz: 'klassisches Schach', w: 8, h: 8, reihe: 'RNBQKBNR' },
+  s960: { name: 'Schach 960', kurz: 'Grundreihe gewürfelt', w: 8, h: 8, reihe: null },
+  huegel: { name: 'Königshügel', kurz: 'König in die Mitte gewinnt', w: 8, h: 8, reihe: 'RNBQKBNR', hügel: true },
+  drei: { name: 'Drei-Schach', kurz: 'dreimal Schach gewinnt', w: 8, h: 8, reihe: 'RNBQKBNR', dreiSchach: true },
+  mini: { name: 'Mini 6×6', kurz: 'kleines Brett, schnell', w: 6, h: 6, reihe: 'RNQKNR', einzelschritt: true, ohneRochade: true, umw: [5, 4, 2] },
+};
+
+// Grundreihe für Schach 960: Läufer auf verschiedenen Farben, König zwischen den Türmen
+function reihe960(seed) {
+  const r = mulberry32(seed), a = new Array(8).fill('');
+  const frei = () => { const f = []; for (let i = 0; i < 8; i++) if (!a[i]) f.push(i); return f; };
+  a[2 * ((r() * 4) | 0)] = 'B'; a[2 * ((r() * 4) | 0) + 1] = 'B';
+  let f = frei(); a[f[(r() * 6) | 0]] = 'Q'; f = frei(); a[f[(r() * 5) | 0]] = 'N'; f = frei(); a[f[(r() * 4) | 0]] = 'N';
+  f = frei(); a[f[0]] = 'R'; a[f[1]] = 'K'; a[f[2]] = 'R'; return a.join('');
+}
+
+// Tabellen je Brettgröße: Sprungziele, Strahlen, Feldwerte, Zufallszahlen für den Stellungsschlüssel
+const GEO = {};
+function geo(w, h) {
+  const key = w + 'x' + h; if (GEO[key]) return GEO[key];
+  const n = w * h, spr = [], kön = [], strahl = [], spiegel = new Int8Array(n);
+  const SD = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+  const RD = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, -1], [-1, 1]]; // 0–3 gerade, 4–7 schräg
+  const drin = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+  for (let s = 0; s < n; s++) {
+    const f = s % w, r = (s / w) | 0; spiegel[s] = (h - 1 - r) * w + f;
+    spr.push(SD.filter(([a, b]) => drin(f + a, r + b)).map(([a, b]) => (r + b) * w + f + a));
+    kön.push(RD.filter(([a, b]) => drin(f + a, r + b)).map(([a, b]) => (r + b) * w + f + a));
+    strahl.push(RD.map(([a, b]) => { const o = []; let x = f + a, y = r + b; while (drin(x, y)) { o.push(y * w + x); x += a; y += b; } return o; }));
+  }
+  const rng = mulberry32(0x5C4AC4 + n), z = () => (rng() * 4294967296) | 0, feld = k => { const a = new Int32Array(k); for (let i = 0; i < k; i++) a[i] = z(); return a; };
+  const g = { w, h, n, spr, kön, strahl, spiegel, zLo: feld(16 * n), zHi: feld(16 * n), eLo: feld(n), eHi: feld(n), rLo: feld(4), rHi: feld(4), sLo: z(), sHi: z(), cLo: feld(8), cHi: feld(8) };
+  // Feldwerte aus Sicht von Weiß (Reihe 0 ist die eigene Grundreihe)
+  const pst = [], pstE = new Int16Array(n), pstBE = new Int16Array(n), hügel = new Uint8Array(n), hDist = new Int8Array(n);
+  for (let t = 0; t <= 6; t++) pst.push(new Int16Array(n));
+  for (let s = 0; s < n; s++) {
+    const f = s % w, r = (s / w) | 0, mf = Math.abs(f - (w - 1) / 2), mr = Math.abs(r - (h - 1) / 2), md = Math.max(mf, mr), rel = r / (h - 1);
+    pst[1][s] = Math.round(rel * 28 + (mf < 1 ? rel * 26 : mf < 2 ? rel * 10 : 0) - (r === 1 && mf < 1 ? 12 : 0));
+    pstBE[s] = Math.round(rel * rel * 90);
+    pst[2][s] = Math.round(22 - md * 14 - (r === 0 ? 10 : 0));
+    pst[3][s] = Math.round(12 - md * 7 - (r === 0 ? 8 : 0));
+    pst[4][s] = Math.round((r === h - 2 ? 14 : 0) + (mf < 1 ? 6 : 0));
+    pst[5][s] = Math.round(4 - md * 3);
+    pst[6][s] = Math.round((r === 0 ? 18 : -22 * r) + (mf > (w - 1) / 2 - 2 ? 14 : -6));
+    pstE[s] = Math.round(26 - md * 16);
+    hügel[s] = mf < 1 && mr < 1 ? 1 : 0; hDist[s] = Math.max(Math.ceil(mf - 0.5), Math.ceil(mr - 0.5));
+  }
+  g.pst = pst; g.pstE = pstE; g.pstBE = pstBE; g.hügel = hügel; g.hDist = hDist;
+  return GEO[key] = g;
+}
+
+// Zug als Zahl: von | nach<<6 | Art<<12 | Umwandlung<<15
+// Art: 0 normal, 1 Doppelschritt, 2 en passant, 3 kurze Rochade, 4 lange Rochade (bei Rochade ist „nach“ das Turmfeld)
+const zVon = z => z & 63, zNach = z => (z >> 6) & 63, zArt = z => (z >> 12) & 7, zUmw = z => (z >> 15) & 7;
+
+class Stellung {
+  constructor(vname = 'normal', seed = 1, leer = false) {
+    const v = VARIANTEN[vname]; this.vname = vname; this.v = v; this.w = v.w; this.h = v.h; this.geo = geo(v.w, v.h);
+    this.b = new Int8Array(this.geo.n); this.am = 0; this.re = [-1, -1, -1, -1]; this.ep = -1; this.halb = 0; this.nr = 1;
+    this.sch = [0, 0]; this.kp = [-1, -1]; this.lo = 0; this.hi = 0; this.verlauf = []; this.stapel = []; this.umw = v.umw || [5, 4, 3, 2];
+    if (leer) return;
+    const reihe = v.reihe || reihe960(seed), w = this.w, h = this.h; this.grundreihe = reihe;
+    for (let f = 0; f < w; f++) { const t = FEN_Z.indexOf(reihe[f]); this.b[f] = t; this.b[w + f] = 1; this.b[(h - 2) * w + f] = 9; this.b[(h - 1) * w + f] = 8 | t; }
+    this._fertig(true);
+  }
+  // nach dem Aufstellen: Könige suchen, Rochaderechte setzen, Schlüssel berechnen
+  _fertig(rechte) {
+    const w = this.w, n = this.geo.n;
+    for (let s = 0; s < n; s++) if ((this.b[s] & 7) === 6) this.kp[this.b[s] >> 3] = s;
+    if (rechte && !this.v.ohneRochade) for (let c = 0; c < 2; c++) { const k = this.kp[c], rang = k - k % w;
+      for (let s = k + 1; s < rang + w; s++) if (this.b[s] === (c << 3 | 4)) this.re[c * 2] = s;
+      for (let s = k - 1; s >= rang; s--) if (this.b[s] === (c << 3 | 4)) this.re[c * 2 + 1] = s; }
+    this._schlüssel(); this.verlauf = [this.key()];
+  }
+  _schlüssel() {
+    const g = this.geo; let lo = 0, hi = 0;
+    for (let s = 0; s < g.n; s++) { const p = this.b[s]; if (p) { lo ^= g.zLo[p * g.n + s]; hi ^= g.zHi[p * g.n + s]; } }
+    if (this.am) { lo ^= g.sLo; hi ^= g.sHi; }
+    if (this.ep >= 0) { lo ^= g.eLo[this.ep]; hi ^= g.eHi[this.ep]; }
+    for (let i = 0; i < 4; i++) if (this.re[i] >= 0) { lo ^= g.rLo[i]; hi ^= g.rHi[i]; }
+    for (let c = 0; c < 2; c++) { const k = c * 4 + Math.min(3, this.sch[c]); lo ^= g.cLo[k]; hi ^= g.cHi[k]; }
+    this.lo = lo; this.hi = hi;
+  }
+  key() { return (this.lo >>> 0) + (this.hi & 0x1FFFFF) * 4294967296; }
+
+  static ausFEN(fen, vname = 'normal') {
+    const st = new Stellung(vname, 1, true), t = fen.trim().split(/\s+/), w = st.w, h = st.h, zeilen = t[0].split('/');
+    for (let i = 0; i < h; i++) { let f = 0; for (const ch of zeilen[i]) { if (ch >= '0' && ch <= '9') f += +ch; else { const typ = FEN_Z.indexOf(ch.toUpperCase()); st.b[(h - 1 - i) * w + f] = ch === ch.toUpperCase() ? typ : 8 | typ; f++; } } }
+    st.am = t[1] === 'b' ? 1 : 0;
+    for (let s = 0; s < st.geo.n; s++) if ((st.b[s] & 7) === 6) st.kp[st.b[s] >> 3] = s;
+    for (const ch of (t[2] || '-')) { if (ch === '-') continue; const c = ch === ch.toUpperCase() ? 0 : 1, k = st.kp[c], rang = k - k % w, u = ch.toUpperCase(), turm = c << 3 | 4;
+      if (u === 'K') { for (let s = k + 1; s < rang + w; s++) if (st.b[s] === turm) st.re[c * 2] = s; }
+      else if (u === 'Q') { for (let s = k - 1; s >= rang; s--) if (st.b[s] === turm) st.re[c * 2 + 1] = s; }
+      else { const s = rang + u.charCodeAt(0) - 65; st.re[c * 2 + (s > k ? 0 : 1)] = s; } }
+    st.ep = t[3] && t[3] !== '-' ? (t[3].charCodeAt(0) - 97) + (+t[3].slice(1) - 1) * w : -1;
+    st.halb = +(t[4] || 0); st.nr = +(t[5] || 1);
+    if (t[6]) { const m = t[6].split('+'); st.sch = [+m[0] || 0, +m[1] || 0]; }
+    st._schlüssel(); st.verlauf = [st.key()]; return st;
+  }
+  fen() {
+    const w = this.w, h = this.h; let s = '';
+    for (let r = h - 1; r >= 0; r--) { let leer = 0; for (let f = 0; f < w; f++) { const p = this.b[r * w + f]; if (!p) leer++; else { if (leer) { s += leer; leer = 0; } const ch = FEN_Z[p & 7]; s += p >> 3 ? ch.toLowerCase() : ch; } } if (leer) s += leer; if (r) s += '/'; }
+    let ro = ''; for (let i = 0; i < 4; i++) if (this.re[i] >= 0) { const c = i >> 1, k = this.kp[c], rang = k - k % w, t = this.re[i]; let aussen = true;
+      if (i & 1) { for (let x = rang; x < t; x++) if (this.b[x] === (c << 3 | 4)) aussen = false; } else { for (let x = t + 1; x < rang + w; x++) if (this.b[x] === (c << 3 | 4)) aussen = false; }
+      const ch = aussen ? (i & 1 ? 'Q' : 'K') : String.fromCharCode(65 + t % w); ro += c ? ch.toLowerCase() : ch; }
+    return [s, this.am ? 'b' : 'w', ro || '-', this.ep >= 0 ? this.feldName(this.ep) : '-', this.halb, this.nr].join(' ') + (this.v.dreiSchach ? ' ' + this.sch[0] + '+' + this.sch[1] : '');
+  }
+  feldName(s) { return 'abcdefgh'[s % this.w] + (((s / this.w) | 0) + 1); }
+
+  // Wird das Feld von der Farbe „von“ angegriffen?
+  angegriffen(s, von) {
+    const b = this.b, g = this.geo, w = this.w, f = s % w, q = von << 3;
+    const br = von ? s + w : s - w; // Reihe, aus der ein Bauer dieser Farbe schlagen würde
+    if (br >= 0 && br < g.n) { if (f > 0 && b[br - 1] === (q | 1)) return true; if (f < w - 1 && b[br + 1] === (q | 1)) return true; }
+    let a = g.spr[s]; for (let i = 0; i < a.length; i++) if (b[a[i]] === (q | 2)) return true;
+    a = g.kön[s]; for (let i = 0; i < a.length; i++) if (b[a[i]] === (q | 6)) return true;
+    const st = g.strahl[s];
+    for (let d = 0; d < 8; d++) { const r = st[d], x = d < 4 ? 4 : 3; for (let i = 0; i < r.length; i++) { const p = b[r[i]]; if (p) { if (p === (q | x) || p === (q | 5)) return true; break; } } }
+    return false;
+  }
+  imSchach() { return this.angegriffen(this.kp[this.am], this.am ^ 1); }
+  aufHügel(c) { return this.geo.hügel[this.kp[c]] === 1; }
+  figuren(c) { const b = this.b; for (let s = 0; s < b.length; s++) { const p = b[s]; if (p && (p >> 3) === c && (p & 7) > 1 && (p & 7) < 6) return true; } return false; }
+
+  _rochadeOk(i) {
+    const me = i >> 1, w = this.w, b = this.b, ks = this.kp[me], ts = this.re[i], rang = ks - ks % w;
+    const kz = rang + (i & 1 ? 2 : w - 2), tz = rang + (i & 1 ? 3 : w - 3);
+    const lo = Math.min(ks, ts, kz, tz), hi = Math.max(ks, ts, kz, tz);
+    for (let s = lo; s <= hi; s++) if (s !== ks && s !== ts && b[s]) return false;
+    const a = Math.min(ks, kz), e = Math.max(ks, kz);
+    for (let s = a; s <= e; s++) if (this.angegriffen(s, me ^ 1)) return false;
+    return true;
+  }
+  // Alle Züge ohne Prüfung, ob der eigene König danach im Schach steht
+  pseudo(nurSchlag) {
+    const out = [], b = this.b, me = this.am, w = this.w, h = this.h, g = this.geo, n = g.n, umw = this.umw;
+    for (let s = 0; s < n; s++) {
+      const p = b[s]; if (!p || (p >> 3) !== me) continue; const t = p & 7;
+      if (t === 1) {
+        const vor = me ? s - w : s + w, rang = (s / w) | 0, f = s % w, um = ((vor / w) | 0) === (me ? 0 : h - 1);
+        if (b[vor] === 0) {
+          if (um) { for (let i = 0; i < umw.length; i++) out.push(s | vor << 6 | umw[i] << 15); }
+          else if (!nurSchlag) { out.push(s | vor << 6);
+            if (!this.v.einzelschritt && rang === (me ? h - 2 : 1)) { const v2 = me ? vor - w : vor + w; if (b[v2] === 0) out.push(s | v2 << 6 | 1 << 12); } }
+        }
+        for (let df = -1; df <= 1; df += 2) { if (f + df < 0 || f + df >= w) continue; const z = vor + df, q = b[z];
+          if (q) { if ((q >> 3) !== me) { if (um) { for (let i = 0; i < umw.length; i++) out.push(s | z << 6 | umw[i] << 15); } else out.push(s | z << 6); } }
+          else if (z === this.ep) out.push(s | z << 6 | 2 << 12); }
+      } else if (t === 2 || t === 6) {
+        const a = t === 2 ? g.spr[s] : g.kön[s];
+        for (let i = 0; i < a.length; i++) { const q = b[a[i]]; if (!q) { if (!nurSchlag) out.push(s | a[i] << 6); } else if ((q >> 3) !== me) out.push(s | a[i] << 6); }
+      } else {
+        const st = g.strahl[s], d0 = t === 3 ? 4 : 0, d1 = t === 4 ? 4 : 8;
+        for (let d = d0; d < d1; d++) { const r = st[d]; for (let i = 0; i < r.length; i++) { const z = r[i], q = b[z];
+          if (!q) { if (!nurSchlag) out.push(s | z << 6); } else { if ((q >> 3) !== me) out.push(s | z << 6); break; } } }
+      }
+    }
+    if (!nurSchlag) for (let i = me * 2; i < me * 2 + 2; i++) if (this.re[i] >= 0 && this._rochadeOk(i)) out.push(this.kp[me] | this.re[i] << 6 | (3 + (i & 1)) << 12);
+    return out;
+  }
+  züge() { const me = this.am, out = []; for (const z of this.pseudo(false)) { this.ziehe(z); if (!this.angegriffen(this.kp[me], me ^ 1)) out.push(z); this.zurück(); } return out; }
+
+  ziehe(z) {
+    const von = z & 63, nach = (z >> 6) & 63, fl = (z >> 12) & 7, um = (z >> 15) & 7;
+    const b = this.b, g = this.geo, n = g.n, w = this.w, me = this.am, p = b[von], re = this.re;
+    let ges = fl >= 3 ? 0 : b[nach], lo = this.lo, hi = this.hi;
+    this.stapel.push(z, ges, this.ep, re[0], re[1], re[2], re[3], this.halb, lo, hi, this.sch[0], this.sch[1]);
+    if (this.ep >= 0) { lo ^= g.eLo[this.ep]; hi ^= g.eHi[this.ep]; this.ep = -1; }
+    if (fl >= 3) {
+      const rang = von - von % w, kz = rang + (fl === 3 ? w - 2 : 2), tz = rang + (fl === 3 ? w - 3 : 3), t = b[nach];
+      lo ^= g.zLo[p * n + von] ^ g.zLo[t * n + nach] ^ g.zLo[p * n + kz] ^ g.zLo[t * n + tz];
+      hi ^= g.zHi[p * n + von] ^ g.zHi[t * n + nach] ^ g.zHi[p * n + kz] ^ g.zHi[t * n + tz];
+      b[von] = 0; b[nach] = 0; b[kz] = p; b[tz] = t; this.kp[me] = kz; this.halb++;
+    } else {
+      if (ges) { lo ^= g.zLo[ges * n + nach]; hi ^= g.zHi[ges * n + nach]; }
+      if (fl === 2) { const gs = me ? nach + w : nach - w, gp = b[gs]; lo ^= g.zLo[gp * n + gs]; hi ^= g.zHi[gp * n + gs]; b[gs] = 0; }
+      const neu = um ? (me << 3 | um) : p;
+      lo ^= g.zLo[p * n + von] ^ g.zLo[neu * n + nach]; hi ^= g.zHi[p * n + von] ^ g.zHi[neu * n + nach];
+      b[von] = 0; b[nach] = neu;
+      if ((p & 7) === 6) this.kp[me] = nach;
+      if (fl === 1) { this.ep = (von + nach) >> 1; lo ^= g.eLo[this.ep]; hi ^= g.eHi[this.ep]; }
+      this.halb = ((p & 7) === 1 || ges) ? 0 : this.halb + 1;
+    }
+    const kön = (p & 7) === 6;
+    for (let i = 0; i < 4; i++) if (re[i] >= 0 && ((kön && (i >> 1) === me) || re[i] === von || re[i] === nach)) { lo ^= g.rLo[i]; hi ^= g.rHi[i]; re[i] = -1; }
+    this.am = me ^ 1; lo ^= g.sLo; hi ^= g.sHi; if (me) this.nr++;
+    if (this.v.dreiSchach && this.sch[me] < 3 && this.angegriffen(this.kp[me ^ 1], me)) { const k = me * 4 + this.sch[me]; lo ^= g.cLo[k] ^ g.cLo[k + 1]; hi ^= g.cHi[k] ^ g.cHi[k + 1]; this.sch[me]++; }
+    this.lo = lo; this.hi = hi; this.verlauf.push((lo >>> 0) + (hi & 0x1FFFFF) * 4294967296);
+  }
+  zurück() {
+    const s = this.stapel, b = this.b, w = this.w;
+    this.sch[1] = s.pop(); this.sch[0] = s.pop(); this.hi = s.pop(); this.lo = s.pop(); this.halb = s.pop();
+    this.re[3] = s.pop(); this.re[2] = s.pop(); this.re[1] = s.pop(); this.re[0] = s.pop(); this.ep = s.pop();
+    const ges = s.pop(), z = s.pop(), von = z & 63, nach = (z >> 6) & 63, fl = (z >> 12) & 7, um = (z >> 15) & 7;
+    const me = this.am ^ 1; this.am = me; if (me) this.nr--; this.verlauf.pop();
+    if (fl >= 3) { const rang = von - von % w, kz = rang + (fl === 3 ? w - 2 : 2), tz = rang + (fl === 3 ? w - 3 : 3), k = b[kz], t = b[tz];
+      b[kz] = 0; b[tz] = 0; b[von] = k; b[nach] = t; this.kp[me] = von; return; }
+    const p = um ? (me << 3 | 1) : b[nach]; b[von] = p; b[nach] = ges;
+    if (fl === 2) b[me ? nach + w : nach - w] = (me ^ 1) << 3 | 1;
+    if ((p & 7) === 6) this.kp[me] = von;
+  }
+  // „Aussetzen“ für die Suche
+  ziehNull() { const g = this.geo; this.stapel.push(this.ep, this.lo, this.hi); if (this.ep >= 0) { this.lo ^= g.eLo[this.ep]; this.hi ^= g.eHi[this.ep]; this.ep = -1; }
+    this.am ^= 1; this.lo ^= g.sLo; this.hi ^= g.sHi; this.verlauf.push(this.key()); }
+  zurückNull() { const s = this.stapel; this.hi = s.pop(); this.lo = s.pop(); this.ep = s.pop(); this.am ^= 1; this.verlauf.pop(); }
+
+  wiederholungen() { const v = this.verlauf, k = v[v.length - 1]; let c = 0; for (let i = v.length - 1; i >= 0 && i >= v.length - 1 - this.halb; i -= 2) if (v[i] === k) c++; return c; }
+  zuWenig() { let klein = 0; const b = this.b; for (let s = 0; s < b.length; s++) { const t = b[s] & 7; if (t === 1 || t === 4 || t === 5) return false; if (t === 2 || t === 3) klein++; } return klein <= 1; }
+  // null solange gespielt wird, sonst { sieger: 0 Weiß | 1 Schwarz | -1 Remis, grund }
+  ergebnis() {
+    const me = this.am;
+    if (this.v.hügel && this.aufHügel(me ^ 1)) return { sieger: me ^ 1, grund: 'hügel' };
+    if (this.v.dreiSchach && this.sch[me ^ 1] >= 3) return { sieger: me ^ 1, grund: 'dreischach' };
+    if (!this.züge().length) return this.imSchach() ? { sieger: me ^ 1, grund: 'matt' } : { sieger: -1, grund: 'patt' };
+    if (this.wiederholungen() >= 3) return { sieger: -1, grund: 'wiederholung' };
+    if (this.halb >= 100) return { sieger: -1, grund: '50' };
+    if (!this.v.hügel && !this.v.dreiSchach && this.zuWenig()) return { sieger: -1, grund: 'material' };
+    return null;
+  }
+  istSchlag(z) { const fl = (z >> 12) & 7; return fl === 2 || (fl < 3 && this.b[(z >> 6) & 63] !== 0); }
+  // Feld, auf das man tippt, um den Zug zu machen (bei Rochade das Zielfeld des Königs, wenn er weit genug läuft)
+  tippFeld(z) { const fl = zArt(z); if (fl < 3) return zNach(z); const von = zVon(z), rang = von - von % this.w, kz = rang + (fl === 3 ? this.w - 2 : 2);
+    return Math.abs(kz - von) >= 2 && this.b[kz] === 0 ? kz : zNach(z); }
+  // Wo König und Turm nach einer Rochade stehen
+  rochadeZiele(z) { const von = zVon(z), rang = von - von % this.w, kurz = zArt(z) === 3; return { kz: rang + (kurz ? this.w - 2 : 2), tz: rang + (kurz ? this.w - 3 : 3) }; }
+  // Deutsche Kurzschrift, vor dem Zug aufrufen
+  notation(z) {
+    const von = zVon(z), nach = zNach(z), fl = zArt(z), um = zUmw(z), t = this.b[von] & 7; let s;
+    if (fl >= 3) s = fl === 3 ? '0-0' : '0-0-0';
+    else { const schlag = this.istSchlag(z); s = DE_Z[t];
+      if (t === 1) { if (schlag) s += this.feldName(von)[0]; }
+      else if (t !== 6) { const andere = this.züge().filter(o => o !== z && zNach(o) === nach && zArt(o) < 3 && this.b[zVon(o)] === this.b[von]);
+        if (andere.length) s += andere.some(o => zVon(o) % this.w === von % this.w) ? (andere.some(o => ((zVon(o) / this.w) | 0) === ((von / this.w) | 0)) ? this.feldName(von) : this.feldName(von)[1]) : this.feldName(von)[0]; }
+      s += (schlag ? 'x' : '') + this.feldName(nach) + (um ? '=' + DE_Z[um] : ''); }
+    this.ziehe(z); const e = this.ergebnis(); if (e && e.sieger >= 0) s += '#'; else if (this.imSchach()) s += '+'; this.zurück(); return s;
+  }
+  kopie() { const st = Stellung.ausFEN(this.fen(), this.vname); st.grundreihe = this.grundreihe; return st; }
+}
+// Zählprobe: Anzahl aller Zugfolgen bis zur Tiefe
+function zähle(st, tiefe) { if (tiefe === 0) return 1; const zs = st.züge(); if (tiefe === 1) return zs.length; let n = 0; for (const z of zs) { st.ziehe(z); n += zähle(st, tiefe - 1); st.zurück(); } return n; }
+
+// Bewertung aus Sicht dessen, der am Zug ist
+const PHASE = [0, 0, 1, 1, 2, 4, 0], W3 = [0, 130, 480, 0];
+function bewerte(st) {
+  const g = st.geo, b = st.b, n = g.n, sp = g.spiegel, pst = g.pst; let mg = 0, eg = 0, ph = 0, l0 = 0, l1 = 0;
+  for (let s = 0; s < n; s++) { const p = b[s]; if (!p) continue; const t = p & 7, c = p >> 3, i = c ? sp[s] : s, a = WERT[t] + pst[t][i], e = WERT[t] + (t === 6 ? g.pstE[i] : t === 1 ? g.pstBE[i] : pst[t][i]);
+    ph += PHASE[t]; if (c) { mg -= a; eg -= e; if (t === 3) l1++; } else { mg += a; eg += e; if (t === 3) l0++; } }
+  if (l0 >= 2) { mg += 30; eg += 40; } if (l1 >= 2) { mg -= 30; eg -= 40; }
+  const voll = n === 64 ? 24 : 16, k = Math.min(ph, voll) / voll; let wert = mg * k + eg * (1 - k);
+  if (st.v.hügel) wert += (g.hDist[st.kp[1]] - g.hDist[st.kp[0]]) * 45 * (1.2 - k);
+  if (st.v.dreiSchach) wert += W3[st.sch[0]] - W3[st.sch[1]];
+  return ((st.am ? -wert : wert) | 0) + 8;
+}
+
+// Zehn Stufen: Suchtiefe, Grenze der durchgerechneten Stellungen, Anteil absichtlicher Zufallszüge
+const STUFEN = [
+  { tiefe: 1, knoten: 300, fehler: 0.55 }, { tiefe: 1, knoten: 600, fehler: 0.35 }, { tiefe: 2, knoten: 1500, fehler: 0.24 },
+  { tiefe: 2, knoten: 3000, fehler: 0.15 }, { tiefe: 3, knoten: 8000, fehler: 0.09 }, { tiefe: 3, knoten: 16000, fehler: 0.05 },
+  { tiefe: 4, knoten: 40000, fehler: 0.02 }, { tiefe: 5, knoten: 100000, fehler: 0 }, { tiefe: 6, knoten: 250000, fehler: 0 }, { tiefe: 9, knoten: 600000, fehler: 0 },
+];
+
+class Rechner {
+  constructor(bits = 17) { const k = 1 << bits; this.maske = k - 1; this.tLo = new Int32Array(k); this.tHi = new Int32Array(k); this.tZug = new Int32Array(k); this.tWert = new Int16Array(k);
+    this.tTiefe = new Int8Array(k); this.tArt = new Int8Array(k); this.hist = new Int32Array(16 * 64); this.killer = new Int32Array(128); }
+  // opt: { tiefe, knoten, ohneNull, streuung } → { zug, wert, tiefe, knoten, pv, kandidaten }
+  suche(st, opt) {
+    this.st = st; this.knoten = 0; this.grenze = opt.knoten || 1e9; this.stop = false; this.ohneNull = !!opt.ohneNull; this.hist.fill(0); this.killer.fill(0);
+    const wurzel = st.züge(), streu = opt.streuung || 0, me = st.am;
+    if (!wurzel.length) return { zug: 0, wert: st.imSchach() ? -MATT : 0, tiefe: 0, knoten: 0, pv: [], kandidaten: [] };
+    let best = wurzel[0], wert = -MATT, erreicht = 0, kandidaten = [best];
+    for (let d = 1; d <= opt.tiefe; d++) {
+      let b = 0, w = -MATT - 1; const werte = [];
+      for (let i = 0; i < wurzel.length; i++) { const z = wurzel[i];
+        st.ziehe(z); const x = -this._ab(d - 1, -MATT - 1, -(w - streu - 1), 1, true); st.zurück();
+        if (this.stop) break; werte.push(x); if (x > w) { w = x; b = z; } }
+      if (this.stop) { if (werte.length) { best = b; wert = w; kandidaten = [b]; } break; }
+      best = b; wert = w; erreicht = d; kandidaten = wurzel.filter((z, i) => werte[i] >= w - streu);
+      const i = wurzel.indexOf(b); wurzel.splice(i, 1); wurzel.unshift(b);
+      if (w > MATT - 500 || w < -MATT + 500) { if (d >= (MATT - Math.abs(w))) break; }
+    }
+    // Hauptfolge aus der Tabelle lesen
+    const pv = [best]; st.ziehe(best); let tiefe = 1;
+    while (tiefe < 12) { const i = st.lo & this.maske; if (this.tLo[i] !== st.lo || this.tHi[i] !== st.hi || st.ergebnis()) break; const z = this.tZug[i]; if (!z || !st.züge().includes(z)) break; pv.push(z); st.ziehe(z); tiefe++; }
+    while (tiefe-- > 0) st.zurück();
+    return { zug: best, wert, tiefe: erreicht, knoten: this.knoten, pv, kandidaten };
+  }
+  _ab(tiefe, alpha, beta, ply, darfNull) {
+    const st = this.st;
+    if (++this.knoten > this.grenze) { this.stop = true; return 0; }
+    const v = st.v, me = st.am;
+    if (v.hügel && st.aufHügel(me ^ 1)) return -(MATT - ply);
+    if (v.dreiSchach && st.sch[me ^ 1] >= 3) return -(MATT - ply);
+    if (st.halb >= 100 || st.wiederholungen() >= 2) return 0;
+    const imSchach = st.angegriffen(st.kp[me], me ^ 1); if (imSchach) tiefe++;
+    if (tiefe <= 0) return this._ruhe(alpha, beta, ply);
+    const lo = st.lo, hi = st.hi, ti = lo & this.maske; let ttZug = 0;
+    if (this.tLo[ti] === lo && this.tHi[ti] === hi) { ttZug = this.tZug[ti];
+      if (this.tTiefe[ti] >= tiefe) { let w = this.tWert[ti]; if (w > MATT - 500) w -= ply; else if (w < -MATT + 500) w += ply; const art = this.tArt[ti];
+        if (art === 0 || (art === 1 && w >= beta) || (art === 2 && w <= alpha)) return w; } }
+    if (darfNull && !this.ohneNull && !imSchach && tiefe >= 3 && beta < MATT - 500 && st.figuren(me)) {
+      st.ziehNull(); const w = -this._ab(tiefe - 3, -beta, -beta + 1, ply + 1, false); st.zurückNull(); if (this.stop) return 0; if (w >= beta && w < MATT - 500) return beta; }
+    const zs = st.pseudo(false), n = zs.length, pkt = new Int32Array(n), b = st.b, k1 = this.killer[ply * 2], k2 = this.killer[ply * 2 + 1];
+    for (let i = 0; i < n; i++) { const z = zs[i], nach = (z >> 6) & 63, fl = (z >> 12) & 7, p = b[z & 63];
+      pkt[i] = z === ttZug ? 1e7 : fl === 2 ? 101000 : (fl < 3 && b[nach]) ? 100000 + WERT[b[nach] & 7] * 10 - (p & 7) : (z >> 15) ? 90000 : z === k1 ? 80000 : z === k2 ? 79000 : this.hist[p * 64 + nach]; }
+    const alpha0 = alpha; let best = -MATT - 1, bz = 0, legal = 0;
+    for (let i = 0; i < n; i++) {
+      let m = i; for (let j = i + 1; j < n; j++) if (pkt[j] > pkt[m]) m = j;
+      const z = zs[m]; zs[m] = zs[i]; zs[i] = z; const pz = pkt[m]; pkt[m] = pkt[i]; pkt[i] = pz;
+      const ruhig = pz < 90000 || pz === 1e7 && !st.istSchlag(z) && !(z >> 15), p = b[z & 63];
+      st.ziehe(z);
+      if (st.angegriffen(st.kp[me], me ^ 1)) { st.zurück(); continue; }
+      legal++; let w;
+      if (tiefe >= 3 && legal > 4 && ruhig && !imSchach) { w = -this._ab(tiefe - 2, -alpha - 1, -alpha, ply + 1, true); if (w > alpha && !this.stop) w = -this._ab(tiefe - 1, -beta, -alpha, ply + 1, true); }
+      else w = -this._ab(tiefe - 1, -beta, -alpha, ply + 1, true);
+      st.zurück(); if (this.stop) return 0;
+      if (w > best) { best = w; bz = z; if (w > alpha) { alpha = w; if (alpha >= beta) {
+        if (ruhig) { if (this.killer[ply * 2] !== z) { this.killer[ply * 2 + 1] = this.killer[ply * 2]; this.killer[ply * 2] = z; } const h = p * 64 + ((z >> 6) & 63); this.hist[h] = Math.min(70000, this.hist[h] + tiefe * tiefe); }
+        break; } } }
+    }
+    if (!legal) return imSchach ? -(MATT - ply) : 0;
+    this.tLo[ti] = lo; this.tHi[ti] = hi; this.tZug[ti] = bz; this.tTiefe[ti] = tiefe; this.tArt[ti] = best <= alpha0 ? 2 : best >= beta ? 1 : 0;
+    this.tWert[ti] = best > MATT - 500 ? best + ply : best < -MATT + 500 ? best - ply : best;
+    return best;
+  }
+  _ruhe(alpha, beta, ply) {
+    const st = this.st, me = st.am;
+    if (++this.knoten > this.grenze) { this.stop = true; return 0; }
+    if (st.v.hügel && st.aufHügel(me ^ 1)) return -(MATT - ply);
+    if (st.v.dreiSchach && st.sch[me ^ 1] >= 3) return -(MATT - ply);
+    const stand = bewerte(st); if (stand >= beta || ply > 60) return stand; if (stand > alpha) alpha = stand;
+    const zs = st.pseudo(true), n = zs.length, b = st.b, pkt = new Int32Array(n);
+    for (let i = 0; i < n; i++) { const z = zs[i]; pkt[i] = WERT[b[(z >> 6) & 63] & 7] * 10 - (b[z & 63] & 7) + ((z >> 15) === 5 ? 9000 : 0); }
+    let best = stand;
+    for (let i = 0; i < n; i++) {
+      let m = i; for (let j = i + 1; j < n; j++) if (pkt[j] > pkt[m]) m = j;
+      const z = zs[m]; zs[m] = zs[i]; zs[i] = z; pkt[m] = pkt[i];
+      const um = z >> 15 & 7; if (um && um !== 5) continue;
+      st.ziehe(z); if (st.angegriffen(st.kp[me], me ^ 1)) { st.zurück(); continue; }
+      const w = -this._ruhe(-beta, -alpha, ply + 1); st.zurück(); if (this.stop) return 0;
+      if (w > best) { best = w; if (w > alpha) { alpha = w; if (alpha >= beta) break; } }
+    }
+    return best;
+  }
+  // Zug für eine Spielstufe; rng entscheidet über Zufallszüge und die Abwechslung in der Eröffnung
+  wähle(st, stufe, rng) {
+    const S = STUFEN[Math.max(1, Math.min(10, stufe)) - 1], zs = st.züge(); if (!zs.length) return 0;
+    if (rng() < S.fehler) return zs[(rng() * zs.length) | 0];
+    const r = this.suche(st, { tiefe: S.tiefe, knoten: S.knoten, streuung: st.nr <= 5 ? 25 : 0 });
+    // Bei gleich guten Umwandlungen immer die Dame nehmen
+    const k = r.kandidaten.filter(z => !zUmw(z) || zUmw(z) === st.umw[0] || !r.kandidaten.includes((z & 0x7FFF) | st.umw[0] << 15));
+    return k.length > 1 ? k[(rng() * k.length) | 0] : (k[0] || r.zug);
+  }
+}
+
+function baueStellung(m) { const st = m.fen ? Stellung.ausFEN(m.fen, m.vname) : new Stellung(m.vname, m.seed); for (const z of (m.züge || [])) st.ziehe(z); return st; }
+const mattIn = w => (MATT - Math.abs(w) + 1) >> 1; // Züge bis zum Matt aus einem Suchwert
+function material(st, c) { let m = 0; const b = st.b; for (let s = 0; s < b.length; s++) if (b[s]) m += (b[s] >> 3) === c ? WERT[b[s] & 7] : -WERT[b[s] & 7]; return m; }
+// Spielt eine Zugfolge und hängt lohnende Schlagzüge an, bis Ruhe herrscht; liefert, was jede Seite dabei verliert
+function folgeAuswerten(st, pv, r) {
+  const c = st.am, vorher = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], nachher = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
+  const zähl = ziel => { const b = st.b; for (let s = 0; s < b.length; s++) if (b[s]) ziel[b[s] >> 3][b[s] & 7]++; };
+  zähl(vorher); let n = 0;
+  for (const z of pv) { if (st.ergebnis() || !st.züge().includes(z)) break; st.ziehe(z); n++; }
+  for (let i = 0; i < 8 && !st.ergebnis(); i++) { const x = r.suche(st, { tiefe: 1, knoten: 4000 }); if (!x.zug || !st.istSchlag(x.zug)) break; st.ziehe(x.zug); n++; }
+  zähl(nachher); const mat = material(st, c); while (n-- > 0) st.zurück();
+  const verlust = f => { const o = []; for (let t = 5; t >= 1; t--) { let k = vorher[f][t] - nachher[f][t]; if (t === 1 && nachher[f][5] > vorher[f][5]) k -= nachher[f][5] - vorher[f][5]; for (; k > 0; k--) o.push(t); } return o; };
+  return { mat: mat - material(st, c), eigene: verlust(c), fremde: verlust(c ^ 1) };
+}
+const ZAHLWORT = ['', '', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
+const EINE = ['', 'einen Bauern', 'einen Springer', 'einen Läufer', 'einen Turm', 'die Dame'], MEHRERE = ['', 'Bauern', 'Springer', 'Läufer', 'Türme', 'Damen'];
+function aufzählung(l) { const n = [0, 0, 0, 0, 0, 0]; for (const t of l) n[t]++; const o = [];
+  for (let t = 5; t >= 1; t--) if (n[t] === 1) o.push(EINE[t]); else if (n[t] > 1) o.push(ZAHLWORT[n[t]] + ' ' + MEHRERE[t]);
+  return o.length > 1 ? o.slice(0, -1).join(', ') + ' und ' + o[o.length - 1] : o[0]; }
+// Geht eine Partie durch und bewertet die Züge einer Farbe (farbe −1: beide). Liefert je Zug den Verlust und einen Satz dazu.
+function analysiere(m, melde) {
+  const st = baueStellung({ vname: m.vname, seed: m.seed, fen: m.fen }), r = new Rechner(17), liste = [], N = m.knoten || 30000, T = m.tiefe || 10;
+  for (let i = 0; i < m.züge.length; i++) {
+    const z = m.züge[i];
+    if (m.farbe < 0 || st.am === m.farbe) {
+      const best = r.suche(st, { tiefe: T, knoten: N }), e = { i, farbe: st.am, zug: z, text: st.notation(z), best: best.zug, bestText: st.notation(best.zug), wertBest: best.wert, wertGespielt: best.wert, verlust: 0, satz: '', besser: '' };
+      if (best.zug !== z) {
+        let pvG = [z];
+        st.ziehe(z); const erg = st.ergebnis();
+        if (erg) e.wertGespielt = erg.sieger < 0 ? 0 : erg.sieger === (st.am ^ 1) ? MATT - 1 : -MATT + 1;
+        else { const g = r.suche(st, { tiefe: T, knoten: N }); e.wertGespielt = -g.wert; pvG = [z].concat(g.pv); }
+        st.zurück();
+        e.verlust = Math.max(0, e.wertBest - e.wertGespielt);
+        if (e.verlust >= 50) {
+          const a = folgeAuswerten(st, pvG, r), b = folgeAuswerten(st, best.pv, r);
+          if (e.wertGespielt < -MATT + 500) { const k = mattIn(e.wertGespielt); e.satz = k <= 1 ? 'Danach ist es sofort Matt.' : 'Danach kann der Gegner in ' + k + ' Zügen matt setzen.'; }
+          else if (a.eigene.length && a.mat <= -80) e.satz = 'Das kostet ' + aufzählung(a.eigene) + (a.fremde.length ? ' – zurück gibt es nur ' + aufzählung(a.fremde) + '.' : '.');
+          else if (e.wertBest > MATT - 500) e.satz = 'Hier war mehr drin.';
+          else if (b.mat >= 80 && b.fremde.length) e.satz = 'Hier wurde eine Gelegenheit verpasst.';
+          else e.satz = 'Danach steht die Stellung schlechter.';
+          if (e.wertBest > MATT - 500) { const k = mattIn(e.wertBest); e.besser = k <= 1 ? 'Mit ' + e.bestText + ' war sofort Matt.' : 'Mit ' + e.bestText + ' war Matt in ' + k + ' Zügen möglich.'; }
+          else if (b.mat >= 80 && b.fremde.length) e.besser = 'Besser war ' + e.bestText + ': Das gewinnt ' + aufzählung(b.fremde) + (b.eigene.length ? ' für ' + aufzählung(b.eigene) : '') + '.';
+          else e.besser = 'Besser war ' + e.bestText + '.';
+        }
+      }
+      e.note = e.verlust >= 300 ? 3 : e.verlust >= 120 ? 2 : e.verlust >= 50 ? 1 : 0; // 3 grober Fehler, 2 Fehler, 1 ungenau
+      liste.push(e);
+    }
+    st.ziehe(z); if (melde) melde((i + 1) / m.züge.length);
+  }
+  return liste;
+}
+// Prüft einen Zug in einer Matt-Aufgabe: Führt er noch in „rest“ Zügen zum Matt? Liefert auch die beste Antwort des Gegners.
+function prüfeMatt(st, z, rest, r) {
+  st.ziehe(z); const e = st.ergebnis(); let ok = false, antwort = 0;
+  if (e) ok = e.grund === 'matt';
+  else if (rest > 1) { const x = r.suche(st, { tiefe: 2 * rest - 2, knoten: 400000, ohneNull: true }); ok = x.wert < -MATT + 500 && mattIn(x.wert) <= rest - 1; antwort = x.zug; }
+  st.zurück(); return { ok, antwort };
+}
+// Eine Schnittstelle für Arbeiter und Seite
+let _rechner = null;
+function auftrag(m, melde) {
+  if (!_rechner) _rechner = new Rechner(18);
+  if (m.art === 'zug') { const st = baueStellung(m); return { zug: _rechner.wähle(st, m.stufe, mulberry32(m.zseed)) }; }
+  if (m.art === 'analyse') return { liste: analysiere(m, melde) };
+  if (m.art === 'matt') { const st = baueStellung(m); return prüfeMatt(st, m.zug, m.rest, _rechner); }
+  if (m.art === 'tipp') { const st = baueStellung(m); const x = _rechner.suche(st, { tiefe: 8, knoten: 60000 }); return { zug: x.zug }; }
+  return {};
+}
+/* SIM-END */
+</script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const TEMPO = Math.max(0.2, +Q.get('tempo') || 1), AUTO = Q.has('auto');
+const lager = {
+  lies(k, d) { try { const v = localStorage.getItem('sc_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  schreib(k, v) { try { if (v == null) localStorage.removeItem('sc_' + k); else localStorage.setItem('sc_' + k, JSON.stringify(v)); } catch {} },
+};
+if (Q.has('neu')) try { Object.keys(localStorage).filter(k => k.startsWith('sc_')).forEach(k => localStorage.removeItem(k)); } catch {}
+const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer' }, lager.lies('einst', {}));
+if (Q.get('ansicht')) E.ansicht = Q.get('ansicht') === '2d' ? '2d' : '3d';
+const speichereE = () => lager.schreib('einst', E);
+const AUFG = window.AUFGABEN || [];
+const STUFENNAME = ['ganz leicht', 'sehr leicht', 'leicht', 'eher leicht', 'mittel', 'mittel bis schwer', 'fordernd', 'schwer', 'sehr schwer', 'am stärksten'];
+const warte = ms => new Promise(r => setTimeout(r, ms));
+const bild = () => new Promise(r => requestAnimationFrame(r));
+let toastZeit = 0;
+function toast(text, ms = 2200) { const t = $('toast'); t.textContent = text; t.classList.add('an'); clearTimeout(toastZeit); toastZeit = setTimeout(() => t.classList.remove('an'), ms); }
+
+/* ---------- Töne ---------- */
+let ac = null;
+function ton(art) {
+  if (!E.ton) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime, aus = ac.destination;
+    const klopf = (freq, dauer, laut) => { const n = Math.floor(ac.sampleRate * dauer), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const q = ac.createBufferSource(); q.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; const g = ac.createGain(); g.gain.value = laut; q.connect(f).connect(g).connect(aus); q.start(t); };
+    const piep = (freq, start, dauer, laut = 0.12, form = 'sine') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = form; o.frequency.value = freq; g.gain.setValueAtTime(laut, t + start); g.gain.exponentialRampToValueAtTime(0.001, t + start + dauer); o.connect(g).connect(aus); o.start(t + start); o.stop(t + start + dauer + 0.02); };
+    if (art === 'zug') klopf(1100, 0.06, 0.9); else if (art === 'schlag') { klopf(520, 0.1, 1.3); klopf(1500, 0.04, 0.5); }
+    else if (art === 'schach') { klopf(1100, 0.06, 0.8); piep(880, 0.03, 0.14); }
+    else if (art === 'gut') { piep(660, 0, 0.14); piep(990, 0.11, 0.22); }
+    else if (art === 'falsch') piep(170, 0, 0.22, 0.14, 'sawtooth');
+    else if (art === 'sieg') { piep(523, 0, 0.2); piep(659, 0.13, 0.2); piep(784, 0.26, 0.4); }
+    else if (art === 'ende') { piep(440, 0, 0.25); piep(349, 0.2, 0.45); }
+  } catch {}
+}
+
+/* ---------- Was beide Ansichten zeigen ---------- */
+const A = { b: new Int8Array(64), w: 8, h: 8, dreh: false, wahl: -1, ziele: [], letzter: null, schach: -1, pfeile: [], anim: null, zieh: null, hügel: false, v: 0 };
+const neuZeichnen = () => { A.v++; };
+const HELL = '#e9dcc3', DUNKEL = '#7d5b45';
+
+/* ---------- Figuren: ein Umriss je Figur, in 3D als Drehkörper, in 2D als Schattenriss ---------- */
+const PROFIL = {
+  1: [[0, 0], [.28, 0], [.295, .03], [.295, .065], [.235, .09], [.2, .12], [.13, .22], [.095, .34], [.165, .365], [.165, .39], [.1, .41], [.125, .455], [.135, .5], [.125, .545], [.095, .585], [.05, .615], [0, .625]],
+  2: [[0, 0], [.33, 0], [.345, .03], [.345, .07], [.27, .1], [.245, .14], [.23, .19], [0, .19]],
+  3: [[0, 0], [.31, 0], [.325, .03], [.325, .07], [.25, .1], [.21, .13], [.13, .26], [.1, .44], [.175, .465], [.175, .49], [.11, .51], [.145, .58], [.155, .65], [.13, .73], [.07, .8], [.035, .83], [.06, .86], [.035, .89], [0, .9]],
+  4: [[0, 0], [.33, 0], [.345, .03], [.345, .07], [.27, .1], [.24, .14], [.2, .28], [.19, .42], [.255, .45], [.255, .48], [.27, .5], [.27, .6], [.2, .6], [.2, .56], [0, .56]],
+  5: [[0, 0], [.34, 0], [.355, .03], [.355, .07], [.27, .1], [.23, .14], [.14, .3], [.11, .56], [.195, .585], [.195, .61], [.13, .63], [.15, .72], [.215, .84], [.215, .87], [.13, .88], [.09, .91], [0, .92]],
+  6: [[0, 0], [.35, 0], [.365, .03], [.365, .07], [.28, .1], [.24, .14], [.15, .32], [.12, .6], [.205, .625], [.205, .65], [.14, .67], [.155, .76], [.215, .89], [.215, .92], [.12, .94], [0, .95]],
+};
+const PFERD_ROH = [[-.2, .17], [-.2, .3], [-.14, .4], [-.1, .46], [-.19, .43], [-.27, .38], [-.33, .41], [-.33, .49], [-.24, .59], [-.15, .7], [-.1, .84], [-.02, .74], [.08, .7], [.18, .57], [.22, .38], [.23, .17]];
+function glätte(pts, n) { for (let k = 0; k < n; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } pts = o; } return pts; }
+const PFERD = glätte(PFERD_ROH, 2);
+const MASS2D = [0, .95, .9, .84, .97, .82, .76];
+const bilder = {};
+function figurBild(p, px) {
+  const key = p + '_' + px; if (bilder[key]) return bilder[key];
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), t = p & 7, schwarz = p >> 3, s = px * MASS2D[t];
+  c.translate(px / 2, px * 0.92); c.scale(s, -s);
+  const g = c.createLinearGradient(-.34, 0, .34, 0);
+  if (schwarz) { g.addColorStop(0, '#62554d'); g.addColorStop(.4, '#3b322d'); g.addColorStop(1, '#191512'); } else { g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#f4ecda'); g.addColorStop(1, '#c9bb9c'); }
+  c.fillStyle = g; c.strokeStyle = schwarz ? '#0c0a08' : '#2b2118'; c.lineWidth = .036 / MASS2D[t]; c.lineJoin = 'round'; c.lineCap = 'round';
+  const form = f => { c.beginPath(); f(); c.closePath(); c.fill(); c.stroke(); };
+  const kreis = (x, y, r) => form(() => c.arc(x, y, r, 0, 7));
+  const kasten = (x, y, b, h) => form(() => c.rect(x, y, b, h));
+  const körper = () => form(() => { const pr = PROFIL[t]; c.moveTo(0, 0); for (const q of pr) c.lineTo(q[0], q[1]); for (let i = pr.length - 1; i >= 0; i--) c.lineTo(-pr[i][0], pr[i][1]); });
+  if (t === 2) { form(() => { c.moveTo(PFERD[0][0], PFERD[0][1]); for (const q of PFERD) c.lineTo(q[0], q[1]); }); körper();
+    c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(-.19, .56, .026, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(.02, .68); c.quadraticCurveTo(.1, .56, .12, .36); c.lineWidth *= .8; c.stroke(); }
+  else if (t === 6) { kasten(-.035, .93, .07, .2); kasten(-.1, 1.015, .2, .06); körper(); }
+  else if (t === 5) { for (const x of [-.205, -.105, 0, .105, .205]) kreis(x, .9, .043); körper(); kreis(0, .955, .052); }
+  else if (t === 4) { körper(); kasten(-.07, .56, .14, .04); }
+  else if (t === 3) { körper(); c.beginPath(); c.moveTo(.02, .64); c.lineTo(.1, .73); c.stroke(); }
+  else körper();
+  if (t !== 2) { c.globalAlpha = schwarz ? .5 : .3; c.lineWidth *= .7; const pr = PROFIL[t]; for (let i = 3; i < pr.length - 2; i++) if (pr[i + 1][0] < pr[i][0] - .04 && pr[i][1] > .3) { c.beginPath(); c.moveTo(-pr[i][0], pr[i][1]); c.lineTo(pr[i][0], pr[i][1]); c.stroke(); } }
+  return bilder[key] = cv;
+}
+
+/* ---------- Flaches Brett ---------- */
+class Ansicht2D {
+  constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.gezeigt = -1; }
+  größe() { const r = this.cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3), px = Math.max(64, Math.round(r.width * dpr)); if (this.cv.width !== px) { this.cv.width = this.cv.height = px; this.gezeigt = -1; } this.r = r; this.q = px / A.w; }
+  ort(feld) { const f = feld % A.w, r = (feld / A.w) | 0; return [A.dreh ? A.w - 1 - f : f, A.dreh ? r : A.h - 1 - r]; }
+  feldBei(x, y) { this.größe(); const k = Math.floor((x - this.r.left) / this.r.width * A.w), z = Math.floor((y - this.r.top) / this.r.height * A.h); if (k < 0 || z < 0 || k >= A.w || z >= A.h) return -1; return (A.dreh ? z : A.h - 1 - z) * A.w + (A.dreh ? A.w - 1 - k : k); }
+  feldMitte(feld) { this.größe(); const [k, z] = this.ort(feld); return { x: this.r.left + (k + .5) * this.r.width / A.w, y: this.r.top + (z + .5) * this.r.height / A.h }; }
+  zeichne(jetzt, zwang) {
+    this.größe(); if (!zwang && !A.anim && !A.zieh && this.gezeigt === A.v) return; this.gezeigt = A.v;
+    const c = this.c, q = this.q, w = A.w, h = A.h, n = w * h;
+    for (let s = 0; s < n; s++) { const [k, z] = this.ort(s), hell = ((s % w) + ((s / w) | 0)) % 2 === 1; c.fillStyle = hell ? HELL : DUNKEL; c.fillRect(k * q, z * q, q + 1, q + 1);
+      if (A.hügel && Math.abs(s % w - (w - 1) / 2) < 1 && Math.abs(((s / w) | 0) - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.38)'; c.fillRect(k * q, z * q, q, q); } }
+    const tönung = (s, farbe) => { if (s < 0) return; const [k, z] = this.ort(s); c.fillStyle = farbe; c.fillRect(k * q, z * q, q, q); };
+    if (A.letzter) { tönung(A.letzter[0], 'rgba(238,205,70,.42)'); tönung(A.letzter[1], 'rgba(238,205,70,.42)'); }
+    tönung(A.wahl, 'rgba(90,170,120,.6)');
+    if (A.schach >= 0) { const [k, z] = this.ort(A.schach), g = c.createRadialGradient((k + .5) * q, (z + .5) * q, q * .1, (k + .5) * q, (z + .5) * q, q * .62); g.addColorStop(0, 'rgba(235,50,40,.95)'); g.addColorStop(1, 'rgba(235,50,40,0)'); c.fillStyle = g; c.fillRect(k * q, z * q, q, q); }
+    c.font = `600 ${Math.round(q * .17)}px system-ui, sans-serif`; c.textBaseline = 'alphabetic';
+    for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = (f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
+    for (let i = 0; i < h; i++) { const r = A.dreh ? i : h - 1 - i; c.fillStyle = (r + (A.dreh ? w - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'left'; c.fillText(String(r + 1), q * .05, i * q + q * .2); }
+    let t = 1; if (A.anim) { t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer); }
+    const weich = t * t * (3 - 2 * t), unterwegs = new Map(); if (A.anim && t < 1) for (const x of A.anim.teile) unterwegs.set(x.nach, x);
+    const px = Math.round(q), mal = (p, k, z, gross) => { const b = figurBild(p, px); if (gross) c.drawImage(b, k * q - q * .1, z * q - q * .22, q * 1.2, q * 1.2); else c.drawImage(b, k * q, z * q, q, q); };
+    for (let s = 0; s < n; s++) { const p = A.b[s]; if (!p || unterwegs.has(s) || (A.zieh && A.zieh.bewegt && A.zieh.feld === s)) continue; const [k, z] = this.ort(s); mal(p, k, z); }
+    for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(60,140,90,.85)'; c.lineWidth = q * .08; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(60,140,90,.7)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
+    if (A.anim && t < 1) { const g = A.anim.geschlagen; if (g && t < .8) { const [k, z] = this.ort(g.feld); mal(g.p, k, z); }
+      for (const x of A.anim.teile) { const [k0, z0] = this.ort(x.von), [k1, z1] = this.ort(x.nach); mal(A.b[x.nach], k0 + (k1 - k0) * weich, z0 + (z1 - z0) * weich); } }
+    for (const pf of A.pfeile) this.pfeil(pf);
+    if (A.zieh && A.zieh.bewegt) { const p = A.b[A.zieh.feld]; mal(p, (A.zieh.x - this.r.left) / this.r.width * w - .5, (A.zieh.y - this.r.top) / this.r.height * h - .5, true); }
+  }
+  pfeil(pf) { const c = this.c, q = this.q, [k0, z0] = this.ort(pf.von), [k1, z1] = this.ort(pf.nach), x0 = (k0 + .5) * q, y0 = (z0 + .5) * q, x1 = (k1 + .5) * q, y1 = (z1 + .5) * q, l = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / l, uy = (y1 - y0) / l, kopf = q * .36, br = q * .1;
+    c.fillStyle = pf.farbe; c.globalAlpha = .85; c.beginPath();
+    c.moveTo(x0 + ux * q * .25 - uy * br, y0 + uy * q * .25 + ux * br); c.lineTo(x1 - ux * kopf - uy * br, y1 - uy * kopf + ux * br); c.lineTo(x1 - ux * kopf - uy * br * 2.4, y1 - uy * kopf + ux * br * 2.4); c.lineTo(x1, y1);
+    c.lineTo(x1 - ux * kopf + uy * br * 2.4, y1 - uy * kopf - ux * br * 2.4); c.lineTo(x1 - ux * kopf + uy * br, y1 - uy * kopf - ux * br); c.lineTo(x0 + ux * q * .25 + uy * br, y0 + uy * q * .25 - ux * br); c.closePath(); c.fill(); c.globalAlpha = 1; }
+}
+
+/* ---------- Räumliches Brett ---------- */
+class Ansicht3D {
+  constructor(cv) {
+    this.cv = cv; const R = this.R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+    this.szene = new THREE.Scene(); this.kamera = new THREE.PerspectiveCamera(34, 1, 0.5, 80);
+    this.szene.add(new THREE.HemisphereLight(0xfff6e6, 0x4a3c30, 1.15));
+    const sonne = this.sonne = new THREE.DirectionalLight(0xfff1dc, 2.6); sonne.position.set(-4.5, 10, 6); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024);
+    Object.assign(sonne.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.02; sonne.shadow.radius = 4; this.szene.add(sonne);
+    const gegen = new THREE.DirectionalLight(0xbcd4ff, 0.7); gegen.position.set(5, 6, -6); this.szene.add(gegen);
+    this.gruppe = new THREE.Group(); this.szene.add(this.gruppe);
+    this.matW = new THREE.MeshStandardMaterial({ color: 0xfbf4e4, roughness: 0.42, metalness: 0.02 });
+    this.matS = new THREE.MeshStandardMaterial({ color: 0x4b3a31, roughness: 0.38, metalness: 0.08 });
+    this.geo = {}; this.figur = []; this.marken = new THREE.Group(); this.gruppe.add(this.marken); this.gast = null;
+    this.brettSchlüssel = ''; this.gezeigt = -1; this.px = 0; this.strahl = new THREE.Raycaster();
+  }
+  teile(t) {
+    if (this.geo[t]) return this.geo[t]; const l = [];
+    l.push(new THREE.LatheGeometry(PROFIL[t].map(q => new THREE.Vector2(Math.max(q[0], 0.0001), q[1])), 32));
+    const kasten = (b, h, d, x, y, z) => { const g = new THREE.BoxGeometry(b, h, d); g.translate(x, y, z); l.push(g); };
+    const kugel = (r, x, y, z) => { const g = new THREE.SphereGeometry(r, 14, 10); g.translate(x, y, z); l.push(g); };
+    if (t === 2) { const f = new THREE.Shape(); f.moveTo(PFERD[0][0], PFERD[0][1]); for (const q of PFERD) f.lineTo(q[0], q[1]); f.closePath();
+      const g = new THREE.ExtrudeGeometry(f, { depth: .16, bevelEnabled: true, bevelThickness: .07, bevelSize: .045, bevelSegments: 5, curveSegments: 4 }); g.translate(0, 0, -.08); l.push(g); }
+    else if (t === 6) { kasten(.06, .2, .06, 0, 1.03, 0); kasten(.19, .055, .06, 0, 1.045, 0); }
+    else if (t === 5) { for (let i = 0; i < 8; i++) kugel(.042, Math.cos(i * Math.PI / 4) * .2, .9, Math.sin(i * Math.PI / 4) * .2); kugel(.052, 0, .955, 0); }
+    else if (t === 4) { for (let i = 0; i < 6; i++) { const g = new THREE.BoxGeometry(.09, .07, .1); g.translate(0, .625, .225); g.rotateY(i * Math.PI / 3); l.push(g); } }
+    else if (t === 3) kugel(.04, 0, .905, 0);
+    return this.geo[t] = l;
+  }
+  baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW; for (const geo of this.teile(p & 7)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); }
+    if ((p & 7) === 2) g.rotation.y = p >> 3 ? Math.PI - .55 : .55; g.userData.p = p; return g; }
+  baueBrett() {
+    const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : ''); if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
+    if (this.brett) { this.gruppe.remove(this.brett); this.brett.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    const w = A.w, h = A.h, cv = document.createElement('canvas'), q = 128; cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d');
+    for (let r = 0; r < h; r++) for (let f = 0; f < w; f++) { const x = f * q, y = (h - 1 - r) * q, hell = (f + r) % 2 === 1; c.fillStyle = hell ? '#dcc9a2' : '#7a563f'; c.fillRect(x, y, q, q);
+      const g = c.createLinearGradient(x, y, x + q, y + q); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.1)'); c.fillStyle = g; c.fillRect(x, y, q, q);
+      if (A.hügel && Math.abs(f - (w - 1) / 2) < 1 && Math.abs(r - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.45)'; c.fillRect(x, y, q, q); }
+      c.fillStyle = hell ? '#7a563f' : '#e6d7ba'; c.font = '600 22px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
+      const schreib = (text, tx, ty) => { c.save(); c.translate(tx, ty); if (A.dreh) c.rotate(Math.PI); c.fillText(text, 0, 0); c.restore(); };
+      if (r === (A.dreh ? h - 1 : 0)) schreib('abcdefgh'[f], A.dreh ? x + 16 : x + q - 16, A.dreh ? y + 16 : y + q - 15);
+      if (f === (A.dreh ? w - 1 : 0)) schreib(String(r + 1), A.dreh ? x + q - 14 : x + 14, A.dreh ? y + q - 17 : y + 17); }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const b = this.brett = new THREE.Group();
+    const platte = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.02 })); platte.rotation.x = -Math.PI / 2; platte.receiveShadow = true; b.add(platte);
+    const rahmen = new THREE.Mesh(new THREE.BoxGeometry(w + .56, .3, h + .56), new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.5 })); rahmen.position.y = -.152; rahmen.receiveShadow = true; b.add(rahmen);
+    this.platte = platte; this.gruppe.add(b); this.gruppe.rotation.y = A.dreh ? Math.PI : 0; this.px = 0;
+    for (const f of this.figur) if (f) this.gruppe.remove(f); this.figur = [];
+  }
+  pos(feld, ziel) { const f = feld % A.w, r = (feld / A.w) | 0; return ziel.set(f - (A.w - 1) / 2, 0, (A.h - 1) / 2 - r); }
+  größe() {
+    const r = this.cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2); this.r = r;
+    if (Math.round(r.width * dpr) === this.px || r.width < 10) return; this.px = Math.round(r.width * dpr); this.R.setPixelRatio(dpr); this.R.setSize(r.width, r.height, false);
+    const k = this.kamera; k.clearViewOffset(); const el = 46 * Math.PI / 180, ziel = new THREE.Vector3(0, 0, A.h * .035), v = new THREE.Vector3(); k.aspect = r.width / r.height; k.updateProjectionMatrix();
+    for (let d = 6; d < 40; d += 0.1) { k.position.set(0, Math.sin(el) * d, Math.cos(el) * d + ziel.z); k.lookAt(ziel); k.updateMatrixWorld(true); let passt = true;
+      for (const [x, y, z] of [[A.w / 2 + .3, 0, A.h / 2 + .3], [-A.w / 2 - .3, 0, A.h / 2 + .3], [A.w / 2 + .3, 0, -A.h / 2 - .3], [0, 1.15, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); if (Math.abs(v.x) > .985 || Math.abs(v.y) > .985) passt = false; }
+      if (passt) break; }
+    // Brett in die Mitte der Fläche rücken
+    let oben = -9, unten = 9; for (const [x, y, z] of [[0, 1.15, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); oben = Math.max(oben, v.y); unten = Math.min(unten, v.y); }
+    k.setViewOffset(r.width, r.height, 0, -(oben + unten) / 4 * r.height, r.width, r.height);
+    this.gezeigt = -1;
+  }
+  feldBei(x, y) {
+    this.größe(); const r = this.r, m = new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1); this.strahl.setFromCamera(m, this.kamera);
+    const fig = this.figur.filter(Boolean), tr = this.strahl.intersectObjects(fig, true);
+    if (tr.length) { let o = tr[0].object; while (o && o.userData.feld === undefined) o = o.parent; if (o) return o.userData.feld; }
+    const t = this.strahl.intersectObject(this.platte); if (!t.length) return -1; const p = this.gruppe.worldToLocal(t[0].point.clone());
+    const f = Math.floor(p.x + A.w / 2), rr = Math.floor(A.h / 2 - p.z); return f < 0 || rr < 0 || f >= A.w || rr >= A.h ? -1 : rr * A.w + f;
+  }
+  feldMitte(feld) { this.größe(); this.gruppe.updateMatrixWorld(true); const v = this.pos(feld, new THREE.Vector3()); this.gruppe.localToWorld(v); v.project(this.kamera); return { x: this.r.left + (v.x + 1) / 2 * this.r.width, y: this.r.top + (1 - v.y) / 2 * this.r.height }; }
+  baueMarken() {
+    const m = this.marken; while (m.children.length) { const o = m.children.pop(); o.geometry.dispose(); o.material.dispose(); }
+    const flach = (geo, farbe, alpha, feld, y) => { const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: alpha, depthWrite: false })); o.rotation.x = -Math.PI / 2; this.pos(feld, o.position); o.position.y = y; m.add(o); return o; };
+    if (A.letzter) for (const s of A.letzter) flach(new THREE.PlaneGeometry(1, 1), 0xf0cf46, .45, s, .004);
+    if (A.wahl >= 0) flach(new THREE.PlaneGeometry(1, 1), 0x4fb07a, .65, A.wahl, .006);
+    if (A.schach >= 0) flach(new THREE.CircleGeometry(.5, 28), 0xeb3228, .75, A.schach, .008);
+    for (const s of A.ziele) A.b[s] ? flach(new THREE.RingGeometry(.4, .49, 32), 0x2f9a62, .9, s, .01) : flach(new THREE.CircleGeometry(.17, 24), 0x2f9a62, .8, s, .01);
+    for (const pf of A.pfeile) { const a = this.pos(pf.von, new THREE.Vector3()), b = this.pos(pf.nach, new THREE.Vector3()), l = a.distanceTo(b), f = new THREE.Shape();
+      f.moveTo(.25, -.1); f.lineTo(l - .36, -.1); f.lineTo(l - .36, -.24); f.lineTo(l, 0); f.lineTo(l - .36, .24); f.lineTo(l - .36, .1); f.lineTo(.25, .1); f.closePath();
+      const o = new THREE.Mesh(new THREE.ShapeGeometry(f), new THREE.MeshBasicMaterial({ color: pf.farbe, transparent: true, opacity: .88, depthWrite: false })); o.rotation.order = 'YXZ'; o.rotation.x = -Math.PI / 2; o.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); o.position.copy(a); o.position.y = .02; m.add(o); }
+  }
+  zeichne(jetzt, zwang) {
+    this.baueBrett(); this.größe(); if (!this.px) return;
+    if (!zwang && !A.anim && this.gezeigt === A.v) return;
+    if (this.gezeigt !== A.v) this.baueMarken(); this.gezeigt = A.v;
+    const n = A.w * A.h;
+    for (let s = 0; s < n; s++) { const p = A.b[s], f = this.figur[s]; if (f && f.userData.p !== p) { this.gruppe.remove(f); this.figur[s] = null; }
+      if (p && !this.figur[s]) { const neu = this.baueFigur(p); neu.userData.feld = s; this.gruppe.add(neu); this.figur[s] = neu; }
+      if (this.figur[s]) { this.pos(s, this.figur[s].position); this.figur[s].position.y = s === A.wahl ? .16 : 0; } }
+    let t = 1; if (A.anim) t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer);
+    const g = A.anim && t < .8 ? A.anim.geschlagen : null;
+    if (this.gast && (!g || this.gast.userData.p !== g.p)) { this.gruppe.remove(this.gast); this.gast = null; }
+    if (g && !this.gast) { this.gast = this.baueFigur(g.p); this.gruppe.add(this.gast); } if (g) this.pos(g.feld, this.gast.position);
+    if (A.anim && t < 1) { const weich = t * t * (3 - 2 * t), a = new THREE.Vector3(), b = new THREE.Vector3();
+      for (const x of A.anim.teile) { const f = this.figur[x.nach]; if (!f) continue; this.pos(x.von, a); this.pos(x.nach, b); f.position.lerpVectors(a, b, weich); f.position.y = Math.sin(Math.PI * t) * (x.hoch || .35); } }
+    this.R.render(this.szene, this.kamera);
+  }
+}
+
+/* ---------- Ansichten umschalten ---------- */
+const c2 = $('c2'), c3 = $('c3'), flach = new Ansicht2D(c2); let raum = null, ansicht = flach;
+function setzeAnsicht(name) {
+  if (name === '3d' && !raum) { try { raum = new Ansicht3D(c3); } catch (e) { raum = null; name = '2d'; toast('3D geht auf diesem Gerät nicht – flaches Brett'); } }
+  E.ansicht = name; ansicht = name === '3d' ? raum : flach; c2.style.display = name === '2d' ? 'block' : 'none'; c3.style.display = name === '3d' ? 'block' : 'none';
+  $('bAnsicht').textContent = name === '3d' ? '2D' : '3D'; speichereE(); neuZeichnen(); if (raum) raum.gezeigt = -1; flach.gezeigt = -1;
+}
+function schleife(jetzt) { if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } if (!clipLäuft) ansicht.zeichne(jetzt); requestAnimationFrame(schleife); }
+
+/* ---------- Hintergrund-Arbeiter ---------- */
+let arbeiter = null, auftragNr = 0; const offen = new Map();
+try { const code = $('sim').textContent + '\nonmessage = e => { const m = e.data; const r = auftrag(m, f => postMessage({ id: m.id, fortschritt: f })); r.id = m.id; r.fertig = true; postMessage(r); };';
+  arbeiter = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  arbeiter.onmessage = e => { const o = offen.get(e.data.id); if (!o) return; if (e.data.fertig) { offen.delete(e.data.id); o.fertig(e.data); } else if (o.fortschritt) o.fortschritt(e.data.fortschritt); };
+  arbeiter.onerror = () => { arbeiter = null; for (const [id, o] of offen) { offen.delete(id); o.fertig(auftrag(o.m)); } };
+} catch { arbeiter = null; }
+function frage(m, fortschritt) { m.id = ++auftragNr; return new Promise(fertig => { if (arbeiter) { offen.set(m.id, { fertig, fortschritt, m }); arbeiter.postMessage(m); } else setTimeout(() => fertig(auftrag(m, fortschritt)), 20); }); }
+
+/* ---------- Die Partie ---------- */
+const P = { aktiv: false, modus: 'computer', st: null, züge: [], texte: [], legal: [], ende: null, denkt: false, lauf: 0, rück: null, aufgabe: null };
+const GLYPH = ['', '♟︎', '♞︎', '♝︎', '♜︎', '♛︎', '♚︎'];
+function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !== st.b.length) A.b = new Int8Array(st.b.length); A.b.set(st.b); A.hügel = !!st.v.hügel; A.schach = st.imSchach() ? st.kp[st.am] : -1; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; neuZeichnen(); }
+function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu); }
+function neuePartie(o) {
+  P.lauf++; Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null });
+  P.st = baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen });
+  for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
+  P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
+  A.dreh = P.modus !== 'zwei' && P.farbe === 1; A.anim = null; document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe');
+  $('menü').classList.remove('an'); $('ergebnis').classList.remove('an');
+  P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
+}
+function zähleFiguren(st) { const n = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]; for (const p of st.b) if (p) n[p >> 3][p & 7]++; return n; }
+function zielFeld(st, z) { if (zArt(z) < 3) return zNach(z); return st.rochadeZiele(z).kz; }
+function weiter() {
+  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'aufgabe') return;
+  if (e) return beende(e);
+  speicherePartie();
+  if (AUTO || (P.modus === 'computer' && P.st.am !== P.farbe)) computerZug();
+}
+function speicherePartie() { if (P.modus === 'computer' || P.modus === 'zwei') lager.schreib('partie', P.ende ? null : { modus: P.modus, vname: P.vname, seed: P.seed, farbe: P.farbe, stufe: P.stufe, züge: P.züge }); }
+async function computerZug() {
+  P.denkt = true; const lauf = P.lauf, n = P.züge.length, t0 = performance.now(); aktualisiere();
+  const stufe = AUTO && P.st.am === P.farbe ? (+Q.get('spielerStufe') || P.stufe) : P.stufe;
+  const r = await frage({ art: 'zug', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice(), stufe, zseed: (P.seed * 131 + n * 17 + 5) >>> 0 });
+  await warte(Math.max(0, 550 / TEMPO - (performance.now() - t0))); while (A.anim) await bild();
+  if (lauf !== P.lauf || n !== P.züge.length || P.ende) return; P.denkt = false; if (r.zug) spiele(r.zug);
+}
+function spiele(z, still) {
+  const st = P.st, text = st.notation(z), schlag = st.istSchlag(z), von = zVon(z), fl = zArt(z), teile = []; let geschlagen = null;
+  if (fl >= 3) { const { kz, tz } = st.rochadeZiele(z); if (kz !== von) teile.push({ von, nach: kz }); if (tz !== zNach(z)) teile.push({ von: zNach(z), nach: tz, hoch: .01 }); }
+  else { teile.push({ von, nach: zNach(z), hoch: (st.b[von] & 7) === 2 ? .7 : .3 }); if (schlag) geschlagen = fl === 2 ? { p: (st.am ^ 1) << 3 | 1, feld: st.am ? zNach(z) + st.w : zNach(z) - st.w } : { p: st.b[zNach(z)], feld: zNach(z) }; }
+  const ziel = zielFeld(st, z); st.ziehe(z); P.züge.push(z); P.texte.push(text); P.legal = st.züge();
+  zeigeStellung(st, [von, ziel]); A.anim = { teile, geschlagen, start: performance.now(), dauer: 240 / TEMPO };
+  ton(st.imSchach() ? 'schach' : schlag ? 'schlag' : 'zug'); if (!still) weiter(); else aktualisiere();
+}
+function zurücknehmen() {
+  if (!P.aktiv || P.rück || clipLäuft || P.modus === 'aufgabe' || !P.züge.length) return;
+  P.lauf++; P.denkt = false; let n = 1; if (P.modus === 'computer') n = P.st.am === P.farbe && !P.ende ? 2 : (P.ende && P.st.am === P.farbe ? 2 : 1);
+  n = Math.min(n, P.züge.length); while (n-- > 0) { P.st.zurück(); P.züge.pop(); P.texte.pop(); }
+  P.ende = null; $('ergebnis').classList.remove('an'); P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; A.anim = null;
+  if (l) { P.st.zurück(); const zf = zielFeld(P.st, l); P.st.ziehe(l); zeigeStellung(P.st, [zVon(l), zf]); } else zeigeStellung(P.st, null);
+  weiter();
+}
+const GRUND = { matt: 'Schachmatt', patt: 'Patt – niemand kann ziehen, unentschieden', wiederholung: 'Dreimal dieselbe Stellung – unentschieden', 50: '50 Züge ohne Fortschritt – unentschieden', material: 'Zu wenig Figuren zum Mattsetzen – unentschieden', hügel: 'Der König steht auf dem Hügel', dreischach: 'Das dritte Schach', aufgabe: 'Aufgegeben' };
+function beende(e) {
+  P.ende = e; P.denkt = false; lager.schreib('partie', null); aktualisiere();
+  const ich = P.modus === 'computer' ? (e.sieger < 0 ? 0 : e.sieger === P.farbe ? 1 : -1) : 0;
+  if (ich > 0) { lager.schreib('geschafft', Math.max(lager.lies('geschafft', 0), P.stufe)); }
+  const lauf = P.lauf; setTimeout(() => { if (lauf !== P.lauf || P.ende !== e) return; ton(ich > 0 ? 'sieg' : e.sieger < 0 || ich === 0 ? 'gut' : 'ende'); zeigeErgebnis(); }, AUTO ? 50 : 800 / TEMPO);
+}
+function zeigeErgebnis() {
+  const e = P.ende; if (!e) return; const ich = P.modus === 'computer' && e.sieger >= 0 ? (e.sieger === P.farbe ? 1 : -1) : 0;
+  $('ergTitel').textContent = e.sieger < 0 ? 'Unentschieden' : P.modus === 'computer' ? (ich > 0 ? 'Gewonnen! 🎉' : 'Verloren') : (e.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt');
+  let text = GRUND[e.grund] + '.'; if (ich > 0 && P.stufe < 10) text += ` Stufe ${P.stufe} geschafft – trau dich an Stufe ${P.stufe + 1}.`;
+  $('ergText').textContent = text; $('balken').style.display = 'none';
+  const k = $('ergKnöpfe'); k.innerHTML = '';
+  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = klasse; b.textContent = text; if (id) b.id = id; b.onclick = tun; k.appendChild(b); return b; };
+  if (P.züge.length >= 2) knopf('🔎 Partie erklären', 'gross', erkläre, 'eErklär');
+  k.appendChild(document.createElement('div'));
+  if (P.züge.length >= 2) knopf('🎬 Clip aufnehmen', 'klein', nimmClipAuf, 'eClip');
+  if (P.clip) { const a = document.createElement('a'); a.className = 'klein'; a.id = 'eClipLink'; a.textContent = '⬇️ Clip speichern'; a.href = P.clip.url; a.download = P.clip.name; k.appendChild(a);
+    if (navigator.canShare && navigator.canShare({ files: [P.clip.datei] })) knopf('📤 Clip teilen', 'klein', () => navigator.share({ files: [P.clip.datei], text: 'Meine Schachpartie' }).catch(() => {})); }
+  knopf('Nochmal', 'klein', () => starteAusMenü(true), 'eNochmal'); knopf('Menü', 'klein', zumMenü, 'eMenü');
+  $('ergebnis').classList.add('an');
+}
+
+/* ---------- Anzeige rund ums Brett ---------- */
+function beute(farbe) { // was diese Farbe geschlagen hat
+  if (!P.startFiguren) return ['', 0]; const jetzt = zähleFiguren(P.st), g = farbe ^ 1; let s = '', wert = 0;
+  for (let t = 5; t >= 1; t--) { const k = Math.max(0, P.startFiguren[g][t] - jetzt[g][t]); s += GLYPH[t].repeat(k); }
+  for (let t = 1; t <= 5; t++) wert += (jetzt[farbe][t] - jetzt[g][t]) * [0, 1, 3, 3, 5, 9][t]; return [s, wert];
+}
+function aktualisiere() {
+  if (!P.aktiv) return; const st = P.st, unten = A.dreh ? 1 : 0, oben = unten ^ 1;
+  const name = c => P.modus === 'computer' ? (c === P.farbe ? 'Du' : 'Computer · Stufe ' + P.stufe) : P.modus === 'aufgabe' ? (c === P.farbe ? 'Du' : 'Gegner') : (c ? 'Schwarz' : 'Weiß');
+  for (const [el, c] of [[$('sOben'), oben], [$('sUnten'), unten]]) { const [s, wert] = beute(c);
+    el.querySelector('.wer').innerHTML = `<i style="background:${c ? '#2e2a28' : '#f4ecda'}"></i>${name(c)}`; el.querySelector('.beute').innerHTML = s + (wert > 0 ? `<b>+${wert}</b>` : '');
+    el.querySelector('.extra').textContent = st.v.dreiSchach ? 'Schach ' + '●'.repeat(st.sch[c]) + '○'.repeat(3 - st.sch[c]) : ''; el.classList.toggle('dran', !P.ende && st.am === c); }
+  let s = '', klein = '';
+  if (P.rück) s = 'Rückblick';
+  else if (P.modus === 'aufgabe') { const a = P.aufgabe; s = a.zu ? (a.gelöst ? 'Gelöst! 🎉' : 'Lösung') : (P.farbe ? 'Schwarz' : 'Weiß') + ' zieht – Matt in ' + a.rest; klein = a.üben ? 'Tages-Aufgabe · zum Üben' : 'Tages-Aufgabe · ein Versuch'; }
+  else if (P.ende) s = P.ende.sieger < 0 ? 'Unentschieden' : (P.ende.sieger ? 'Schwarz' : 'Weiß') + ' gewinnt';
+  else { s = P.denkt ? 'Computer überlegt …' : P.modus === 'computer' ? 'Du bist am Zug' : (st.am ? 'Schwarz' : 'Weiß') + ' ist am Zug'; if (st.imSchach()) s += ' · Schach!'; klein = VARIANTEN[P.vname].name + (st.v.hügel ? ' · König in die goldene Mitte' : st.v.dreiSchach ? ' · dreimal Schach gewinnt' : ''); }
+  $('status').innerHTML = s + (klein ? `<small>${klein}</small>` : '');
+  $('bZurück').disabled = !P.züge.length; $('bTipp').disabled = !!P.ende; $('bAufgeben').disabled = !!P.ende && P.modus !== 'aufgabe';
+  $('bAufgeben').innerHTML = P.modus === 'aufgabe' ? (P.aufgabe.zu ? '✓<small>Fertig</small>' : '🏳️<small>Lösung</small>') : '🏳️<small>Aufgeben</small>';
+  zeichneZugliste();
+}
+function zeichneZugliste() {
+  const el = $('zugliste'), jetzt = P.rück ? P.rück.pos : P.züge.length - 1; let h = '';
+  const erste = P.fen ? baueStellung({ vname: P.vname, fen: P.fen }) : null, nr0 = erste ? erste.nr : 1, schwarzZuerst = erste ? erste.am === 1 : false;
+  P.texte.forEach((t, i) => { const j = i + (schwarzZuerst ? 1 : 0); if (j % 2 === 0 || i === 0) h += `<span class="nr">${nr0 + (j >> 1)}.${j % 2 ? '..' : ''}</span>`;
+    const e = P.analyse && P.analyse.find(x => x.i === i); h += `<span data-i="${i}" class="${i === jetzt ? 'jetzt' : ''} ${e && e.note ? 'n' + e.note : ''}">${t}</span>`; });
+  el.innerHTML = h; const akt = el.querySelector('.jetzt'); if (akt) el.scrollLeft = akt.offsetLeft - el.clientWidth / 2; else el.scrollLeft = 0;
+}
+$('zugliste').addEventListener('click', e => { const i = e.target.dataset && e.target.dataset.i; if (i !== undefined && P.rück) zeigeRück(+i); });
+
+/* ---------- Bedienung ---------- */
+function wähle(feld) { A.wahl = feld; A.ziele = P.legal.filter(z => zVon(z) === feld).map(z => P.st.tippFeld(z)); neuZeichnen(); }
+function kandidaten(feld) { return A.wahl < 0 ? [] : P.legal.filter(z => zVon(z) === A.wahl && P.st.tippFeld(z) === feld); }
+function tippe(feld) {
+  if (!menschDran() || feld < 0) return; const k = kandidaten(feld);
+  if (k.length) { if (k.length > 1) return fragUmwandlung(k); return menschZug(k[0]); }
+  const p = P.st.b[feld]; if (p && (p >> 3) === P.st.am && feld !== A.wahl) wähle(feld); else { A.wahl = -1; A.ziele = []; neuZeichnen(); }
+}
+function fragUmwandlung(k) { const el = $('umwandlung'); el.innerHTML = '';
+  for (const z of k) { const b = document.createElement('button'), cv = document.createElement('canvas'); cv.width = cv.height = 160; cv.getContext('2d').drawImage(figurBild(P.st.am << 3 | zUmw(z), 160), 0, 0); b.dataset.umw = zUmw(z); b.appendChild(cv);
+    b.onclick = ev => { ev.stopPropagation(); el.classList.remove('an'); menschZug(z); }; el.appendChild(b); }
+  el.classList.add('an'); }
+$('umwandlung').addEventListener('pointerdown', e => e.stopPropagation());
+$('umwandlung').addEventListener('click', e => { if (e.target === $('umwandlung')) $('umwandlung').classList.remove('an'); });
+function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); spiele(z); }
+const brett = $('brett');
+brett.addEventListener('pointerdown', e => {
+  if (!menschDran()) return; const feld = ansicht.feldBei(e.clientX, e.clientY); if (feld < 0) return; const p = P.st.b[feld];
+  if (p && (p >> 3) === P.st.am && !kandidaten(feld).length) { const schon = A.wahl === feld; wähle(feld); A.zieh = { feld, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bewegt: false, schon }; try { brett.setPointerCapture(e.pointerId); } catch {} }
+  else tippe(feld);
+});
+brett.addEventListener('pointermove', e => { const z = A.zieh; if (!z) return; z.x = e.clientX; z.y = e.clientY; if (!z.bewegt && E.ansicht === '2d' && Math.hypot(z.x - z.x0, z.y - z.y0) > 8) z.bewegt = true; });
+const lass = e => { const z = A.zieh; if (!z) return; A.zieh = null; neuZeichnen();
+  if (z.bewegt) { const feld = ansicht.feldBei(e.clientX, e.clientY); if (feld >= 0 && feld !== z.feld && kandidaten(feld).length) tippe(feld); }
+  else if (z.schon) { A.wahl = -1; A.ziele = []; neuZeichnen(); } };
+brett.addEventListener('pointerup', lass); brett.addEventListener('pointercancel', () => { A.zieh = null; neuZeichnen(); });
+
+$('bZurück').onclick = zurücknehmen;
+$('bDreh').onclick = () => { A.dreh = !A.dreh; neuZeichnen(); aktualisiere(); };
+$('bAnsicht').onclick = () => setzeAnsicht(E.ansicht === '3d' ? '2d' : '3d');
+$('bMenü').onclick = zumMenü;
+$('bTipp').onclick = async () => { if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast('Ich suche einen guten Zug …', 900);
+  const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;
+  A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#3fae6a' }]; neuZeichnen(); };
+$('bAufgeben').onclick = () => { if (!P.aktiv) return;
+  if (P.modus === 'aufgabe') { if (P.aufgabe.zu) return zeigeAufgabeErgebnis(); return aufgabeFalsch(true); }
+  if (P.ende) return; if (!P.züge.length) return zumMenü();
+  P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
+
+/* ---------- Menü ---------- */
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zeichneMenü() {
+  for (const b of $('wModus').children) b.classList.toggle('an', b.dataset.modus === E.modus);
+  const v = $('wVariante'); v.innerHTML = ''; for (const k of Object.keys(VARIANTEN)) { const b = document.createElement('button'); b.className = 'wahl' + (k === E.vname ? ' an' : ''); b.dataset.variante = k; b.innerHTML = `${VARIANTEN[k].name}<small>${VARIANTEN[k].kurz}</small>`; b.onclick = () => { E.vname = k; speichereE(); zeichneMenü(); }; v.appendChild(b); }
+  $('nurComputer').style.display = E.modus === 'computer' ? 'block' : 'none';
+  const geschafft = lager.lies('geschafft', 0); $('stText').innerHTML = `Stufe ${E.stufe} · ${STUFENNAME[E.stufe - 1]}<small>${geschafft ? 'bisher geschafft: Stufe ' + geschafft : 'von 10'}</small>`;
+  for (const b of $('wFarbe').children) b.classList.toggle('an', b.dataset.farbe === E.farbe);
+  $('sTon').textContent = 'Ton: ' + (E.ton ? 'an' : 'aus');
+  const alt = lager.lies('partie', null); $('weiter').style.display = alt && alt.züge && alt.züge.length ? 'inline-block' : 'none';
+  if (AUFG.length) { const t = lager.lies('tag', null), heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], serie = serieJetzt(); $('mTag').style.display = 'block';
+    $('mTagText').textContent = t && t.datum === heute ? (t.ok ? `✅ heute gelöst${serie > 1 ? ' · Serie ' + serie + ' 🔥' : ''}` : '❌ heute nicht geschafft – nochmal üben') : `Heute: Matt in ${a.n}${serie ? ' · Serie ' + serie + ' 🔥' : ''}`; }
+}
+for (const b of $('wModus').children) b.onclick = () => { E.modus = b.dataset.modus; speichereE(); zeichneMenü(); };
+for (const b of $('wFarbe').children) b.onclick = () => { E.farbe = b.dataset.farbe; speichereE(); zeichneMenü(); };
+$('stMinus').onclick = () => { E.stufe = Math.max(1, E.stufe - 1); speichereE(); zeichneMenü(); };
+$('stPlus').onclick = () => { E.stufe = Math.min(10, E.stufe + 1); speichereE(); zeichneMenü(); };
+$('sTon').onclick = () => { E.ton = !E.ton; speichereE(); zeichneMenü(); ton('zug'); };
+$('los').onclick = () => starteAusMenü(false);
+$('weiter').onclick = () => { const a = lager.lies('partie', null); if (a) neuePartie(a); };
+$('mTag').onclick = () => starteAufgabe();
+function starteAusMenü(gleich) {
+  const seed = +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1;
+  if (gleich && P.modus !== 'aufgabe') return neuePartie({ modus: P.modus, vname: P.vname, seed, farbe: P.farbe, stufe: P.stufe });
+  const farbe = E.farbe === 'weiss' ? 0 : E.farbe === 'schwarz' ? 1 : (Math.random() < .5 ? 0 : 1);
+  neuePartie({ modus: E.modus, vname: E.vname, seed, farbe: E.modus === 'computer' ? farbe : 0, stufe: E.stufe });
+}
+
+/* ---------- Erklär-Modus ---------- */
+const NOTE = ['guter Zug', 'ungenau', 'Fehler', 'grober Fehler'];
+async function erkläre() {
+  if (P.analyse) return starteRück(); const lauf = P.lauf, b = $('balken'); b.style.display = 'block'; b.firstElementChild.style.width = '0'; $('ergText').textContent = 'Ich sehe mir die Partie an …';
+  for (const k of $('ergKnöpfe').querySelectorAll('button')) k.disabled = true;
+  const r = await frage({ art: 'analyse', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice(), farbe: P.modus === 'computer' ? P.farbe : -1, knoten: +Q.get('analyse') || 25000 }, f => { b.firstElementChild.style.width = Math.round(f * 100) + '%'; });
+  if (lauf !== P.lauf) return; P.analyse = r.liste; starteRück();
+}
+function starteRück() {
+  $('ergebnis').classList.remove('an'); document.body.classList.add('rück'); const l = P.analyse;
+  P.rück = { pos: 0, fehler: l.filter(e => e.note >= 1).sort((a, b) => b.verlust - a.verlust), nächster: 0 };
+  if (P.rück.fehler.length) { P.rück.nächster = 1; zeigeRück(P.rück.fehler[0].i); } else zeigeRück(P.züge.length);
+}
+function zeigeRück(pos) {
+  const R = P.rück; pos = Math.max(0, Math.min(P.züge.length, pos)); R.pos = pos; // gezeigt wird die Stellung vor dem Zug „pos“
+  const st = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice(0, pos) }); A.anim = null; zeigeStellung(st, null);
+  const e = P.analyse.find(x => x.i === pos), z = P.züge[pos], nr = z === undefined ? '' : `Zug ${st.nr} · ${P.texte[pos]}`;
+  const zahl = k => P.analyse.filter(x => x.note === k).length, bilanz = `${zahl(3)} grobe Fehler · ${zahl(2)} Fehler · ${zahl(1)} ungenau`;
+  let h;
+  if (z === undefined) h = `<b class="kopf">Ende der Partie</b>${bilanz}.` + (zahl(3) + zahl(2) === 0 ? ' Sauber gespielt!' : '');
+  else { A.pfeile = [{ von: zVon(z), nach: zielFeld(st, z), farbe: e && e.note >= 2 ? '#e0483a' : e && e.note === 1 ? '#d9a13a' : '#6f8fb0' }];
+    if (e && e.note >= 1 && e.best !== z) A.pfeile.push({ von: zVon(e.best), nach: zielFeld(st, e.best), farbe: '#3fae6a' });
+    if (!e) h = `<b class="kopf">${nr}</b>Zug des Gegners.`;
+    else h = `<b class="kopf">${nr}<span class="marke m${e.note}">${NOTE[e.note]}</span></b>` + (e.note ? `${e.satz} <span class="besser">${e.besser}</span>` : (e.best === z ? 'Das war der beste Zug.' : 'Guter Zug.')); }
+  $('rückText').innerHTML = h; R.pos = pos; neuZeichnen(); aktualisiere();
+}
+$('rVor0').onclick = () => zeigeRück(P.rück.pos - 1); $('rVor1').onclick = () => zeigeRück(P.rück.pos + 1);
+$('rFehler').onclick = () => { const R = P.rück; if (!R.fehler.length) return toast('Kein Fehler gefunden – stark gespielt!'); zeigeRück(R.fehler[R.nächster % R.fehler.length].i); R.nächster++; };
+$('rFertig').onclick = () => { P.rück = null; document.body.classList.remove('rück'); zeigeStellung(P.st, null); aktualisiere(); if (P.ende) zeigeErgebnis(); };
+
+/* ---------- Tages-Aufgabe ---------- */
+function datumHeute() { if (Q.get('tag')) return Q.get('tag'); const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function tagNummer(s) { const [j, m, t] = s.split('-').map(Number); return Math.round(Date.UTC(j, m - 1, t) / 86400000); }
+function aufgabeIndex(s) { const n = AUFG.length, k = tagNummer(s); return ((k * 7919 + 13) % n + n) % n; }
+function serieJetzt() { const s = lager.lies('serie', null); if (!s) return 0; const d = tagNummer(datumHeute()) - tagNummer(s.letzter); return d <= 1 ? s.n : 0; }
+function starteAufgabe() {
+  const heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], t = lager.lies('tag', null), st = Stellung.ausFEN(a.f);
+  neuePartie({ modus: 'aufgabe', vname: 'normal', seed: 1, fen: a.f, farbe: st.am, aufgabe: { a, rest: a.n, heute, start: performance.now(), üben: !!(t && t.datum === heute), zu: false, gelöst: false } });
+}
+async function aufgabeZug(z) {
+  const a = P.aufgabe, lauf = P.lauf; P.denkt = true;
+  const r = await frage({ art: 'matt', vname: 'normal', fen: P.fen, züge: P.züge.slice(), zug: z, rest: a.rest }); if (lauf !== P.lauf) return; P.denkt = false;
+  if (!r.ok) { spiele(z, true); await warte(500 / TEMPO); if (lauf !== P.lauf) return; return aufgabeFalsch(false); }
+  spiele(z, true); a.rest--;
+  if (P.st.ergebnis()) return aufgabeFertig(true);
+  P.denkt = true; await warte(650 / TEMPO); if (lauf !== P.lauf) return; P.denkt = false; spiele(r.antwort, true);
+}
+function merkeAufgabe(ok) { const a = P.aufgabe; if (a.üben) return; a.sek = Math.round((performance.now() - a.start) / 1000); lager.schreib('tag', { datum: a.heute, ok, sek: a.sek });
+  const s = lager.lies('serie', null), d = s ? tagNummer(a.heute) - tagNummer(s.letzter) : 99; lager.schreib('serie', ok ? { n: d === 1 ? s.n + 1 : d === 0 ? s.n : 1, letzter: a.heute } : null); }
+function aufgabeFertig(ok) { const a = P.aufgabe; a.zu = true; a.gelöst = ok; merkeAufgabe(ok); ton(ok ? 'sieg' : 'falsch'); aktualisiere(); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) zeigeAufgabeErgebnis(); }, 900 / TEMPO); }
+async function aufgabeFalsch(aufgegeben) {
+  const a = P.aufgabe, lauf = P.lauf; a.zu = true; a.gelöst = false; merkeAufgabe(false); if (!aufgegeben) { ton('falsch'); toast('Das führt nicht zum Matt in ' + a.a.n + '. So geht es:', 2600); }
+  aktualisiere(); await warte(aufgegeben ? 200 : 1300 / TEMPO); if (lauf !== P.lauf) return;
+  // Lösung vorspielen
+  P.st = baueStellung({ vname: 'normal', fen: P.fen }); P.züge = []; P.texte = []; P.legal = []; zeigeStellung(P.st, null); aktualisiere();
+  for (const z of a.a.l) { await warte(900 / TEMPO); if (lauf !== P.lauf) return; spiele(z, true); }
+  await warte(1100 / TEMPO); if (lauf === P.lauf) zeigeAufgabeErgebnis();
+}
+function zeigeAufgabeErgebnis() {
+  const a = P.aufgabe, t = lager.lies('tag', null), serie = serieJetzt(), k = $('ergKnöpfe'); k.innerHTML = ''; $('balken').style.display = 'none';
+  $('ergTitel').textContent = a.gelöst ? 'Gelöst! 🎉' : 'Nicht geschafft';
+  $('ergText').textContent = a.gelöst ? (a.üben ? 'Zum Üben gelöst.' : `Matt in ${a.a.n} in ${a.sek} Sekunden.` + (serie > 1 ? ` Serie: ${serie} Tage 🔥` : ' Morgen wartet die nächste Aufgabe.')) : 'Die Lösung hast du gerade gesehen. Du kannst sie zum Üben noch einmal selbst spielen.';
+  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
+  if (t && t.datum === a.heute) knopf('📤 Ergebnis teilen', 'gross', () => teile(`♞ Schach · Tages-Aufgabe ${a.heute.split('-').reverse().join('.')}\nMatt in ${a.a.n}: ${t.ok ? '✅ in ' + t.sek + ' s' : '❌'}${serie > 1 ? '\nSerie: ' + serie + ' Tage 🔥' : ''}`), 'eTeilen');
+  k.appendChild(document.createElement('div')); knopf('Nochmal üben', 'klein', starteAufgabe, 'eÜben'); knopf('Menü', 'klein', zumMenü, 'eMenü');
+  $('ergebnis').classList.add('an');
+}
+function teile(text) { P.geteilt = text; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Text kopiert – jetzt einfügen und verschicken'), () => toast(text, 4000)); else toast(text, 4000); }
+
+/* ---------- Clip im Hochformat ---------- */
+let clipLäuft = false;
+async function nimmClipAuf() {
+  if (clipLäuft) return; const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280;
+  if (!cv.captureStream || !window.MediaRecorder) return toast('Aufnahme geht auf diesem Gerät leider nicht');
+  const arten = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'], mime = arten.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let rec; const stücke = []; try { rec = new MediaRecorder(cv.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 5e6 } : undefined); } catch { return toast('Aufnahme geht auf diesem Gerät leider nicht'); }
+  rec.ondataavailable = e => { if (e.data && e.data.size) stücke.push(e.data); };
+  const fertig = new Promise(r => { rec.onstop = r; });
+  clipLäuft = true; document.body.classList.add('clip'); $('ergebnis').classList.remove('an');
+  const c = cv.getContext('2d'), st = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen }), n = P.züge.length, jeZug = Math.max(140, Math.min(560, 42000 / n)) / TEMPO, altDreh = A.dreh;
+  const e = P.ende, schluss = e.sieger < 0 ? 'Unentschieden' : (e.sieger ? 'Schwarz' : 'Weiß') + ' gewinnt', wer = c => P.modus === 'computer' ? (c === P.farbe ? 'Ich' : 'Computer Stufe ' + P.stufe) : (c ? 'Schwarz' : 'Weiß');
+  let text = '', ende = false;
+  const male = jetzt => { ansicht.zeichne(jetzt, true); const g = c.createLinearGradient(0, 0, 0, 1280); g.addColorStop(0, '#2a323d'); g.addColorStop(1, '#101317'); c.fillStyle = g; c.fillRect(0, 0, 720, 1280);
+    c.textAlign = 'center'; c.fillStyle = '#e8c170'; c.font = '800 64px system-ui, sans-serif'; c.fillText('♞ Schach', 360, 130);
+    c.fillStyle = '#f1ead9'; c.font = '600 30px system-ui, sans-serif'; c.fillText(VARIANTEN[P.vname].name, 360, 180);
+    c.font = '700 30px system-ui, sans-serif'; c.fillText('⚪ ' + wer(0) + '   –   ⚫ ' + wer(1), 360, 240);
+    c.drawImage(E.ansicht === '3d' ? c3 : c2, 20, 290, 680, 680);
+    c.font = '800 70px system-ui, sans-serif'; c.fillStyle = ende ? '#e8c170' : '#f1ead9'; c.fillText(ende ? schluss : text, 360, 1080);
+    if (ende) { c.font = '600 32px system-ui, sans-serif'; c.fillStyle = '#f1ead9'; c.fillText(GRUND[e.grund].split(' – ')[0] + ' nach ' + Math.ceil(n / 2) + ' Zügen', 360, 1140); } };
+  let läuft = true; const dreh = jetzt => { if (!läuft) return; if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } male(jetzt); requestAnimationFrame(dreh); };
+  zeigeStellung(st, null); requestAnimationFrame(dreh); rec.start(250); await warte(700 / TEMPO);
+  for (let i = 0; i < n; i++) { const z = P.züge[i], von = zVon(z), fl = zArt(z), teile = [], ziel = zielFeld(st, z); text = st.nr + (st.am ? '... ' : '. ') + P.texte[i];
+    if (fl >= 3) { const { kz, tz } = st.rochadeZiele(z); if (kz !== von) teile.push({ von, nach: kz }); if (tz !== zNach(z)) teile.push({ von: zNach(z), nach: tz, hoch: .01 }); } else teile.push({ von, nach: zNach(z), hoch: (st.b[von] & 7) === 2 ? .7 : .3 });
+    st.ziehe(z); zeigeStellung(st, [von, ziel]); A.anim = { teile, geschlagen: null, start: performance.now(), dauer: Math.min(240 / TEMPO, jeZug * .7) }; await warte(jeZug); }
+  ende = true; await warte(2200 / TEMPO); läuft = false; rec.stop(); await fertig;
+  const typ = rec.mimeType || mime || 'video/webm', blob = new Blob(stücke, { type: typ }), name = 'schach-partie.' + (typ.includes('mp4') ? 'mp4' : 'webm');
+  if (P.clip) URL.revokeObjectURL(P.clip.url); P.clip = { url: URL.createObjectURL(blob), name, größe: blob.size, datei: new File([blob], name, { type: typ.split(';')[0] }) };
+  clipLäuft = false; document.body.classList.remove('clip'); A.dreh = altDreh; A.anim = null; zeigeStellung(P.st, null); aktualisiere(); zeigeErgebnis(); toast('Clip ist fertig');
+}
+
+/* ---------- Start ---------- */
+setzeAnsicht(E.ansicht);
+window.addEventListener('resize', () => { neuZeichnen(); if (raum) raum.px = 0; });
+zeichneMenü(); requestAnimationFrame(schleife);
+// Leeres Brett hinter dem Menü
+zeigeStellung(new Stellung(E.vname, 1), null);
+window.SC = { bereit: true, figurBild, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+  feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
+  info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
+if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }
+</script>
+</body>
+</html>

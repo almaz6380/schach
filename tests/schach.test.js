@@ -1,0 +1,110 @@
+// Prüft die Schach-App im simulierten Handy (Playwright, ohne Grafikkarte).
+// Vorher im Ordner des Spiels starten:  python3 -m http.server 8766
+// Aufruf:  node tests/schach.test.js
+// Ohne Grafikkarte läuft die 3D-Ansicht langsam; die Prüfungen warten deshalb auf Ergebnisse statt auf feste Zeiten.
+const { chromium } = require('playwright');
+const path = require('path');
+const URL = process.env.SCHACH_URL || 'http://localhost:8766/index.html';
+const SHOTS = path.join(__dirname, 'screenshots');
+let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true });
+  const neu = async (query, behalten) => { const page = behalten || await ctx.newPage(); if (!behalten) { page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); }); }
+    await page.goto(URL + '?' + query); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return page; };
+  const info = page => page.evaluate(() => SC.info());
+  const warte = (page, f, arg, ms = 90000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true).catch(() => false);
+  const bild = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.png'), timeout: 90000 });
+  const ruhe = page => warte(page, () => !SC.A.anim && !SC.P.denkt);
+  const tipp = async (page, feld) => { const p = await page.evaluate(f => SC.feldPunkt(f), feld); await page.mouse.click(p.x, p.y); await page.waitForTimeout(60); };
+  const F = name => 'abcdefgh'.indexOf(name[0]) + (+name[1] - 1) * 8;
+  const zieh = async (page, von, nach) => { await tipp(page, F(von)); await tipp(page, F(nach)); };
+
+  console.log('Start und Menü');
+  let page = await neu('neu&ansicht=2d');
+  ok(page.fehler.length === 0, 'keine Fehler beim Laden' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
+  ok(await page.isVisible('#los') && await page.isVisible('#mTag'), 'Menü mit Start-Knopf und Tages-Aufgabe erscheint');
+  ok((await page.$$('#wVariante button')).length === 5, 'fünf Varianten zur Auswahl');
+  await bild(page, '1-menue');
+  await page.click('[data-variante=mini]'); await page.click('[data-modus=zwei]'); ok(await page.evaluate(() => SC.E.vname === 'mini' && SC.E.modus === 'zwei') && !(await page.isVisible('#stufe')), 'Variante und Spielart lassen sich wählen, Stufe verschwindet bei „Zu zweit“');
+  await page.click('[data-variante=normal]'); await page.click('[data-modus=computer]'); await page.click('#stMinus'); await page.click('#stMinus'); ok(await page.evaluate(() => SC.E.stufe === 1), 'Stufe lässt sich verstellen');
+  await page.click('#los'); ok((await info(page)).aktiv && !(await page.isVisible('#menü')), 'Partie startet');
+
+  console.log('Bedienung auf dem flachen Brett');
+  await tipp(page, F('e2')); let i = await info(page); ok(i.wahl === F('e2') && i.ziele.includes(F('e3')) && i.ziele.includes(F('e4')), 'Antippen wählt die Figur und zeigt ihre Felder');
+  await bild(page, '2-auswahl-2d');
+  await tipp(page, F('e4')); ok(await warte(page, () => SC.info().züge >= 2 && !SC.P.denkt), 'Zug wird gemacht, der Computer antwortet'); i = await info(page); ok(i.texte[0] === 'e4', 'Zugliste zeigt e4');
+  await ruhe(page); await page.click('#bZurück'); i = await info(page); ok(i.züge === 0 && i.amZug === 0, '„Zurück“ nimmt beide Züge zurück');
+  { const a = await page.evaluate(f => SC.feldPunkt(f), F('g1')), b = await page.evaluate(f => SC.feldPunkt(f), F('f3')); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 3 }); await page.mouse.move(b.x, b.y, { steps: 3 }); await page.mouse.up(); }
+  ok(await warte(page, () => SC.info().texte[0] === 'Sf3'), 'Figur lässt sich auch mit dem Finger ziehen'); await warte(page, () => SC.info().züge >= 2 && !SC.P.denkt); await ruhe(page);
+  await tipp(page, F('a7')); ok((await info(page)).wahl === -1, 'fremde Figuren lassen sich nicht wählen');
+  await page.click('#bDreh'); ok((await info(page)).dreh === true, 'Brett lässt sich drehen'); await page.click('#bDreh');
+  await page.click('#bTipp'); ok(await warte(page, () => SC.A.pfeile.length === 1), 'Tipp zeigt einen Pfeil');
+
+  console.log('3D-Ansicht');
+  await page.click('#bAnsicht'); ok((await info(page)).ansicht === '3d' && await page.isVisible('#c3') && !(await page.isVisible('#c2')), 'Umschalten auf 3D');
+  await page.waitForTimeout(800);
+  { const n = (await info(page)).züge; await zieh(page, 'd2', 'd4'); ok(await warte(page, k => SC.info().züge >= k + 2 && !SC.P.denkt, n), 'Ziehen durch Antippen klappt auch in 3D'); i = await info(page); ok(i.texte[n] === 'd4', 'der richtige Zug wurde erkannt (' + i.texte[n] + ')'); }
+  await ruhe(page); await tipp(page, F('c1')); await page.waitForTimeout(500); await bild(page, '3-auswahl-3d');
+  ok(await page.evaluate(() => { const c = document.getElementById('c3'), k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'); SC.drei().zeichne(performance.now(), true); x.drawImage(c, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let bunt = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 200) bunt++; return bunt > 1200; }), '3D-Bild ist wirklich gezeichnet');
+  await page.click('#bAnsicht'); ok((await info(page)).ansicht === '2d', 'zurück auf das flache Brett');
+  ok(page.fehler.length === 0, 'bis hierhin keine Fehler' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
+
+  console.log('Spielstand bleibt erhalten');
+  { const n = (await info(page)).züge; page = await neu('ansicht=2d', page); ok(await page.isVisible('#weiter'), 'nach dem Neuladen gibt es „Partie fortsetzen“'); await page.click('#weiter'); ok((await info(page)).züge === n, 'die Partie geht mit ' + n + ' Zügen weiter'); }
+
+  console.log('Umwandlung und Rochade');
+  await page.evaluate(() => SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: '4k3/P7/8/8/8/8/8/R3K2R w KQ - 0 1' }));
+  await zieh(page, 'a7', 'a8'); ok(await page.isVisible('#umwandlung') && (await page.$$('#umwandlung button')).length === 4, 'Umwandlung fragt nach der Figur'); await bild(page, '4-umwandlung');
+  await page.click('#umwandlung [data-umw="2"]'); await ruhe(page); i = await info(page); ok(i.fen.startsWith('N3k3'), 'gewählte Figur (Springer) steht auf dem Brett');
+  await zieh(page, 'e8', 'e7'); await ruhe(page); await zieh(page, 'e1', 'g1'); await ruhe(page); i = await info(page); ok(i.texte[2] === '0-0' && / w | b /.test(i.fen) && i.fen.includes('R4RK1'), 'kurze Rochade durch Tippen auf das Zielfeld des Königs');
+
+  console.log('Ganze Partien in allen Varianten (Computer gegen Computer, beschleunigt)');
+  for (const v of ['normal', 's960', 'huegel', 'drei', 'mini']) {
+    page = await neu(`start&auto&tempo=25&variante=${v}&stufe=4&spielerStufe=2&seed=11&ansicht=2d`, page);
+    const fertig = await warte(page, () => !!SC.info().ende, null, 180000); i = await info(page);
+    ok(fertig && page.fehler.length === 0, `${i.vname}: Partie endet nach ${Math.ceil(i.züge / 2)} Zügen (${i.ende && i.ende.grund})` + (page.fehler.length ? ' FEHLER ' + page.fehler[0] : ''));
+    if (v === 'huegel') await bild(page, '5-koenigshuegel');
+    if (v === 'mini') { await page.evaluate(() => { document.getElementById('ergebnis').classList.remove('an'); SC.setzeAnsicht('3d'); }); await page.waitForTimeout(700); await bild(page, '6-mini-3d'); await page.evaluate(() => SC.setzeAnsicht('2d')); }
+  }
+
+  console.log('Erklär-Modus');
+  page = await neu('start&auto&tempo=25&variante=normal&stufe=5&spielerStufe=1&seed=4&ansicht=2d', page);
+  await warte(page, () => !!SC.info().ende, null, 180000); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an')), 'Ergebnis-Fenster erscheint'); await bild(page, '7-ergebnis');
+  await page.click('#eErklär'); ok(await warte(page, () => SC.info().rück >= 0, null, 180000), 'Auswertung läuft durch und der Rückblick öffnet sich');
+  i = await info(page); const grob = i.analyse.filter(e => e.note >= 2); ok(grob.length > 0, `Stufe 1 hat Fehler gemacht, die gefunden wurden (${grob.length})`);
+  const text = await page.textContent('#rückText'); ok(/Besser war|Matt/.test(text) && SC_pfeile(await page.evaluate(() => SC.A.pfeile.length)), 'größter Fehler wird mit Satz und zwei Pfeilen gezeigt: ' + text.replace(/\s+/g, ' ').slice(0, 110));
+  await bild(page, '8-erklaeren');
+  { const p0 = i.rück; await page.click('#rVor1'); ok((await info(page)).rück === p0 + 1, 'Zug vor'); await page.click('#rVor0'); await page.click('#rVor0'); ok((await info(page)).rück === p0 - 1, 'Zug zurück'); await page.click('#rFehler'); ok((await info(page)).rück !== p0 - 1 || grob.length === 1, 'nächster Fehler'); }
+  await page.click('#bAnsicht'); await page.waitForTimeout(900); await bild(page, '9-erklaeren-3d'); await page.click('#bAnsicht');
+  await page.click('#rFertig'); ok(await page.isVisible('#ergebnis') && (await info(page)).rück === -1, '„Fertig“ führt zurück zum Ergebnis');
+
+  console.log('Clip-Aufnahme');
+  await page.click('#eClip'); ok(await warte(page, () => SC.info().clipLäuft), 'Aufnahme startet'); await page.waitForTimeout(1500); await bild(page, '10-clip-laeuft');
+  ok(await warte(page, () => !!SC.info().clip, null, 180000), 'Aufnahme wird fertig'); i = await info(page); ok(i.clip && i.clip.größe > 20000, `Clip-Datei ist da (${i.clip && i.clip.name}, ${i.clip && Math.round(i.clip.größe / 1024)} KB)`); ok(await page.isVisible('#eClipLink'), 'Knopf „Clip speichern“ erscheint');
+
+  console.log('Tages-Aufgabe');
+  page = await neu('neu&tag=2026-12-07&ansicht=2d', page);
+  ok((await page.textContent('#mTagText')).includes('Matt in'), 'Menü kündigt die Aufgabe an: ' + await page.textContent('#mTagText'));
+  await page.click('#mTag'); i = await info(page); ok(i.modus === 'aufgabe' && i.aufgabe.rest >= 2, 'Aufgabe startet: Matt in ' + i.aufgabe.rest); await bild(page, '11-aufgabe');
+  const lös = await page.evaluate(() => { const a = SC.AUFG[SC.aufgabeIndex('2026-12-07')]; const st = SC.Stellung.ausFEN(a.f), o = []; a.l.forEach((z, k) => { if (k % 2 === 0) o.push([SC.zVon(z), st.tippFeld(z), SC.zUmw(z)]); st.ziehe(z); }); return o; });
+  for (let k = 0; k < lös.length; k++) { const n = (await info(page)).züge; await warte(page, () => !SC.P.denkt && !SC.A.anim); await tipp(page, lös[k][0]); await tipp(page, lös[k][1]); if (lös[k][2]) await page.click(`#umwandlung [data-umw="${lös[k][2]}"]`);
+    await warte(page, m => SC.info().züge >= m + (SC.info().aufgabe.zu ? 1 : 2) && !SC.P.denkt, n, 60000); }
+  i = await info(page); ok(i.aufgabe.zu && i.aufgabe.gelöst, 'die richtige Lösung wird als gelöst erkannt');
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an')) && (await page.textContent('#ergTitel')).includes('Gelöst'), 'Ergebnis „Gelöst“ erscheint'); await bild(page, '12-aufgabe-geloest');
+  await page.evaluate(() => { navigator.share = undefined; }); await page.click('#eTeilen'); ok((await page.evaluate(() => SC.P.geteilt || '')).includes('✅'), 'Teilen-Text: ' + (await page.evaluate(() => SC.P.geteilt)).replace(/\n/g, ' | '));
+  await page.click('#eMenü'); ok((await page.textContent('#mTagText')).includes('gelöst'), 'Menü merkt sich: heute gelöst');
+  await page.click('#mTag'); ok((await info(page)).aufgabe.üben, 'ein zweiter Durchgang am selben Tag zählt nur als Übung');
+  page = await neu('tag=2026-12-08&ansicht=2d', page); ok((await page.textContent('#mTagText')).includes('Serie 1') || (await page.textContent('#mTagText')).includes('Matt in'), 'am nächsten Tag gibt es eine neue Aufgabe');
+  ok(await page.evaluate(() => SC.aufgabeIndex('2026-12-07') !== SC.aufgabeIndex('2026-12-08')), 'andere Aufgabe als am Vortag');
+  await page.click('#mTag'); const falsch = await page.evaluate(() => { const a = SC.AUFG[SC.aufgabeIndex('2026-12-08')], st = SC.P.st; const z = SC.P.legal.find(z => z !== a.l[0] && !SC.zUmw(z) && SC.zArt(z) < 3 && (() => { st.ziehe(z); const e = st.ergebnis(); st.zurück(); return !e; })()); return [SC.zVon(z), st.tippFeld(z)]; });
+  await tipp(page, falsch[0]); await tipp(page, falsch[1]); ok(await warte(page, () => SC.info().aufgabe.zu, null, 60000) && !(await info(page)).aufgabe.gelöst, 'ein falscher Zug beendet den Versuch');
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 60000), 'danach wird die Lösung vorgespielt und das Ergebnis gezeigt'); await page.click('#eMenü');
+  ok((await page.textContent('#mTagText')).includes('nicht geschafft'), 'Menü merkt sich: heute nicht geschafft');
+  ok(page.fehler.length === 0, 'keine Fehler im ganzen Durchlauf' + (page.fehler.length ? ': ' + page.fehler.join(' | ') : ''));
+
+  await browser.close();
+  if (fehler) { console.error(`\n${fehler} Prüfung(en) fehlgeschlagen`); process.exit(1); } else console.log('\nAlles in Ordnung');
+})();
+function SC_pfeile(n) { return n === 2; }
