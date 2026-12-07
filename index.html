@@ -761,8 +761,8 @@ class Ansicht2D {
 }
 
 /* ---------- Räumliches Brett ---------- */
-// Goldringe je Figur: [Höhe, Radius] in Feldgrößen, an den Kragen der Poly-Haven-Formen gemessen
-const RINGE = { 1: [[.455, .125]], 2: [[.205, .195]], 3: [[.675, .163]], 4: [[.2, .245], [.64, .17]], 5: [[.81, .175], [.23, .25]], 6: [[.77, .175], [.23, .265]] };
+// Goldringe je Figur: Höhen (in Feldgrößen) der Wülste der Poly-Haven-Formen; die Ringgröße wird an der Form gemessen
+const RINGE = { 1: [.45], 2: [.21], 3: [.67], 4: [.2, .64], 5: [.36, .83], 6: [.22, .8] };
 class Ansicht3D {
   constructor(cv) {
     this.cv = cv; const R = this.R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
@@ -809,10 +809,14 @@ class Ansicht3D {
   }
   baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW, t = p & 7;
     for (const geo of this.modell ? [this.modell[t]] : this.teile(t)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); }
-    if (this.modell) { for (const [y, r] of RINGE[t]) { const ring = new THREE.Mesh(this.ring(r), this.matGold); ring.rotation.x = Math.PI / 2; ring.position.y = y; g.add(ring); }
+    if (this.modell) { for (const y of RINGE[t]) { const ring = new THREE.Mesh(this.ring(this.ringRadius(t, y)), this.matGold); ring.rotation.x = Math.PI / 2; ring.position.y = y; g.add(ring); }
       if (t === 2) g.rotation.y = p >> 3 ? -Math.PI / 2 - .5 : Math.PI / 2 - .5; }
     else if (t === 2) g.rotation.y = p >> 3 ? Math.PI - .55 : .55;
     g.userData.p = p; return g; }
+  // größter Abstand zur Mitte aller Punkte der Form in dieser Höhe: dort liegt der Ring an
+  ringRadius(t, y) { const k = 'm' + t + '_' + y; if (this.geo[k]) return this.geo[k]; const p = this.modell[t].attributes.position; let r = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < .012) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i)));
+    return this.geo[k] = +(r + .002).toFixed(3); }
   ring(r) { const k = 'r' + r; return this.geo[k] || (this.geo[k] = new THREE.TorusGeometry(r, .011, 8, 40)); }
   baueBrett() {
     const bild = A.w === 8 ? BILD.brett : A.w === 6 ? BILD.brett6 : null; const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : '') + (bild ? 'b' : ''); if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
