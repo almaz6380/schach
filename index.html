@@ -46,7 +46,16 @@
   #mitte { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
   #brett { position: relative; width: min(100vw, 560px, calc(100vh - 286px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); aspect-ratio: 1; touch-action: none; }
   #brett canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #c2 { border-radius: 4px; box-shadow: 0 0 0 5px #3a2315, 0 0 0 6.5px rgba(227,189,111,.65), 0 14px 36px rgba(0,0,0,.7); }
+  #c2 { border-radius: 4px; box-shadow: 0 0 0 5px var(--rahmen, #3a2315), 0 0 0 6.5px var(--kante, rgba(227,189,111,.65)), 0 14px 36px rgba(0,0,0,.7); }
+  body[data-stil=marmor] { --rahmen: #1f2a26; --kante: rgba(220,224,228,.7); } body[data-stil=ebenholz] { --rahmen: #140d09; --kante: rgba(200,204,210,.7); }
+  #erfolgBanner { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -140%); z-index: 10; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 18px; min-width: 240px; max-width: 88%;
+    background: linear-gradient(180deg, rgba(64,41,24,.98), rgba(30,18,10,.98)); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1.5px var(--gold); transition: transform .45s cubic-bezier(.2,1.3,.4,1); pointer-events: none; }
+  #erfolgBanner.an { transform: translate(-50%, 0); }
+  #erfolgBanner .sym { font-size: 34px; } #erfolgBanner small { display: block; font-size: 11px; color: var(--gold); letter-spacing: .1em; text-transform: uppercase; } #erfolgBanner b { font-family: var(--serif); font-weight: 400; font-size: 18px; }
+  .erfolg { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); text-align: left; }
+  .erfolg .sym { font-size: 28px; width: 36px; text-align: center; } .erfolg b { display: block; font-family: var(--serif); font-weight: 400; font-size: 16px; color: var(--gold); } .erfolg span { font-size: 12px; color: #d8c8a8; }
+  .erfolg.zu { opacity: .45; } .erfolg.zu .sym { filter: grayscale(1); } .erfolg.zu b { color: var(--leise); }
+  .stilwahl canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; margin-bottom: 4px; }
   #umwandlung { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 8px; background: rgba(12,7,4,.66); border-radius: 6px; }
   #umwandlung.an { display: flex; }
   #umwandlung button { width: 21%; aspect-ratio: 1; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #5a3a24, #2a190e); box-shadow: inset 0 0 0 1.5px var(--gold), 0 6px 18px rgba(0,0,0,.6); }
@@ -185,7 +194,7 @@
     <button class="holz" id="mZwei">Zu zweit<small>an einem Handy</small></button>
     <button class="holz" id="mLernen">Lernen<small>Schule · Archiv · auf Zeit</small></button>
   </div>
-  <div id="schalter"><button id="sStat">Statistik</button><button id="sTon"></button></div>
+  <div id="schalter"><button id="sStat">Statistik</button><button id="sErfolge">Erfolge</button><button id="sEinst">Einstellungen</button></div>
 </div>
 
 <div id="neu" class="fenster"><div class="karte">
@@ -231,6 +240,15 @@
   <div id="listeInhalt"></div>
   <button class="holz klein" id="listeZurück">Zurück</button>
 </div></div>
+<div id="einst" class="fenster"><div class="karte">
+  <h2>Einstellungen</h2>
+  <div class="titel">Brett</div>
+  <div class="reihe" id="wStil"></div>
+  <div class="titel">Ton und Gefühl</div>
+  <div class="reihe"><button class="wahl" id="sTon"></button><button class="wahl" id="sVib"></button></div>
+  <button class="holz klein" id="einstZurück">Zurück</button>
+</div></div>
+<div id="erfolgBanner"><span class="sym"></span><span><small>Erfolg freigeschaltet</small><b></b></span></div>
 <div id="statistik" class="fenster"><div class="karte">
   <h2>Statistik</h2>
   <div id="statInhalt"></div>
@@ -716,7 +734,7 @@ const lager = {
   schreib(k, v) { try { if (v == null) localStorage.removeItem('sc_' + k); else localStorage.setItem('sc_' + k, JSON.stringify(v)); } catch {} },
 };
 if (Q.has('neu')) try { Object.keys(localStorage).filter(k => k.startsWith('sc_')).forEach(k => localStorage.removeItem(k)); } catch {}
-const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false }, lager.lies('einst', {}));
+const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false, stil: 'holz', vib: true }, lager.lies('einst', {}));
 if (Q.get('ansicht')) E.ansicht = Q.get('ansicht') === '2d' ? '2d' : '3d';
 const speichereE = () => lager.schreib('einst', E);
 const AUFG = window.AUFGABEN || [];
@@ -733,10 +751,12 @@ const bild = () => new Promise(r => requestAnimationFrame(r));
 let toastZeit = 0;
 function toast(text, ms = 2200) { const t = $('toast'); t.textContent = text; t.classList.add('an'); clearTimeout(toastZeit); toastZeit = setTimeout(() => t.classList.remove('an'), ms); }
 
-/* ---------- Töne ---------- */
+/* ---------- Töne und Vibration ---------- */
 let ac = null;
+const VIB = { zug: 12, schlag: [8, 30, 22], schach: [20, 50, 30], sieg: [30, 60, 30, 60, 90], falsch: [70], ende: [60, 80, 60], gut: [20, 40, 20], erfolg: [15, 40, 15, 40, 15] };
+function fühl(art) { if (!E.vib || !navigator.vibrate || !VIB[art] || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; try { navigator.vibrate(VIB[art]); } catch {} }
 function ton(art) {
-  if (!E.ton) return;
+  fühl(art); if (!E.ton) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
     const t = ac.currentTime, aus = ac.destination;
@@ -744,12 +764,19 @@ function ton(art) {
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
       const q = ac.createBufferSource(); q.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; const g = ac.createGain(); g.gain.value = laut; q.connect(f).connect(g).connect(aus); q.start(t); };
     const piep = (freq, start, dauer, laut = 0.12, form = 'sine') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = form; o.frequency.value = freq; g.gain.setValueAtTime(laut, t + start); g.gain.exponentialRampToValueAtTime(0.001, t + start + dauer); o.connect(g).connect(aus); o.start(t + start); o.stop(t + start + dauer + 0.02); };
-    if (art === 'zug') klopf(1100, 0.06, 0.9); else if (art === 'schlag') { klopf(520, 0.1, 1.3); klopf(1500, 0.04, 0.5); }
-    else if (art === 'schach') { klopf(1100, 0.06, 0.8); piep(880, 0.03, 0.14); }
-    else if (art === 'gut') { piep(660, 0, 0.14); piep(990, 0.11, 0.22); }
-    else if (art === 'falsch') piep(170, 0, 0.22, 0.14, 'sawtooth');
-    else if (art === 'sieg') { piep(523, 0, 0.2); piep(659, 0.13, 0.2); piep(784, 0.26, 0.4); }
-    else if (art === 'ende') { piep(440, 0, 0.25); piep(349, 0.2, 0.45); }
+    // Holz: kurzer, gefilterter Knack und ein tiefer Körper; Melodien mit weichem Nachhall
+    const körper = (freq, laut, dauer) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * .55, t + dauer);
+      g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.001, t + dauer); o.connect(g).connect(aus); o.start(t); o.stop(t + dauer + .02); };
+    const glocke = (freq, start, dauer, laut = .09) => { piep(freq, start, dauer, laut, 'triangle'); piep(freq * 2, start, dauer * .6, laut * .25); piep(freq, start + .09, dauer * .8, laut * .3, 'triangle'); };
+    if (art === 'zug') { klopf(1700, 0.035, 0.7); klopf(900, 0.05, 0.5); körper(190, .22, .09); }
+    else if (art === 'schlag') { klopf(600, 0.09, 1.2); klopf(1800, 0.03, 0.5); körper(140, .35, .16); }
+    else if (art === 'schach') { klopf(1500, 0.04, 0.7); körper(190, .2, .08); glocke(880, 0.04, 0.3, .07); }
+    else if (art === 'gut') { glocke(660, 0, 0.25); glocke(990, 0.12, 0.35); }
+    else if (art === 'falsch') { piep(196, 0, 0.18, 0.1, 'triangle'); piep(147, 0.12, 0.28, 0.1, 'triangle'); }
+    else if (art === 'sieg') { glocke(523, 0, 0.3); glocke(659, 0.12, 0.3); glocke(784, 0.24, 0.35); glocke(1047, 0.38, 0.7); }
+    else if (art === 'ende') { glocke(440, 0, 0.35); glocke(370, 0.2, 0.35); glocke(294, 0.4, 0.7); }
+    else if (art === 'erfolg') { glocke(784, 0, 0.25, .07); glocke(1175, 0.1, 0.25, .07); glocke(1568, 0.2, 0.6, .06); }
+    else if (art === 'knall') { klopf(140, 0.5, 2.2); klopf(400, 0.25, 1.2); körper(70, .5, .5); }
   } catch {}
 }
 
@@ -761,6 +788,28 @@ const BUCHST = ['', 'b', 's', 'l', 't', 'd', 'k'], BILD = {};
 for (const n of ['brett', 'brett6', 'tisch', 'logo', ...['w', 's'].flatMap(f => BUCHST.slice(1).map(t => f + t))]) {
   const im = new Image(); im.onload = () => { BILD[n] = im; for (const k in bilder) delete bilder[k]; neuZeichnen(); flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }; im.src = 'bilder/' + n + '.webp'; }
 const ik = n => '<svg class="ik"><use href="#' + n + '"/></svg>';
+
+/* ---------- Bretter: Holz & Gold aus dem Bild, Marmor und Ebenholz werden gemalt ---------- */
+const STILE = { holz: 'Holz & Gold', marmor: 'Marmor', ebenholz: 'Ebenholz' }, brettCache = {};
+function brettQuelle(w, h) { if (!STILE[E.stil] || E.stil === 'holz') return w === 8 ? BILD.brett : w === 6 ? BILD.brett6 : null; const k = E.stil + w + 'x' + h; return brettCache[k] || (brettCache[k] = maleBrett(E.stil, w, h, 96)); }
+function maleBrett(stil, w, h, q) {
+  const cv = document.createElement('canvas'); cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d'), bild = c.createImageData(w * q, h * q), d = bild.data;
+  const hash = (x, y) => { let n = x * 374761393 + y * 668265263; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const rausch = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u) * (1 - v) + (hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u) * v; };
+  const wirbel = (x, y) => rausch(x, y) * .5 + rausch(x * 2.1, y * 2.1) * .27 + rausch(x * 4.3, y * 4.3) * .14 + rausch(x * 8.7, y * 8.7) * .09;
+  for (let py = 0; py < h * q; py++) for (let px = 0; px < w * q; px++) {
+    const f = (px / q) | 0, r = h - 1 - ((py / q) | 0), hell = (f + r) % 2 === 1, lx = px % q, ly = py % q, i = (py * w * q + px) * 4; let R, G, B;
+    if (stil === 'marmor') { const x = px / 150 + f * 1.7, y = py / 150 + r * 2.3, t = rausch(x, y) * .62 + rausch(x * 2.2, y * 2.2) * .28 + rausch(x * 5, y * 5) * .1, wolke = wirbel(x * 2.5 + 9, y * 2.5), ader = Math.pow(1 - Math.abs(Math.sin(x * 1.1 + y * .6 + t * 3.2)), 6) * .62, fein = Math.pow(1 - Math.abs(Math.sin(x * 2.1 - y * .9 + t * 5)), 14) * .3, m = wolke - .5;
+      if (hell) { R = 236 + m * 18 - ader * 70 - fein * 40; G = 233 + m * 18 - ader * 66 - fein * 38; B = 226 + m * 16 - ader * 58 - fein * 34; }
+      else { R = 34 + m * 22 + ader * 120 + fein * 60; G = 52 + m * 26 + ader * 128 + fein * 64; B = 46 + m * 22 + ader * 118 + fein * 58; } }
+    else { const quer = (f + r) % 2 === 0, a = quer ? px : py, b = quer ? py : px, t = wirbel(a / 160 + f * 7, b / 9 + r * 3), faser = Math.sin(b * .55 + t * 14) * .5 + .5, pore = rausch(a / 3, b / 1.2) > .82 ? 1 : 0;
+      if (hell) { R = 218 - faser * 26 - pore * 18 + (t - .5) * 30; G = 196 - faser * 26 - pore * 18 + (t - .5) * 26; B = 160 - faser * 24 - pore * 16 + (t - .5) * 20; }
+      else { R = 46 - faser * 16 + (t - .5) * 26 + pore * 8; G = 31 - faser * 11 + (t - .5) * 16 + pore * 5; B = 24 - faser * 9 + (t - .5) * 12 + pore * 4; } }
+    const rand = Math.min(lx, ly, q - 1 - lx, q - 1 - ly), schatten = rand < 2 ? .78 : rand < 4 ? .92 : 1;
+    d[i] = R * schatten; d[i + 1] = G * schatten; d[i + 2] = B * schatten; d[i + 3] = 255; }
+  c.putImageData(bild, 0, 0); return cv; }
+function setzeStil(stil) { E.stil = STILE[stil] ? stil : 'holz'; speichereE(); document.body.dataset.stil = E.stil; neuZeichnen(); flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }
 
 /* ---------- Figuren: ein Umriss je Figur, in 3D als Drehkörper, in 2D als Schattenriss ---------- */
 const PROFIL = {
@@ -809,9 +858,9 @@ class Ansicht2D {
   feldBei(x, y) { this.größe(); const k = Math.floor((x - this.r.left) / this.r.width * A.w), z = Math.floor((y - this.r.top) / this.r.height * A.h); if (k < 0 || z < 0 || k >= A.w || z >= A.h) return -1; return (A.dreh ? z : A.h - 1 - z) * A.w + (A.dreh ? A.w - 1 - k : k); }
   feldMitte(feld) { this.größe(); const [k, z] = this.ort(feld); return { x: this.r.left + (k + .5) * this.r.width / A.w, y: this.r.top + (z + .5) * this.r.height / A.h }; }
   zeichne(jetzt, zwang) {
-    this.größe(); if (!zwang && !A.anim && !A.zieh && this.gezeigt === A.v) return; this.gezeigt = A.v;
+    this.größe(); if (!zwang && !A.anim && !A.zieh && !(A.kippe && jetzt - A.kippe.start < 950) && this.gezeigt === A.v) return; this.gezeigt = A.v;
     const c = this.c, q = this.q, w = A.w, h = A.h, n = w * h;
-    const bild = w === 8 ? BILD.brett : w === 6 ? BILD.brett6 : null;
+    const bild = brettQuelle(w, h);
     if (bild) { c.imageSmoothingQuality = 'high'; c.drawImage(bild, 0, 0, w * q, h * q); }
     for (let s = 0; s < n; s++) { const [k, z] = this.ort(s), hell = ((s % w) + ((s / w) | 0)) % 2 === 1; if (!bild) { c.fillStyle = hell ? HELL : DUNKEL; c.fillRect(k * q, z * q, q + 1, q + 1); }
       if (A.hügel && Math.abs(s % w - (w - 1) / 2) < 1 && Math.abs(((s / w) | 0) - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.38)'; c.fillRect(k * q, z * q, q, q); } }
@@ -824,13 +873,19 @@ class Ansicht2D {
     for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = (f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
     for (let i = 0; i < h; i++) { const r = A.dreh ? i : h - 1 - i; c.fillStyle = (r + (A.dreh ? w - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'left'; c.fillText(String(r + 1), q * .05, i * q + q * .2); }
     let t = 1; if (A.anim) { t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer); }
+    const kippe = A.kippe ? Math.min(1, (jetzt - A.kippe.start) / 900) : 0;
     const weich = t * t * (3 - 2 * t), unterwegs = new Map(); if (A.anim && t < 1) for (const x of A.anim.teile) unterwegs.set(x.nach, x);
     const px = Math.round(q * 1.1), schatten = an => { c.shadowColor = an ? 'rgba(20,8,0,.55)' : 'transparent'; c.shadowBlur = an ? q * .09 : 0; c.shadowOffsetX = an ? q * .025 : 0; c.shadowOffsetY = an ? q * .04 : 0; };
     const mal = (p, k, z, gross) => { if (!p) return; const b = figurBild(p, px), g = gross ? 1.3 : 1.08; schatten(true); c.drawImage(b, k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); schatten(false); };
     const reihen = []; for (let s = 0; s < n; s++) { const p = A.b[s]; if (!p || unterwegs.has(s) || (A.zieh && A.zieh.bewegt && A.zieh.feld === s)) continue; const [k, z] = this.ort(s); reihen.push([z, k, p]); }
-    reihen.sort((a, b) => a[0] - b[0]); for (const [z, k, p] of reihen) mal(p, k, z);
+    reihen.sort((a, b) => a[0] - b[0]);
+    for (const [z, k, p] of reihen) { if (A.kippe && (p & 7) === 6 && this.ort(A.kippe.feld)[0] === k && this.ort(A.kippe.feld)[1] === z) { const wk = 1 - Math.pow(1 - kippe, 3), b = figurBild(p, px);
+        c.save(); c.translate((k + .5) * q, (z + .9) * q); c.rotate(wk * 1.45 * (A.kippe.links ? -1 : 1)); schatten(true); c.drawImage(b, -q * .54, -q * 1.0, q * 1.08, q * 1.08); schatten(false); c.restore(); }
+      else mal(p, k, z); }
     for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(40,120,70,.8)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(60,140,90,.7)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
-    if (A.anim && t < 1) { const g = A.anim.geschlagen; if (g && t < .8) { const [k, z] = this.ort(g.feld); mal(g.p, k, z); }
+    if (A.anim && t < 1) { for (const g of A.anim.weg || []) { const [k, z] = this.ort(g.feld), a = Math.max(0, Math.min(1, (t - .35) / .65)); c.globalAlpha = 1 - a; mal(g.p, k, z + a * .15); c.globalAlpha = 1; }
+      if (A.anim.knall >= 0) { const [k, z] = this.ort(A.anim.knall), x = (k + .5) * q, y = (z + .5) * q, r = q * (.4 + t * 1.6), g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(255,240,180,${1 - t})`); g.addColorStop(.4, `rgba(255,150,40,${(1 - t) * .9})`); g.addColorStop(1, 'rgba(200,40,10,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
       for (const x of A.anim.teile) { const [k0, z0] = this.ort(x.von), [k1, z1] = this.ort(x.nach); mal(A.b[x.nach], k0 + (k1 - k0) * weich, z0 + (z1 - z0) * weich); } }
     for (const pf of A.pfeile) this.pfeil(pf);
     if (A.zieh && A.zieh.bewegt) { const p = A.b[A.zieh.feld]; mal(p, (A.zieh.x - this.r.left) / this.r.width * w - .5, (A.zieh.y - this.r.top) / this.r.height * h - .5, true); }
@@ -874,7 +929,10 @@ class Ansicht3D {
       this.modell = m; for (const f of this.figur) if (f) this.gruppe.remove(f); this.figur = []; this.gezeigt = -1; this.px = 0; neuZeichnen();
     }).catch(() => {});
     this.brettSchlüssel = ''; this.gezeigt = -1; this.px = 0; this.strahl = new THREE.Raycaster();
+    this.azi = 0; this.elev = 46; this.zoom = 1; this.gäste = []; this.gastAnim = null;
+    this.knall = new THREE.Mesh(new THREE.SphereGeometry(.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); this.knall.visible = false; this.gruppe.add(this.knall);
   }
+  blickZurück() { this.azi = 0; this.elev = 46; this.zoom = 1; this.px = 0; neuZeichnen(); }
   teile(t) {
     if (this.geo[t]) return this.geo[t]; const l = [];
     l.push(new THREE.LatheGeometry(PROFIL[t].map(q => new THREE.Vector2(Math.max(q[0], 0.0001), q[1])), 32));
@@ -900,7 +958,7 @@ class Ansicht3D {
     return this.geo[k] = +(r + .002).toFixed(3); }
   ring(r) { const k = 'r' + r; return this.geo[k] || (this.geo[k] = new THREE.TorusGeometry(r, .011, 8, 40)); }
   baueBrett() {
-    const bild = A.w === 8 ? BILD.brett : A.w === 6 ? BILD.brett6 : null; const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : '') + (bild ? 'b' : ''); if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
+    const bild = brettQuelle(A.w, A.h); const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : '') + (bild ? 'b' : '') + E.stil; if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
     if (this.brett) { this.gruppe.remove(this.brett); this.brett.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     const w = A.w, h = A.h, cv = document.createElement('canvas'), q = 128; cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d');
     if (bild) c.drawImage(bild, 0, 0, w * q, h * q);
@@ -914,8 +972,9 @@ class Ansicht3D {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const b = this.brett = new THREE.Group();
     const platte = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.02 })); platte.rotation.x = -Math.PI / 2; platte.receiveShadow = true; b.add(platte);
-    const rahmen = new THREE.Mesh(new THREE.BoxGeometry(w + .62, .32, h + .62), new THREE.MeshStandardMaterial({ color: 0x3a2213, roughness: 0.38, metalness: 0.05 })); rahmen.position.y = -.162; rahmen.receiveShadow = true; b.add(rahmen);
-    const messing = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .02, h + .1), new THREE.MeshStandardMaterial({ color: 0xd6a54e, roughness: 0.3, metalness: 0.85 })); messing.position.y = -.0125; b.add(messing);
+    const RF = { holz: [0x3a2213, 0xd6a54e], marmor: [0x1c2622, 0xc8ccd2], ebenholz: [0x140d09, 0xc8ccd2] }[E.stil] || [0x3a2213, 0xd6a54e];
+    const rahmen = new THREE.Mesh(new THREE.BoxGeometry(w + .62, .32, h + .62), new THREE.MeshStandardMaterial({ color: RF[0], roughness: E.stil === 'marmor' ? .25 : 0.38, metalness: 0.05 })); rahmen.position.y = -.162; rahmen.receiveShadow = true; b.add(rahmen);
+    const messing = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .02, h + .1), new THREE.MeshStandardMaterial({ color: RF[1], roughness: 0.3, metalness: 0.85 })); messing.position.y = -.0125; b.add(messing);
     this.platte = platte; this.gruppe.add(b); this.gruppe.rotation.y = A.dreh ? Math.PI : 0; this.px = 0;
     for (const f of this.figur) if (f) this.gruppe.remove(f); this.figur = [];
   }
@@ -923,10 +982,13 @@ class Ansicht3D {
   größe() {
     const r = this.cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2); this.r = r;
     if (Math.round(r.width * dpr) === this.px || r.width < 10) return; this.px = Math.round(r.width * dpr); this.R.setPixelRatio(dpr); this.R.setSize(r.width, r.height, false);
-    const k = this.kamera; k.clearViewOffset(); const el = 46 * Math.PI / 180, ziel = new THREE.Vector3(0, 0, A.h * .035), v = new THREE.Vector3(); k.aspect = r.width / r.height; k.updateProjectionMatrix();
-    for (let d = 6; d < 40; d += 0.1) { k.position.set(0, Math.sin(el) * d, Math.cos(el) * d + ziel.z); k.lookAt(ziel); k.updateMatrixWorld(true); let passt = true;
-      for (const [x, y, z] of [[A.w / 2 + .3, 0, A.h / 2 + .3], [-A.w / 2 - .3, 0, A.h / 2 + .3], [A.w / 2 + .3, 0, -A.h / 2 - .3], [0, 1.4, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); if (Math.abs(v.x) > .985 || Math.abs(v.y) > .985) passt = false; }
+    const k = this.kamera; k.clearViewOffset(); const el = this.elev * Math.PI / 180, ziel = new THREE.Vector3(0, 0, A.h * .035 * Math.cos(this.azi)), v = new THREE.Vector3(); k.aspect = r.width / r.height; k.updateProjectionMatrix();
+        // Abstand wird für den Blick von vorn bestimmt, damit das Brett beim Drehen nicht kleiner wird
+    const ecken = [[A.w / 2 + .3, 0, A.h / 2 + .3], [-A.w / 2 - .3, 0, A.h / 2 + .3], [A.w / 2 + .3, 0, -A.h / 2 - .3], [0, 1.4, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]];
+    let d = 6; for (; d < 40; d += 0.1) { k.position.set(0, Math.sin(el) * d, Math.cos(el) * d + ziel.z); k.lookAt(ziel); k.updateMatrixWorld(true); let passt = true;
+      for (const [x, y, z] of ecken) { v.set(x, y, z).project(k); if (Math.abs(v.x) > .985 || Math.abs(v.y) > .985) passt = false; }
       if (passt) break; }
+    d *= this.zoom; k.position.set(0, Math.sin(el) * d, Math.cos(el) * d + ziel.z); k.lookAt(ziel); k.updateMatrixWorld(true);
     // Brett in die Mitte der Fläche rücken
     let oben = -9, unten = 9; for (const [x, y, z] of [[0, 1.4, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); oben = Math.max(oben, v.y); unten = Math.min(unten, v.y); }
     k.setViewOffset(r.width, r.height, 0, -(oben + unten) / 4 * r.height, r.width, r.height);
@@ -957,18 +1019,25 @@ class Ansicht3D {
   }
   zeichne(jetzt, zwang) {
     this.baueBrett(); this.größe(); if (!this.px) return;
-    if (!zwang && !A.anim && this.gezeigt === A.v) return;
-    if (this.gezeigt !== A.v) this.baueMarken(); this.gezeigt = A.v;
+    const kippt = A.kippe && jetzt - A.kippe.start < 950;
+    if (!zwang && !A.anim && !kippt && this.gezeigt === A.v) return;
+    if (this.gezeigt !== A.v) this.baueMarken(); this.gezeigt = A.v; this.gruppe.rotation.y = (A.dreh ? Math.PI : 0) + this.azi;
     const n = A.w * A.h;
     for (let s = 0; s < n; s++) { const p = A.b[s], f = this.figur[s]; if (f && f.userData.p !== p) { this.gruppe.remove(f); this.figur[s] = null; }
       if (p && !this.figur[s]) { const neu = this.baueFigur(p); neu.userData.feld = s; this.gruppe.add(neu); this.figur[s] = neu; }
-      if (this.figur[s]) { this.pos(s, this.figur[s].position); this.figur[s].position.y = s === A.wahl ? .16 : 0; } }
+      if (this.figur[s]) { const f = this.figur[s]; this.pos(s, f.position); f.position.y = s === A.wahl ? .16 : 0; f.rotation.z = 0; f.rotation.x = 0;
+        if (A.kippe && s === A.kippe.feld) { const k = Math.min(1, (jetzt - A.kippe.start) / 900), wk = k < .7 ? Math.pow(k / .7, 2) : 1 - Math.sin((k - .7) / .3 * Math.PI) * .06, a = wk * 1.42;
+          f.rotation.z = A.kippe.links ? a : -a; f.position.y = Math.sin(a) * .3; } } }
     let t = 1; if (A.anim) t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer);
-    const g = A.anim && t < .8 ? A.anim.geschlagen : null;
-    if (this.gast && (!g || this.gast.userData.p !== g.p)) { this.gruppe.remove(this.gast); this.gast = null; }
-    if (g && !this.gast) { this.gast = this.baueFigur(g.p); this.gruppe.add(this.gast); } if (g) this.pos(g.feld, this.gast.position);
+    // Geschlagene Figuren kippen weg und schrumpfen; im Atomschach blitzt es
+    const an = A.anim && t < 1 ? A.anim : null;
+    if (this.gastAnim !== an) { for (const g of this.gäste) this.gruppe.remove(g); this.gäste = []; this.gastAnim = an;
+      if (an) for (const w of an.weg || []) { const g = this.baueFigur(w.p); g.userData.weg = w; this.gruppe.add(g); this.gäste.push(g); } }
+    for (const g of this.gäste) { const w = g.userData.weg, a = Math.max(0, Math.min(1, (t - .3) / .7)), kipp = a * a * 1.5, sc = a > .7 ? 1 - (a - .7) / .3 : 1;
+      this.pos(w.feld, g.position); g.rotation.z = (w.feld % 2 ? 1 : -1) * kipp; g.position.y = Math.sin(kipp) * .22; g.scale.setScalar(Math.max(.001, sc)); }
+    this.knall.visible = !!(an && an.knall >= 0); if (this.knall.visible) { this.pos(an.knall, this.knall.position); this.knall.position.y = .4; this.knall.scale.setScalar(.4 + t * 3.2); this.knall.material.opacity = Math.min(1, (1 - t) * 1.4); }
     if (A.anim && t < 1) { const weich = t * t * (3 - 2 * t), a = new THREE.Vector3(), b = new THREE.Vector3();
-      for (const x of A.anim.teile) { const f = this.figur[x.nach]; if (!f) continue; this.pos(x.von, a); this.pos(x.nach, b); f.position.lerpVectors(a, b, weich); f.position.y = Math.sin(Math.PI * t) * (x.hoch || .35); } }
+      for (const x of A.anim.teile) { const f = this.figur[x.nach]; if (!f) continue; this.pos(x.von, a); this.pos(x.nach, b); f.position.lerpVectors(a, b, weich); f.position.y = Math.sin(Math.PI * t) * (x.hoch || .35); f.rotation.x = (x.hoch || .35) > .5 ? Math.sin(Math.PI * t) * -.25 : 0; } }
     this.R.render(this.szene, this.kamera);
   }
 }
@@ -999,10 +1068,10 @@ function gefahren(st, c) { const o = [], b = st.b; if (st.v.räuber) return o; c
   const min = new Map(); for (const z of sch) { const n = zNach(z), p = b[n]; if (!p || (p >> 3) !== c) continue; const w = WERT[b[zVon(z)] & 7] || 2000; if (!min.has(n) || w < min.get(n)) min.set(n, w); }
   for (const [n, w] of min) { const t = b[n] & 7; if (t !== 6 && (!st.angegriffen(n, c) || w < WERT[t])) o.push(n); } return o; }
 function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !== st.b.length) A.b = new Int8Array(st.b.length); A.b.set(st.b); A.hügel = !!st.v.hügel; A.schach = st.imSchach() ? st.kp[st.am] : -1;
-  A.gefahr = E.gefahr && st === P.st && (P.modus === 'computer' || P.modus === 'zwei') && !P.rück ? gefahren(st, P.modus === 'zwei' ? st.am : P.farbe) : []; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; neuZeichnen(); }
+  A.gefahr = E.gefahr && st === P.st && (P.modus === 'computer' || P.modus === 'zwei') && !P.rück ? gefahren(st, P.modus === 'zwei' ? st.am : P.farbe) : []; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; A.kippe = null; neuZeichnen(); }
 function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu); }
 function neuePartie(o) {
-  P.lauf++; Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null });
+  P.lauf++; if (raum) raum.blickZurück(); Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null });
   P.uhr = neueUhr(o.zeit, o.uhrRest); P.lektion = o.lektion || null; if (o.modus !== 'aufgabe') P.zeitLauf = null;
   P.st = baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen });
   for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
@@ -1038,13 +1107,16 @@ async function computerZug() {
   if (lauf !== P.lauf || n !== P.züge.length || P.ende) return; P.denkt = false; if (r.zug) spiele(r.zug);
 }
 function spiele(z, still) {
-  const st = P.st, text = st.notation(z), schlag = st.istSchlag(z), von = zVon(z), fl = zArt(z), teile = []; let geschlagen = null;
+  const st = P.st, text = st.notation(z), schlag = st.istSchlag(z), von = zVon(z), fl = zArt(z), teile = [];
   if (fl >= 3) { const { kz, tz } = st.rochadeZiele(z); if (kz !== von) teile.push({ von, nach: kz }); if (tz !== zNach(z)) teile.push({ von: zNach(z), nach: tz, hoch: .01 }); }
-  else { teile.push({ von, nach: zNach(z), hoch: (st.b[von] & 7) === 2 ? .7 : .3 }); if (schlag) geschlagen = fl === 2 ? { p: (st.am ^ 1) << 3 | 1, feld: st.am ? zNach(z) + st.w : zNach(z) - st.w } : { p: st.b[zNach(z)], feld: zNach(z) }; }
+  else teile.push({ von, nach: zNach(z), hoch: (st.b[von] & 7) === 2 ? .7 : .3 });
   if (P.uhr) { uhrTick(performance.now()); if (P.ende) return; P.uhr.rest[st.am] += P.uhr.plus; }
-  const ziel = zielFeld(st, z); st.ziehe(z); P.züge.push(z); P.texte.push(text); P.legal = st.züge();
-  zeigeStellung(st, [von, ziel]); A.anim = { teile, geschlagen, start: performance.now(), dauer: 240 / TEMPO };
-  ton(st.imSchach() ? 'schach' : schlag ? 'schlag' : 'zug'); if (!still) weiter(); else aktualisiere();
+  const vorher = st.b.slice(), ziel = zielFeld(st, z), mensch = menschDran(); st.ziehe(z); P.züge.push(z); P.texte.push(text); P.legal = st.züge();
+  const weg = []; if (fl < 3) for (let s = 0; s < vorher.length; s++) if (vorher[s] && s !== von && st.b[s] !== vorher[s]) weg.push({ p: vorher[s], feld: s });
+  const knall = st.v.atom && schlag ? zNach(z) : -1;
+  zeigeStellung(st, [von, ziel]); A.anim = { teile, weg, knall, start: performance.now(), dauer: (knall >= 0 ? 700 : E.ansicht === '3d' ? 420 : 260) / TEMPO };
+  if (mensch && zUmw(z) === 5) erfolg('dame');
+  ton(knall >= 0 ? 'knall' : st.imSchach() ? 'schach' : schlag ? 'schlag' : 'zug'); if (!still) weiter(); else aktualisiere();
 }
 function zurücknehmen() {
   if (!P.aktiv || P.rück || clipLäuft || P.modus === 'aufgabe' || P.modus === 'schule' || !P.züge.length) return;
@@ -1057,11 +1129,52 @@ function zurücknehmen() {
 const GRUND = { matt: 'Schachmatt', patt: 'Patt – niemand kann ziehen, unentschieden', wiederholung: 'Dreimal dieselbe Stellung – unentschieden', 50: '50 Züge ohne Fortschritt – unentschieden', material: 'Zu wenig Figuren zum Mattsetzen – unentschieden', hügel: 'Der König steht auf dem Hügel', dreischach: 'Das dritte Schach', atom: 'Der König ist in die Luft geflogen', räuber: 'Keine Züge mehr – das gewinnt beim Räuberschach', horde: 'Die ganze Horde ist geschlagen', zeit: 'Die Zeit ist abgelaufen', aufgabe: 'Aufgegeben' };
 function beende(e) {
   P.ende = e; P.denkt = false; lager.schreib('partie', null); aktualisiere();
+  if (e.sieger >= 0 && ['matt', 'aufgabe', 'zeit', 'dreischach', 'hügel'].includes(e.grund) && P.st.kp[e.sieger ^ 1] >= 0) { A.kippe = { feld: P.st.kp[e.sieger ^ 1], start: performance.now(), links: P.st.kp[e.sieger ^ 1] % 2 === 0 }; neuZeichnen(); }
   const ich = P.modus === 'computer' ? (e.sieger < 0 ? 0 : e.sieger === P.farbe ? 1 : -1) : 0;
   if (ich > 0) { lager.schreib('geschafft', Math.max(lager.lies('geschafft', 0), P.stufe)); }
-  merkeStatistik(e);
+  merkeStatistik(e); erfolgePartie(e);
   const lauf = P.lauf; setTimeout(() => { if (lauf !== P.lauf || P.ende !== e) return; ton(ich > 0 ? 'sieg' : e.sieger < 0 || ich === 0 ? 'gut' : 'ende'); zeigeErgebnis(); }, AUTO ? 50 : 800 / TEMPO);
 }
+/* ---------- Erfolge ---------- */
+const ERFOLGE = [
+  ['partie', '♟️', 'Erste Partie', 'Beende deine erste Partie.'],
+  ['sieg', '🏆', 'Erster Sieg', 'Schlage den Computer.'],
+  ['matt', '⚔️', 'Schachmatt!', 'Gewinne gegen den Computer durch Matt.'],
+  ['stufe3', '🥉', 'Bronze', 'Schlage Stufe 3.'],
+  ['stufe5', '🥈', 'Silber', 'Schlage Stufe 5.'],
+  ['stufe8', '🥇', 'Gold', 'Schlage Stufe 8.'],
+  ['stufe10', '👑', 'Großmeister', 'Schlage die stärkste Stufe 10.'],
+  ['blitz', '⚡', 'Blitzsieg', 'Gewinne in weniger als 25 Zügen.'],
+  ['serie3', '🔥', 'Lauf', 'Gewinne dreimal in Folge.'],
+  ['uhr', '⏱️', 'Gegen die Uhr', 'Gewinne eine Partie mit Bedenkzeit.'],
+  ['dame', '👸', 'Neue Dame', 'Wandle einen Bauern in eine Dame um.'],
+  ['atom', '💥', 'Kettenreaktion', 'Gewinne Atomschach.'],
+  ['varianten', '🌍', 'Weltenbummler', 'Spiele jede Variante einmal.'],
+  ['zwei10', '👥', 'Gesellig', 'Spiele 10 Partien zu zweit.'],
+  ['aufgabe', '🧩', 'Rätselfreund', 'Löse deine erste Aufgabe.'],
+  ['aufgaben25', '🧠', 'Rätselprofi', 'Löse 25 verschiedene Aufgaben.'],
+  ['tag7', '📅', 'Eine Woche', 'Löse die Tages-Aufgabe 7 Tage in Folge.'],
+  ['zeit10', '🚀', 'Schnelldenker', 'Löse 10 Aufgaben in einem Durchgang auf Zeit.'],
+  ['schule', '🎓', 'Abschluss', 'Schaffe alle Lektionen der Schachschule.'],
+  ['erklär', '🔍', 'Wissbegierig', 'Lass dir eine Partie erklären.'],
+  ['clip', '🎬', 'Regisseur', 'Nimm einen Clip deiner Partie auf.'],
+];
+let bannerSchlange = [], bannerLäuft = false;
+function erfolg(id) { const e = lager.lies('erfolge', {}); if (e[id] || !ERFOLGE.some(x => x[0] === id)) return; e[id] = datumHeute(); lager.schreib('erfolge', e); bannerSchlange.push(id); if (!bannerLäuft) zeigeBanner(); }
+async function zeigeBanner() { bannerLäuft = true; while (bannerSchlange.length) { const id = bannerSchlange.shift(), x = ERFOLGE.find(x => x[0] === id), b = $('erfolgBanner'); if (!x) continue;
+    b.querySelector('.sym').textContent = x[1]; b.querySelector('b').textContent = x[2]; b.classList.add('an'); ton('erfolg'); await warte(2600); b.classList.remove('an'); await warte(500); } bannerLäuft = false; }
+// prüft alles, was sich aus dem Gespeicherten ablesen lässt
+function prüfeErfolge() { const s = lager.lies('statistik', { stufen: {}, varianten: {}, zwei: 0 }), gel = lager.lies('aufgabenGelöst', []), lek = lager.lies('lektionen', []);
+  if (Object.keys(VARIANTEN).every(k => s.varianten[k])) erfolg('varianten'); if (s.zwei >= 10) erfolg('zwei10');
+  if (gel.length >= 1) erfolg('aufgabe'); if (gel.length >= 25) erfolg('aufgaben25'); if (LEKT.length && LEKT.every((l, i) => lek.includes(i))) erfolg('schule');
+  const serie = lager.lies('serie', null); if (serie && serie.n >= 7) erfolg('tag7'); }
+function erfolgePartie(e) { erfolg('partie'); if (P.modus === 'computer' && e.sieger === P.farbe) { erfolg('sieg'); if (e.grund === 'matt') erfolg('matt');
+    for (const n of [3, 5, 8, 10]) if (P.stufe >= n) erfolg('stufe' + n); if (P.züge.length < 50) erfolg('blitz'); if (P.statSerie >= 3) erfolg('serie3'); if (P.uhr) erfolg('uhr'); if (P.vname === 'atom') erfolg('atom'); }
+  prüfeErfolge(); }
+function zeigeErfolge() { const e = lager.lies('erfolge', {}), n = ERFOLGE.filter(x => e[x[0]]).length;
+  liste('Erfolge', `${n} von ${ERFOLGE.length} freigeschaltet`, ERFOLGE.map(([id, sym, titel, text]) => `<div class="erfolg${e[id] ? '' : ' zu'}"><span class="sym">${sym}</span><span><b>${titel}</b><span>${text}</span></span></div>`).join(''), 'liste'); }
+$('sErfolge').onclick = zeigeErfolge;
+
 /* ---------- Statistik ---------- */
 // sc_statistik: { stufen: { 3: [Siege, Remis, Niederlagen] }, varianten: { normal: Anzahl }, zwei: Anzahl, serie: Siege in Folge, serieStufe }
 function merkeStatistik(e) {
@@ -1153,20 +1266,32 @@ function fragUmwandlung(k) { const el = $('umwandlung'); el.innerHTML = '';
 $('umwandlung').addEventListener('pointerdown', e => e.stopPropagation());
 $('umwandlung').addEventListener('click', e => { if (e.target === $('umwandlung')) $('umwandlung').classList.remove('an'); });
 function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); if (P.modus === 'schule') return schuleZug(z); spiele(z); }
-const brett = $('brett');
+const brett = $('brett'), finger = new Map(); let geste = null;
+const blick = () => { raum.px = 0; neuZeichnen(); };
 brett.addEventListener('pointerdown', e => {
-  if (!menschDran()) return; const feld = ansicht.feldBei(e.clientX, e.clientY); if (feld < 0) return; const p = P.st.b[feld];
-  if (p && (p >> 3) === P.st.am && !kandidaten(feld).length) { const schon = A.wahl === feld; wähle(feld); A.zieh = { feld, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bewegt: false, schon }; try { brett.setPointerCapture(e.pointerId); } catch {} }
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (E.ansicht === '3d' && raum && finger.size === 2) { const [a, b] = [...finger.values()]; A.zieh = null; geste = { art: 'zoom', d0: Math.hypot(a.x - b.x, a.y - b.y), z0: raum.zoom }; return; }
+  if (!P.aktiv) return;
+  const feld = ansicht.feldBei(e.clientX, e.clientY), p = feld >= 0 ? P.st.b[feld] : 0, eigen = p && (p >> 3) === P.st.am && !kandidaten(feld).length;
+  // 3D: wer nicht auf eine eigene Figur tippt, kann das Brett mit dem Finger drehen; getippt wird beim Loslassen
+  if (E.ansicht === '3d' && raum && !(eigen && menschDran())) { geste = { art: 'tipp', feld, x0: e.clientX, y0: e.clientY, azi0: raum.azi, el0: raum.elev }; try { brett.setPointerCapture(e.pointerId); } catch {} return; }
+  if (!menschDran() || feld < 0) return;
+  if (eigen) { const schon = A.wahl === feld; wähle(feld); A.zieh = { feld, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bewegt: false, schon }; try { brett.setPointerCapture(e.pointerId); } catch {} }
   else tippe(feld);
 });
-brett.addEventListener('pointermove', e => { const z = A.zieh; if (!z) return; z.x = e.clientX; z.y = e.clientY; if (!z.bewegt && E.ansicht === '2d' && Math.hypot(z.x - z.x0, z.y - z.y0) > 8) z.bewegt = true; });
+brett.addEventListener('pointermove', e => { if (finger.has(e.pointerId)) finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (geste && geste.art === 'zoom' && finger.size === 2) { const [a, b] = [...finger.values()]; raum.zoom = Math.max(.62, Math.min(1.45, geste.z0 * geste.d0 / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)))); return blick(); }
+  if (geste && (geste.art === 'tipp' || geste.art === 'dreh')) { const dx = e.clientX - geste.x0, dy = e.clientY - geste.y0; if (geste.art === 'tipp' && Math.hypot(dx, dy) > 12) geste.art = 'dreh';
+    if (geste.art === 'dreh') { raum.azi = Math.max(-1.3, Math.min(1.3, geste.azi0 + dx * .007)); raum.elev = Math.max(24, Math.min(82, geste.el0 + dy * .18)); blick(); } return; }
+  const z = A.zieh; if (!z) return; z.x = e.clientX; z.y = e.clientY; if (!z.bewegt && E.ansicht === '2d' && Math.hypot(z.x - z.x0, z.y - z.y0) > 8) z.bewegt = true; });
 const lass = e => { const z = A.zieh; if (!z) return; A.zieh = null; neuZeichnen();
   if (z.bewegt) { const feld = ansicht.feldBei(e.clientX, e.clientY); if (feld >= 0 && feld !== z.feld && kandidaten(feld).length) tippe(feld); }
   else if (z.schon) { A.wahl = -1; A.ziele = []; neuZeichnen(); } };
-brett.addEventListener('pointerup', lass); brett.addEventListener('pointercancel', () => { A.zieh = null; neuZeichnen(); });
+brett.addEventListener('pointerup', e => { finger.delete(e.pointerId); const g = geste; if (g) { if (!finger.size) geste = null; if (g.art === 'tipp' && menschDran()) tippe(g.feld); return; } lass(e); });
+brett.addEventListener('pointercancel', e => { finger.delete(e.pointerId); geste = null; A.zieh = null; neuZeichnen(); });
 
 $('bZurück').onclick = zurücknehmen;
-$('bDreh').onclick = () => { A.dreh = !A.dreh; neuZeichnen(); aktualisiere(); };
+$('bDreh').onclick = () => { A.dreh = !A.dreh; if (raum) raum.blickZurück(); neuZeichnen(); aktualisiere(); };
 $('bAnsicht').onclick = () => setzeAnsicht(E.ansicht === '3d' ? '2d' : '3d');
 $('bMenü').onclick = zumMenü;
 $('bTipp').onclick = async () => { if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast('Ich suche einen guten Zug …', 900);
@@ -1187,7 +1312,8 @@ function zeichneMenü() {
   for (const b of $('wFarbe').children) b.classList.toggle('an', b.dataset.farbe === E.farbe);
   for (const b of $('wZeit').children) b.classList.toggle('an', b.dataset.zeit === E.zeit);
   $('hGefahr').classList.toggle('an', !!E.gefahr);
-  $('sTon').textContent = 'Ton ' + (E.ton ? 'an' : 'aus');
+  $('sTon').innerHTML = 'Ton<small>' + (E.ton ? 'an' : 'aus') + '</small>'; $('sTon').classList.toggle('an', !!E.ton);
+  $('sVib').innerHTML = 'Vibration<small>' + (E.vib ? 'an' : 'aus') + '</small>'; $('sVib').classList.toggle('an', !!E.vib);
   const alt = lager.lies('partie', null); $('weiter').style.display = alt && alt.züge && alt.züge.length ? 'block' : 'none';
   if (AUFG.length) { const t = lager.lies('tag', null), heute = datumHeute(), a = AUFG[aufgabeIndex(heute)], serie = serieJetzt(); $('mTag').style.display = 'block';
     $('mTagText').textContent = t && t.datum === heute ? (t.ok ? `✓ heute gelöst${serie > 1 ? ' · ' + serie + ' Tage in Folge' : ''}` : 'heute nicht geschafft – nochmal üben') : `Heute: Matt in ${a.n}${serie ? ' · ' + serie + ' Tage in Folge' : ''}`; }
@@ -1199,6 +1325,13 @@ for (const b of $('wZeit').children) b.onclick = () => { E.zeit = b.dataset.zeit
 $('stMinus').onclick = () => { E.stufe = Math.max(1, E.stufe - 1); speichereE(); zeichneMenü(); };
 $('stPlus').onclick = () => { E.stufe = Math.min(10, E.stufe + 1); speichereE(); zeichneMenü(); };
 $('sTon').onclick = () => { E.ton = !E.ton; speichereE(); zeichneMenü(); ton('zug'); };
+$('sVib').onclick = () => { E.vib = !E.vib; speichereE(); zeichneMenü(); fühl('schach'); };
+$('sEinst').onclick = () => { zeichneMenü(); zeichneStile(); $('einst').classList.add('an'); }; $('einstZurück').onclick = () => $('einst').classList.remove('an');
+$('einst').addEventListener('click', e => { if (e.target === $('einst')) $('einst').classList.remove('an'); });
+function zeichneStile() { const el = $('wStil'); if (!el.children.length) for (const k in STILE) { const b = document.createElement('button'); b.className = 'wahl stilwahl'; b.dataset.stil = k; const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+    b.appendChild(cv); b.appendChild(document.createTextNode(STILE[k])); b.onclick = () => { setzeStil(k); zeichneMenü(); zeichneStile(); zeigeStellung(new Stellung(E.vname, 1), null); }; el.appendChild(b); }
+  for (const b of el.children) { b.classList.toggle('an', b.dataset.stil === E.stil); const cv = b.querySelector('canvas'), c = cv.getContext('2d'), alt = E.stil; E.stil = b.dataset.stil; const q = brettQuelle(8, 8); E.stil = alt;
+    if (q) c.drawImage(q, 0, 0, q.width / 2, q.height / 2, 0, 0, 96, 96); } }
 $('los').onclick = () => starteAusMenü(false);
 $('mSpielen').onclick = () => { E.modus = 'computer'; speichereE(); zeichneMenü(); $('neu').classList.add('an'); };
 $('mZwei').onclick = () => { E.modus = 'zwei'; speichereE(); zeichneMenü(); $('neu').classList.add('an'); };
@@ -1219,7 +1352,7 @@ async function erkläre() {
   if (P.analyse) return starteRück(); const lauf = P.lauf, b = $('balken'); b.style.display = 'block'; b.firstElementChild.style.width = '0'; $('ergText').textContent = 'Ich sehe mir die Partie an …';
   for (const k of $('ergKnöpfe').querySelectorAll('button')) k.disabled = true;
   const r = await frage({ art: 'analyse', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice(), farbe: P.modus === 'computer' ? P.farbe : -1, knoten: +Q.get('analyse') || 25000 }, f => { b.firstElementChild.style.width = Math.round(f * 100) + '%'; });
-  if (lauf !== P.lauf) return; P.analyse = r.liste; starteRück();
+  if (lauf !== P.lauf) return; P.analyse = r.liste; erfolg('erklär'); starteRück();
 }
 function starteRück() {
   $('ergebnis').classList.remove('an'); document.body.classList.add('rück'); const l = P.analyse;
@@ -1265,10 +1398,11 @@ async function aufgabeZug(z) {
 }
 function merkeAufgabe(ok) { const a = P.aufgabe, nr = AUFG.indexOf(a.a), gel = lager.lies('aufgabenGelöst', []);
   if (ok && nr >= 0 && !gel.includes(nr)) { gel.push(nr); lager.schreib('aufgabenGelöst', gel); }
+  if (ok) setTimeout(prüfeErfolge, 1200);
   if (a.üben) return; a.sek = Math.round((performance.now() - a.start) / 1000); lager.schreib('tag', { datum: a.heute, ok, sek: a.sek });
   const s = lager.lies('serie', null), d = s ? tagNummer(a.heute) - tagNummer(s.letzter) : 99; lager.schreib('serie', ok ? { n: d === 1 ? s.n + 1 : d === 0 ? s.n : 1, letzter: a.heute } : null); }
 function aufgabeFertig(ok) { const a = P.aufgabe; a.zu = true; a.gelöst = ok; merkeAufgabe(ok);
-  if (a.art === 'zeit') { P.zeitLauf.gelöst++; ton('sieg'); toast('✓ Gelöst!', 700); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) nächsteZeitAufgabe(); }, 650 / TEMPO); return; } ton(ok ? 'sieg' : 'falsch'); aktualisiere(); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) zeigeAufgabeErgebnis(); }, 900 / TEMPO); }
+  if (a.art === 'zeit') { P.zeitLauf.gelöst++; if (P.zeitLauf.gelöst >= 10) erfolg('zeit10'); ton('sieg'); toast('✓ Gelöst!', 700); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) nächsteZeitAufgabe(); }, 650 / TEMPO); return; } ton(ok ? 'sieg' : 'falsch'); aktualisiere(); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) zeigeAufgabeErgebnis(); }, 900 / TEMPO); }
 async function aufgabeFalsch(aufgegeben) {
   const a = P.aufgabe, lauf = P.lauf; a.zu = true; a.gelöst = false; merkeAufgabe(false);
   if (a.art === 'zeit') { ton('falsch'); toast('Leider falsch – die nächste', 900); aktualisiere(); await warte(800 / TEMPO); if (lauf === P.lauf) nächsteZeitAufgabe(); return; } if (!aufgegeben) { ton('falsch'); toast('Das führt nicht zum Matt in ' + a.a.n + '. So geht es:', 2600); }
@@ -1306,7 +1440,7 @@ function zeigeLektionen() { const fertig = lager.lies('lektionen', []);
   el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteLektion(+b.dataset.nr); } }; }
 $('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
 $('lArchiv').onclick = zeigeArchiv; $('lSchule').onclick = zeigeLektionen; $('lZeit').onclick = () => { $('lernen').classList.remove('an'); starteZeit(); };
-$('listeZurück').onclick = () => { $('liste').classList.remove('an'); if ($('menü').classList.contains('an')) zeigeLernen(); else zumMenü(); };
+$('listeZurück').onclick = () => { $('liste').classList.remove('an'); if ($('listeTitel').textContent === 'Erfolge' && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else zumMenü(); };
 for (const f of ['lernen', 'liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
 
 // Aufgaben auf Zeit: 3 Minuten, so viele wie möglich (Matt in 2 zuerst, dann auch Matt in 3)
@@ -1334,7 +1468,7 @@ async function schuleZug(z) {
   if (!soll.includes(ohneZeichen(P.st.notation(z)))) { l.fehler++; ton('falsch'); toast(l.L.de.tipp, 2600); A.wahl = -1; A.ziele = []; neuZeichnen(); return; }
   spiele(z, true); l.schritt++; if (l.schritt < schritte(l).length) { P.denkt = true; await warte(700 / TEMPO); if (lauf !== P.lauf) return; P.denkt = false; spiele(lektionsZug(l), true); l.schritt++; }
   if (l.schritt >= schritte(l).length) lektionFertig(); }
-function lektionFertig() { const l = P.lektion, f = lager.lies('lektionen', []); if (!f.includes(l.nr)) { f.push(l.nr); lager.schreib('lektionen', f); }
+function lektionFertig() { const l = P.lektion, f = lager.lies('lektionen', []); if (!f.includes(l.nr)) { f.push(l.nr); lager.schreib('lektionen', f); } setTimeout(prüfeErfolge, 1500);
   ton('sieg'); zeigeLektion('✓ ' + l.L.de.fertig); const lauf = P.lauf;
   setTimeout(() => { if (lauf !== P.lauf) return; $('ergTitel').textContent = 'Geschafft! 🎉'; $('ergText').textContent = l.L.de.fertig; $('balken').style.display = 'none';
     const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
@@ -1370,15 +1504,15 @@ async function nimmClipAuf() {
   zeigeStellung(st, null); requestAnimationFrame(dreh); rec.start(250); await warte(700 / TEMPO);
   for (let i = 0; i < n; i++) { const z = P.züge[i], von = zVon(z), fl = zArt(z), teile = [], ziel = zielFeld(st, z); text = st.nr + (st.am ? '... ' : '. ') + P.texte[i];
     if (fl >= 3) { const { kz, tz } = st.rochadeZiele(z); if (kz !== von) teile.push({ von, nach: kz }); if (tz !== zNach(z)) teile.push({ von: zNach(z), nach: tz, hoch: .01 }); } else teile.push({ von, nach: zNach(z), hoch: (st.b[von] & 7) === 2 ? .7 : .3 });
-    st.ziehe(z); zeigeStellung(st, [von, ziel]); A.anim = { teile, geschlagen: null, start: performance.now(), dauer: Math.min(240 / TEMPO, jeZug * .7) }; await warte(jeZug); }
+    st.ziehe(z); zeigeStellung(st, [von, ziel]); A.anim = { teile, weg: [], knall: -1, start: performance.now(), dauer: Math.min(240 / TEMPO, jeZug * .7) }; await warte(jeZug); }
   ende = true; await warte(2200 / TEMPO); läuft = false; rec.stop(); await fertig;
   const typ = rec.mimeType || mime || 'video/webm', blob = new Blob(stücke, { type: typ }), name = 'schach-partie.' + (typ.includes('mp4') ? 'mp4' : 'webm');
   if (P.clip) URL.revokeObjectURL(P.clip.url); P.clip = { url: URL.createObjectURL(blob), name, größe: blob.size, datei: new File([blob], name, { type: typ.split(';')[0] }) };
-  clipLäuft = false; document.body.classList.remove('clip'); A.dreh = altDreh; A.anim = null; zeigeStellung(P.st, null); aktualisiere(); zeigeErgebnis(); toast('Clip ist fertig');
+  clipLäuft = false; document.body.classList.remove('clip'); erfolg('clip'); A.dreh = altDreh; A.anim = null; zeigeStellung(P.st, null); aktualisiere(); zeigeErgebnis(); toast('Clip ist fertig');
 }
 
 /* ---------- Start ---------- */
-setzeAnsicht(E.ansicht);
+document.body.dataset.stil = E.stil; setzeAnsicht(E.ansicht);
 window.addEventListener('resize', () => { neuZeichnen(); if (raum) raum.px = 0; });
 zeichneMenü(); requestAnimationFrame(schleife);
 // Leeres Brett hinter dem Menü

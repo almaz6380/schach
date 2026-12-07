@@ -11,7 +11,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true });
-  const neu = async (query, behalten) => { const page = behalten || await ctx.newPage(); if (!behalten) { page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); }); }
+  const neu = async (query, behalten) => { const page = behalten || await ctx.newPage(); if (!behalten) { page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message + ' @ ' + (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); }); }
     await page.goto(URL + '?' + query); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return page; };
   const info = page => page.evaluate(() => SC.info());
   const warte = (page, f, arg, ms = 90000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true).catch(() => false);
@@ -116,6 +116,20 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await tipp(page, falsch[0]); await tipp(page, falsch[1]); ok(await warte(page, () => SC.info().aufgabe.zu, null, 60000) && !(await info(page)).aufgabe.gelöst, 'ein falscher Zug beendet den Versuch');
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 60000), 'danach wird die Lösung vorgespielt und das Ergebnis gezeigt'); await page.click('#eMenü');
   ok((await page.textContent('#mTagText')).includes('nicht geschafft'), 'Menü merkt sich: heute nicht geschafft');
+
+  console.log('Aussehen, Gefühl, Erfolge');
+  page = await neu('ansicht=3d', page);
+  await page.click('#sEinst'); ok((await page.$$('#wStil button')).length === 3, 'drei Bretter zur Wahl'); await page.click('[data-stil=marmor]');
+  ok(await page.evaluate(() => document.body.dataset.stil === 'marmor' && SC.E.stil === 'marmor'), 'Marmor-Brett ist gewählt'); await bild(page, '18-einstellungen'); await page.click('#einstZurück');
+  await page.evaluate(() => SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1 })); await warte(page, () => SC.drei() && SC.drei().modell, null, 60000); await page.waitForTimeout(800);
+  { const r = await page.evaluate(() => { const b = document.getElementById('brett').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    await page.mouse.move(r.x, r.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) await page.mouse.move(r.x + k * 12, r.y); await page.mouse.up();
+    ok(await page.evaluate(() => SC.drei().azi > .3 && SC.info().züge === 0), 'Wischen dreht das 3D-Brett, ohne einen Zug zu machen'); await page.waitForTimeout(600); await bild(page, '19-marmor-gedreht'); }
+  await page.click('#bDreh'); ok(await page.evaluate(() => SC.drei().azi === 0), '„Drehen“ stellt den Blick zurück'); await page.click('#bDreh');
+  await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'Ziehen in 3D klappt weiterhin');
+  await page.click('#bAufgeben'); ok(await warte(page, () => !!SC.lager.lies('erfolge', {}).partie, null, 10000), 'Erfolg „Erste Partie“ wird nach dem Aufgeben freigeschaltet'); await page.waitForTimeout(400); await bild(page, '19b-erfolg');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#sErfolge'); ok((await page.$$('#listeInhalt .erfolg')).length >= 20, 'Erfolge-Seite zeigt alle Abzeichen'); await bild(page, '20-erfolge'); await page.click('#listeZurück');
+  await page.click('#sEinst'); await page.click('[data-stil=holz]'); await page.click('#einstZurück');
 
   console.log('Lernen');
   page = await neu('neu&tempo=30&seed=5&ansicht=2d', page);
