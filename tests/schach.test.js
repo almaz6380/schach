@@ -10,7 +10,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, locale: 'de-DE' });
   const neu = async (query, behalten) => { const page = behalten || await ctx.newPage(); if (!behalten) { page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message + ' @ ' + (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); }); }
     await page.goto(URL + '?' + query); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return page; };
   const info = page => page.evaluate(() => SC.info());
@@ -125,7 +125,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   { const r = await page.evaluate(() => { const b = document.getElementById('brett').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
     await page.mouse.move(r.x, r.y); await page.mouse.down(); for (let k = 1; k <= 8; k++) await page.mouse.move(r.x + k * 12, r.y); await page.mouse.up();
     ok(await page.evaluate(() => SC.drei().azi > .3 && SC.info().züge === 0), 'Wischen dreht das 3D-Brett, ohne einen Zug zu machen'); await page.waitForTimeout(600); await bild(page, '19-marmor-gedreht'); }
-  await page.click('#bDreh'); ok(await page.evaluate(() => SC.drei().azi === 0), '„Drehen“ stellt den Blick zurück'); await page.click('#bDreh');
+  await page.click('#bDreh'); ok(await page.evaluate(() => SC.drei().azi === 0), '„Drehen“ stellt den Blick zurück'); await page.click('#bDreh'); await page.waitForTimeout(1200);
   await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'Ziehen in 3D klappt weiterhin');
   await page.click('#bAufgeben'); ok(await warte(page, () => !!SC.lager.lies('erfolge', {}).partie, null, 10000), 'Erfolg „Erste Partie“ wird nach dem Aufgeben freigeschaltet'); await page.waitForTimeout(400); await bild(page, '19b-erfolg');
   await page.evaluate(() => SC.zumMenü()); await page.click('#sErfolge'); ok((await page.$$('#listeInhalt .erfolg')).length >= 20, 'Erfolge-Seite zeigt alle Abzeichen'); await bild(page, '20-erfolge'); await page.click('#listeZurück');
@@ -161,6 +161,24 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an') && document.getElementById('ergTitel').textContent.includes('Zeit'), null, 30000), 'nach Ablauf der Zeit kommt die Auswertung');
   await page.evaluate(() => { SC.E.gefahr = true; SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' }); });
   ok(await page.evaluate(() => SC.A.gefahr.slice().sort((a, b) => a - b).join()) === [28, 39].join(), 'Gefahren-Hilfe markiert die bedrohte Dame und den ungedeckten Bauern'); await bild(page, '17-gefahr');
+
+  console.log('Sprachen');
+  ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.querySelector('#mSpielen span').textContent === 'Spielen'), 'mit deutschem Handy ist alles auf Deutsch');
+  const fremd = []; page.on('pageerror', e => fremd.push(e.message));
+  await page.goto(URL + '?neu&ansicht=2d&sprache=en'); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
+  ok(await page.evaluate(() => document.documentElement.lang === 'en' && document.querySelector('#mSpielen span').textContent === 'Play'), 'Englisch: Menü zeigt „Play“'); await bild(page, '23-englisch-menue');
+  await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'g1', 'f3'); await zieh(page, 'e7', 'e5'); await ruhe(page);
+  ok((await page.textContent('#zugliste')).includes('Nf3'), 'Englisch: Züge mit englischen Buchstaben (Nf3)');
+  ok(/to move|turn/i.test(await page.textContent('#status')), 'Englisch: Anzeige oben: ' + await page.textContent('#status')); await bild(page, '24-englisch-partie');
+  { const wörter = await page.evaluate(() => { SC.zumMenü(); const t = []; for (const id of ['menü', 'neu', 'einst', 'lernen']) { const el = document.getElementById(id); const war = el.classList.contains('an'); el.classList.add('an'); t.push(el.innerText); if (!war) el.classList.remove('an'); } return t.join(' ').match(/[A-Za-zÄÖÜäöüß]*[äöüßÄÖÜ][A-Za-zäöüß]*|\b(?:und|der|die|das|Zug|gegen|Stufe|Partie)\b/g) || []; });
+    ok(wörter.filter(w => w !== 'Deutsch').length === 0, 'Englisch: keine deutschen Wörter mehr im Menü' + (wörter.length ? ': ' + [...new Set(wörter)].join(', ') : '')); }
+  await page.click('#sEinst'); ok((await page.$$('#wSprache button')).length === 14, '14 Sprachen zur Wahl'); await bild(page, '25-sprachwahl');
+  await Promise.all([page.waitForNavigation(), page.click('[data-sprache=ar]')]); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
+  ok(await page.evaluate(() => document.documentElement.dir === 'rtl' && SC.E.sprache === 'ar'), 'Arabisch gewählt: Seite läuft von rechts nach links und bleibt gespeichert'); await bild(page, '26-arabisch-menue');
+  await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'Arabisch: Brett bedienbar wie gewohnt'); await ruhe(page); await bild(page, '27-arabisch-partie');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#sEinst'); await Promise.all([page.waitForNavigation(), page.click('[data-sprache=de]')]); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
+  ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.documentElement.dir === 'ltr'), 'zurück auf Deutsch');
+  ok(fremd.length === 0, 'keine Fehler beim Sprachwechsel' + (fremd.length ? ': ' + fremd.join(' | ') : ''));
   ok(page.fehler.length === 0, 'keine Fehler im ganzen Durchlauf' + (page.fehler.length ? ': ' + page.fehler.join(' | ') : ''));
 
   await browser.close();

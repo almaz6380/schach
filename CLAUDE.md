@@ -10,16 +10,25 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 - **Wiederholbar:** Zwischen `/* SIM-START */` und `/* SIM-END */` kein `Math.random()`, kein `Date`, kein DOM.
   Nur `mulberry32`. Dieser Block läuft auch im Hintergrund-Arbeiter (als Blob) und in den Tests. Marker stehen lassen.
 - Keine Kosten, keine Schlüssel, kein fremdes Schachprogramm. Herkunft in `LIZENZEN.md`.
-- Deutsch für Texte, Kommentare, Commits. Hochformat, Handy zuerst. `localStorage` mit Präfix `sc_`, in try/catch.
+- Deutsch für Kommentare, Commits und als Schlüssel aller Texte. Hochformat, Handy zuerst. `localStorage` mit Präfix `sc_`, in try/catch.
+- **Jeder sichtbare Text** läuft über `tx('deutscher Text', …)` (Platzhalter `{0}`, `{1}`) oder steht im HTML mit `data-t`.
+  Neuer Text → in **alle 13** `sprachen/xx.js` eintragen; `node tests/sprachen.test.js` meldet, was fehlt.
+  Gleiche deutsche Wörter mit verschiedener Bedeutung: `tx('Schach|Gebot')` (alles ab `|` wird auf Deutsch nicht gezeigt).
+- **Neue Datei** → in `sw.js` in `DATEIEN` eintragen und `VERSION` erhöhen, sonst fehlt sie ohne Internet.
 
 ## Dateien
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | Die ganze App |
+| `sprachen/xx.js` | Texte für 13 Sprachen (en es fr it pt tr pl ru uk zh ja ar hi): `SPRACHEN.xx = { "deutscher Text": "…", lektionen: [...] }`. Maschinell übersetzt |
+| `eroeffnungen.js` | 119 Eröffnungen `[deutscher Name, englischer Name, Züge in englischer Kurzschrift]` |
+| `lektionen.js` | 14 Lektionen der Schachschule `{fen, z: 'Zug Zug|Alternative', de: {titel, text, tipp, fertig}}` |
+| `sw.js` | Hilfsprogramm für den Betrieb ohne Internet (speichert alle Dateien, lädt im Hintergrund nach) |
 | `aufgaben.js` | Tages-Aufgaben (`f` Stellung, `n` Matt in n, `l` Lösung als Zugzahlen), vom Werkzeug erzeugt |
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
 | `tests/regeln.test.js` | Regeln (Zählprobe), Varianten, Stufen, Erklär-Modus, Aufgaben – ohne Browser |
-| `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgabe |
+| `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgaben, Uhr, Lernen, Erfolge, Flugmodus, Teilen, Sprachen |
+| `tests/sprachen.test.js` | Sucht alle Texte in `index.html` und prüft, dass jede Sprachdatei sie (mit denselben Platzhaltern) und alle Lektionen hat |
 | `bilder/` | Startseite, Tisch, Brett (8×8 und 6×6), Logo, Holzknopf, 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
 | `modelle/figuren.bin`, `.json` | 3D-Formen der sechs Figuren (Poly Haven „Chess Set“, CC0), gemacht mit `werkzeug/baue-figuren.mjs <chess_set_1k.gltf>` |
@@ -29,17 +38,19 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift: Georgia (Überschriften, Knöpfe). Knöpfe: Klasse `holz`
 (Holzknopf-Bild als `border-image`). Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
 3D: `Ansicht3D` lädt `modelle/figuren.*` (`this.modell`), Material Elfenbein/Ebenholz mit Lack, Goldringe nach Tabelle `RINGE`, warme Spiegelungen über `PMREMGenerator`. `BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
-Startseite `#menü`: Logo, „SCHACH“, Knöpfe Spielen / Tages-Aufgabe / Zu zweit. Einstellungen im Fenster `#neu`.
+Startseite `#menü`: Logo, „SCHACH“, Knöpfe Spielen / Tages-Aufgabe / Zu zweit / Lernen, unten Statistik / Erfolge / Einstellungen.
+Fenster: `#neu` (neue Partie), `#lernen`, `#liste` (Archiv, Lektionen, Erfolge), `#einst` (Brett, Ton, Vibration, Sprache), `#statistik`, `#geteilt`.
+Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBrett` selbst.
 
 ## Aufbau von `index.html`
 | Baustein | Aufgabe |
 | --- | --- |
-| `VARIANTEN`, `reihe960`, `geo` | Brettgröße, Aufstellung, Sonderregeln; Tabellen je Brettgröße |
-| `Stellung` | Brett beliebiger Größe (bis 8×8). `züge()`, `ziehe(z)`, `zurück()`, `ergebnis()`, `notation(z)` (deutsch: S L T D K), `fen()`, `ausFEN()` |
+| `VARIANTEN`, `reihe960`, `geo` | Brettgröße, Aufstellung, Sonderregeln (`atom`, `räuber`, `horde`/`start`, `hügel`, `dreiSchach`); Tabellen je Brettgröße |
+| `Stellung` | Brett beliebiger Größe (bis 8×8). `züge()`, `ziehe(z)`, `zurück()`, `ergebnis()`, `vorbei()`, `notation(z)` (deutsch: S L T D K), `fen()`, `ausFEN()`. Atom: Explosionen auf `this.knall` |
 | Zug als Zahl | `von | nach<<6 | Art<<12 | Umwandlung<<15`; Art 1 Doppelschritt, 2 en passant, 3/4 Rochade (dann ist „nach“ das Turmfeld) |
 | `bewerte`, `Rechner` | Bewertung; Suche mit Vertiefung, Tabelle, Nullzug, Ruhesuche. `wähle(st, stufe, rng)` |
 | `STUFEN` | Tiefe / Stellungsgrenze / Anteil Zufallszüge je Stufe 1–10 |
-| `analysiere`, `folgeAuswerten`, `aufzählung` | Erklär-Modus: Verlust je Zug, Note 0–3, Sätze „Das kostet …“, „Besser war …“ |
+| `analysiere`, `folgeAuswerten`, `aufzählung` | Erklär-Modus: Verlust je Zug, Note 0–3, deutsche Sätze `e.satz`/`e.besser` und dieselben Aussagen als Bausteine `e.sa`/`e.ba`, aus denen `satzText`/`besserText` jede Sprache bilden |
 | `prüfeMatt`, `auftrag` | Aufgaben prüfen; eine Schnittstelle für Arbeiter und Seite |
 | `Ansicht2D`, `Ansicht3D` | zeigen beide den Zustand `A`; `feldBei(x,y)`, `feldMitte(feld)`, `zeichne()` |
 | `PROFIL`, `PFERD`, `figurBild` | Figurenformen: Drehkörper in 3D, Schattenriss in 2D |
@@ -47,14 +58,22 @@ Startseite `#menü`: Logo, „SCHACH“, Knöpfe Spielen / Tages-Aufgabe / Zu zw
 | `erkläre`, `starteRück`, `zeigeRück` | Rückblick mit Pfeilen |
 | `starteAufgabe`, `aufgabeZug`, `merkeAufgabe` | Tages-Aufgabe; Datum → `aufgabeIndex`, Serie in `sc_serie` |
 | `nimmClipAuf` | Partie im Schnelldurchlauf auf 720×1280 zeichnen und mit `MediaRecorder` aufnehmen |
+| `tx`, `zeigZug`, `lekT`, `übersetzeSeite` | Sprache: Text holen, Figurenbuchstaben je Sprache (`FIGBUCHST`), Lektionstexte, `data-t` füllen. Die Sprache wählt ein kleines Skript ganz oben (gespeichert → `?sprache=` → Handy → Englisch) und lädt `sprachen/xx.js` |
+| `neueUhr`, `uhrTick` | Schachuhr (läuft mit `performance.now()`, außerhalb des SIM-Blocks) |
+| `merkeStatistik`, `ERÖFF`/`eröffnung` | Statistik (`sc_statistik`), Name der Eröffnung |
+| `starteLektion`, `zeigeArchiv`, `starteZeit`, `gefahren` | Schachschule (`sc_lektionen`), Archiv, auf Zeit (`sc_rekord`), Gefahren-Hilfe |
+| `ERFOLGE`, `erfolg(id)` | 21 Abzeichen (`sc_erfolge`), Einblendung oben |
+| `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
 | `window.SC` | Für Tests: `info()`, `tippe`, `feldPunkt`, `neuePartie`, … |
 
 Schalter: `?start`, `?auto` (Computer spielt auch für dich), `?tempo=`, `?variante=normal|s960|huegel|drei|mini`,
 `?stufe=`, `?spielerStufe=`, `?seed=`, `?farbe=weiss|schwarz`, `?modus=computer|zwei`, `?ansicht=2d|3d`,
-`?tag=2026-12-07` (Datum der Aufgabe), `?analyse=` (Stellungen je Zug im Erklär-Modus), `?neu` (Speicher leeren).
+`?tag=2026-12-07` (Datum der Aufgabe), `?analyse=` (Stellungen je Zug im Erklär-Modus), `?neu` (Speicher leeren),
+`?zeit=3+2|5|10` (Bedenkzeit), `?sprache=en` (Sprache), `?ohneSpeicher` (ohne Offline-Hilfsprogramm), Link `#p=…` (geteilte Partie).
+Varianten-Namen für `?variante=` zusätzlich: `atom`, `raeuber`, `horde`.
 
 ## Arbeitsweise
-- Vor jedem Commit: `node tests/regeln.test.js` (mit `SCHNELL=1` kürzer), dann im Ordner `python3 -m http.server 8766 &`
+- Vor jedem Commit: `node tests/regeln.test.js` (mit `SCHNELL=1` kürzer), `node tests/sprachen.test.js`, dann im Ordner `python3 -m http.server 8766 &`
   und `node tests/schach.test.js` (einige Minuten), danach die Bilder in `tests/screenshots/` ansehen.
 - Wer an `bewerte`, `STUFEN` oder `Rechner` dreht: Stufen-Zahlen vorher und nachher vergleichen.
 - Nach jeder größeren Änderung `UEBERGABE.md` nachführen.

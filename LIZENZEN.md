@@ -11,3 +11,5 @@
 | Töne | im Code erzeugt (WebAudio) | eigen |
 
 Die Varianten (Schach 960, Königshügel, Drei-Schach, kleines Brett) sind frei bekannte Spielregeln.
+Atomschach, Räuberschach und Horde ebenso. Eröffnungsnamen sind allgemein gebräuchliche Bezeichnungen, die Liste ist selbst geschrieben.
+Lektionen, Übersetzungen (`sprachen/`), Marmor- und Ebenholz-Brett: selbst geschrieben bzw. im Code erzeugt (eigen).

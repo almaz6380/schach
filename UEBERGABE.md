@@ -35,8 +35,20 @@ Der User fand das erste Design „eine Katastrophe“ und wählte **Edles Holz &
 Holzknöpfe, Holztisch, Ahorn-Walnuss-Brett (2D und als 3D-Textur), Elfenbein- und Ebenholz-Figuren im 2D-Brett.
 3D-Figuren: Der User hat Tripo gekündigt. Stattdessen Formen aus dem freien Set „Chess Set“ (Poly Haven, CC0), in Elfenbein/Ebenholz mit Goldringen (364 KB).
 
-## 6. Offen / nächste Schritte
+## 6. Großer Ausbau (07.12., sechs Etappen)
+Der User hat aus allen Vorschlägen **alles** gewählt. Gebaut und jeweils im simulierten Handy geprüft:
+1. **Spielen:** Schachuhr (3+2, 5, 10 Min), Statistik, Eröffnungsnamen (119), Atomschach, Räuberschach, Horde
+   (Zählproben stimmen mit den bekannten Zahlen überein).
+2. **Lernen:** Schachschule (14 Lektionen), Aufgaben-Archiv, Aufgaben auf Zeit, Gefahren-Hilfe.
+3. **Aussehen:** 3D drehen/zoomen, gleitende und fallende Figuren, Explosion, kippender König; Bretter Marmor und Ebenholz;
+   Vibration (geht im iPhone-Browser nicht), neue Klänge; 21 Erfolge.
+4. **Praktisch:** läuft ohne Internet (`sw.js`), Partie als Link teilen.
+5. **Sprachen:** 14 Sprachen inkl. Arabisch von rechts nach links, Figurenbuchstaben je Sprache.
+   **Maschinell übersetzt, nicht gegengelesen.** Eröffnungsnamen gibt es nur deutsch und englisch (andere Sprachen zeigen englisch).
+6. Anleitungen nachgeführt.
+
+## 7. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
-   (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)?
-2. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, weitere Varianten
-   (Räuberschach, Atomschach brauchen eigene Zugregeln), Offline-Betrieb.
+   (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
+2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
+3. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, schönere Bilder für Marmor/Ebenholz.

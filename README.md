@@ -1,26 +1,36 @@
 # Schach
 
 Schach fürs Handy als **eine HTML-Datei**: ohne Anmeldung, ohne Werbung, ohne Server, ohne Schlüssel.
+Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen**.
 
 ## Was die App von den großen Schach-Seiten abhebt
 - **Erklär-Modus in einfachen Worten:** Nach der Partie zeigt die App deinen größten Fehler mit roten und grünen
   Pfeilen und einem Satz wie „Das kostet die Dame – besser war Sf6“. Ohne Zahlen-Kauderwelsch.
-- **Varianten mit einem Tipp:** Normal, Schach 960, Königshügel, Drei-Schach und Mini 6×6.
-- **2D oder 3D**, jederzeit umschaltbar (Knopf oben rechts).
-- **Tages-Aufgabe:** jeden Tag ein Matt in 2 oder 3, für alle gleich, ein Versuch, Serie wird gezählt, Ergebnis teilbar.
-- **Clip-Aufnahme:** die eigene Partie als Video im Hochformat (720×1280) für TikTok und Reels.
+- **Acht Varianten mit einem Tipp:** Normal, Schach 960, Königshügel, Drei-Schach, Mini 6×6, Atomschach, Räuberschach, Horde.
+- **2D oder 3D**, jederzeit umschaltbar (Knopf oben rechts). In 3D: mit einem Finger drehen, mit zwei Fingern zoomen;
+  Figuren gleiten, geschlagene fallen, beim Matt kippt der König.
+- **Lernen:** Schachschule (14 Lektionen zum Mitmachen), Aufgaben-Archiv (156 Matt-Aufgaben), Aufgaben auf Zeit (3 Minuten),
+  Tages-Aufgabe mit Serie. Auf Wunsch zeigt die Gefahren-Hilfe bedrohte Figuren rot.
+- **Schachuhr** (3+2, 5, 10 Minuten), **Statistik** je Stufe und Variante, **Eröffnungsnamen** während der Partie, **21 Erfolge**.
+- **Drei Bretter:** Holz & Gold, Marmor, Ebenholz. Vibration (nicht auf dem iPhone) und Klänge.
+- **Teilen:** Partie als Link (der Empfänger spielt weiter oder sieht zu), Clip als Video im Hochformat (720×1280).
 
 ## Spielen
-Spielen: **https://almaz6380.github.io/schach/** (sobald GitHub Pages eingeschaltet ist).
-
+**https://almaz6380.github.io/schach/**
 
 Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:8766/` öffnen.
 
 ## Bedienung
 - Figur antippen, dann Zielfeld antippen. Im flachen Brett geht auch Ziehen mit dem Finger.
 - Rochade: König auf sein Zielfeld tippen (bei Schach 960 auf den Turm, wenn der König nur einen Schritt geht).
-- Unten: **Zurück** (nimmt deinen und den Computerzug zurück), **Tipp** (grüner Pfeil), **Drehen**, **Aufgeben**.
+- Unten: **Zurück** (nimmt deinen und den Computerzug zurück), **Tipp** (grüner Pfeil), **Drehen**, **Teilen**, **Aufgeben**.
 - Die laufende Partie wird gespeichert und lässt sich im Menü fortsetzen.
+
+## Sprachen
+Deutsch, Englisch, Spanisch, Französisch, Italienisch, Portugiesisch, Türkisch, Polnisch, Russisch, Ukrainisch,
+Chinesisch, Japanisch, Arabisch (von rechts nach links), Hindi. Die App nimmt die Sprache des Handys; umstellen unter
+Einstellungen → Sprache. Die Figurenbuchstaben der Züge folgen der Sprache (z. B. Nf3 auf Englisch).
+**Die Übersetzungen sind maschinell und noch nicht von Muttersprachlern gegengelesen.**
 
 ## Varianten
 | Variante | Regel |
@@ -30,6 +40,9 @@ Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:876
 | Königshügel | gewinnt auch, wer seinen König auf eines der vier goldenen Mittelfelder bringt |
 | Drei-Schach | gewinnt auch, wer dem Gegner dreimal Schach gibt |
 | Mini 6×6 | kleines Brett ohne Läufer, Bauern gehen nur einen Schritt, keine Rochade |
+| Atomschach | beim Schlagen explodiert alles ringsum außer Bauern; wessen König in die Luft fliegt, verliert |
+| Räuberschach | Schlagzwang; wer keine Figuren oder keine Züge mehr hat, gewinnt; der König ist eine normale Figur |
+| Horde | Weiß hat 36 Bauern und gewinnt durch Matt, Schwarz muss alle Bauern schlagen |
 
 ## Computer
 Eigener Schach-Rechner (kein fremdes Programm), zehn Stufen. Er rechnet im Hintergrund, damit nichts ruckelt.
