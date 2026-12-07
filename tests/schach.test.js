@@ -26,7 +26,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(page.fehler.length === 0, 'keine Fehler beim Laden' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
   ok(await page.isVisible('#mSpielen') && await page.isVisible('#mTag') && await page.isVisible('#mZwei'), 'Startseite mit Spielen, Tages-Aufgabe und Zu zweit erscheint');
   ok(await warte(page, () => ['brett', 'brett6', 'tisch', 'logo', 'wk', 'wd', 'wt', 'wl', 'ws', 'wb', 'sk', 'sd', 'st', 'sl', 'ss', 'sb'].every(n => SC.BILD[n]), null, 20000), 'alle 16 Bilder (Brett, Tisch, Logo, Figuren) sind geladen');
-  ok((await page.$$('#wVariante button')).length === 5, 'fünf Varianten zur Auswahl');
+  ok((await page.$$('#wVariante button')).length === 8, 'acht Varianten zur Auswahl');
   await bild(page, '1-menue');
   await page.click('#mSpielen'); ok(await page.isVisible('#los'), '„Spielen“ öffnet das Fenster „Neue Partie“'); await bild(page, '1b-neue-partie');
   await page.click('[data-variante=mini]'); await page.click('[data-modus=zwei]'); ok(await page.evaluate(() => SC.E.vname === 'mini' && SC.E.modus === 'zwei') && !(await page.isVisible('#stufe')), 'Variante und Spielart lassen sich wählen, Stufe verschwindet bei „Zu zweit“');
@@ -63,8 +63,19 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#umwandlung [data-umw="2"]'); await ruhe(page); i = await info(page); ok(i.fen.startsWith('N3k3'), 'gewählte Figur (Springer) steht auf dem Brett');
   await zieh(page, 'e8', 'e7'); await ruhe(page); await zieh(page, 'e1', 'g1'); await ruhe(page); i = await info(page); ok(i.texte[2] === '0-0' && / w | b /.test(i.fen) && i.fen.includes('R4RK1'), 'kurze Rochade durch Tippen auf das Zielfeld des Königs');
 
+  console.log('Schachuhr, Eröffnungen, Statistik');
+  page = await neu('neu&tempo=60&ansicht=2d', page);
+  await page.click('#mSpielen'); await page.click('[data-modus=zwei]'); await page.click('[data-zeit="3+2"]'); await page.click('#los');
+  ok(await page.isVisible('#sUnten .uhr') && (await page.textContent('#sUnten .uhr')) === '3:00', 'Uhren erscheinen mit 3:00');
+  await zieh(page, 'e2', 'e4'); await ruhe(page); await zieh(page, 'c7', 'c5'); await ruhe(page);
+  ok((await page.textContent('#status small')) === 'Sizilianische Verteidigung', 'Eröffnung wird erkannt: ' + await page.textContent('#status small'));
+  ok(await warte(page, () => SC.info().ende && SC.info().ende.grund === 'zeit', null, 30000), 'wer nicht zieht, verliert auf Zeit'); i = await info(page); ok(i.ende.sieger === 1, 'Weiß war am Zug und hat verloren');
+  await warte(page, () => document.getElementById('ergebnis').classList.contains('an')); await bild(page, '4b-zeit');
+  await page.click('#eMenü'); await page.click('#sStat'); ok((await page.textContent('#statInhalt')).includes('Normal') && (await page.textContent('#statInhalt')).includes('Partien zu zweit'), 'Statistik zählt die Partie'); await bild(page, '4c-statistik');
+  await page.click('#statZurück');
+
   console.log('Ganze Partien in allen Varianten (Computer gegen Computer, beschleunigt)');
-  for (const v of ['normal', 's960', 'huegel', 'drei', 'mini']) {
+  for (const v of ['normal', 's960', 'huegel', 'drei', 'mini', 'atom', 'raeuber', 'horde']) {
     page = await neu(`start&auto&tempo=25&variante=${v}&stufe=4&spielerStufe=2&seed=11&ansicht=2d`, page);
     const fertig = await warte(page, () => !!SC.info().ende, null, 180000); i = await info(page);
     ok(fertig && page.fehler.length === 0, `${i.vname}: Partie endet nach ${Math.ceil(i.züge / 2)} Zügen (${i.ende && i.ende.grund})` + (page.fehler.length ? ' FEHLER ' + page.fehler[0] : ''));

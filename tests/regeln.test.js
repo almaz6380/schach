@@ -22,6 +22,18 @@ const proben = [
   ['Schach 960, Prüfstellung', 'bqnb1rkr/pp3ppp/3ppn2/2p5/5P2/P2P4/NPP1P1PP/BQ1BNRKR w HFhf - 2 9', [21, 528, 12189]],
 ];
 for (const [name, fen, soll] of proben) { const st = Stellung.ausFEN(fen); const ist = soll.map((_, i) => zähle(st, i + 1)); ok(ist.join() === soll.join(), name + ': ' + ist.join(' / ')); }
+for (const [vn, soll] of [['atom', [20, 400, 8902, 197326]], ['raeuber', [20, 400, 8067, 153299]], ['horde', [8, 128, 1274, 23310]]]) {
+  const st = new Stellung(vn); const ist = soll.map((_, i) => zähle(st, i + 1)); ok(ist.join() === soll.join(), VARIANTEN[vn].name + ', Grundstellung: ' + ist.join(' / ')); }
+for (const vn of ['atom', 'raeuber', 'horde']) { const st = new Stellung(vn); const f0 = st.fen(), k0 = st.key(), rng = mulberry32(3); let gut = true;
+  for (let i = 0; i < 200; i++) { const zs = st.züge(); if (!zs.length || st.ergebnis()) break; st.ziehe(zs[(rng() * zs.length) | 0]); const k = st.key(); st._schlüssel(); if (st.key() !== k) gut = false; }
+  while (st.stapel.length) st.zurück(); ok(gut && st.fen() === f0 && st.key() === k0, VARIANTEN[vn].name + ': Zufallspartie vor und zurück bleibt stimmig'); }
+{ let st = new Stellung('atom'); spiele(st, 'Sf3 f6 Sg5 d6 Sxh7'); ok(!st.b[62] && !st.b[63] && !st.b[55] && st.b[54] === 9, 'Atomschach: Schlagen sprengt die Nachbarn weg, Bauern bleiben stehen');
+  st = Stellung.ausFEN('4k3/8/8/8/8/8/3q4/4K3 w - - 0 1', 'atom'); ok(!st.züge().some(z => st.notation(z) === 'Kxd2'), 'Atomschach: der König darf nicht schlagen');
+  st = Stellung.ausFEN('4k3/4r3/8/8/8/8/8/4RK2 b - - 0 1', 'atom'); spiele(st, 'Txe1'); const e = st.ergebnis(); ok(e && e.sieger === 1 && e.grund === 'atom', 'Atomschach: Explosion neben dem König gewinnt'); }
+{ const st = Stellung.ausFEN('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', 'raeuber'); ok(st.züge().length === 1, 'Räuberschach: Schlagzwang');
+  const s2 = Stellung.ausFEN('8/8/8/8/8/8/8/k6P b - - 0 1', 'raeuber'); s2.b[0] = 0; ok(s2.ergebnis().sieger === 1, 'Räuberschach: wer nichts mehr hat, gewinnt'); }
+{ const st = Stellung.ausFEN('4k3/8/8/8/8/8/8/P7 b - - 0 1', 'horde'); spiele(st, 'Kd7'); ok(st.züge().some(z => st.notation(z) === 'a3'), 'Horde: Bauern dürfen von der ersten Reihe zwei Felder ziehen');
+  const s2 = Stellung.ausFEN('4k3/8/8/8/8/8/1q6/P7 b - - 0 1', 'horde'); spiele(s2, 'Dxa1'); ok(s2.ergebnis().grund === 'horde', 'Horde: alle weißen Bauern geschlagen ⇒ Schwarz gewinnt'); }
 { const st = new Stellung('normal'); const f0 = st.fen(), k0 = st.key(); const rng = mulberry32(7); let gut = true;
   for (let i = 0; i < 300; i++) { const zs = st.züge(); if (!zs.length || st.ergebnis()) break; st.ziehe(zs[(rng() * zs.length) | 0]); const k = st.key(); st._schlüssel(); if (st.key() !== k) gut = false; if (Stellung.ausFEN(st.fen()).fen() !== st.fen()) gut = false; }
   while (st.stapel.length) st.zurück(); ok(gut, 'Stellungsschlüssel und Stellungstext bleiben über 300 Zufallszüge stimmig'); ok(st.fen() === f0 && st.key() === k0, 'alle Züge zurückgenommen ⇒ wieder Grundstellung'); }
