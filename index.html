@@ -761,6 +761,8 @@ class Ansicht2D {
 }
 
 /* ---------- Räumliches Brett ---------- */
+// Goldringe je Figur: [Höhe, Radius] in Feldgrößen, an den Kragen der Poly-Haven-Formen gemessen
+const RINGE = { 1: [[.455, .125]], 2: [[.205, .195]], 3: [[.675, .163]], 4: [[.2, .245], [.64, .17]], 5: [[.81, .175], [.23, .25]], 6: [[.77, .175], [.23, .265]] };
 class Ansicht3D {
   constructor(cv) {
     this.cv = cv; const R = this.R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
@@ -771,9 +773,25 @@ class Ansicht3D {
     Object.assign(sonne.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.02; sonne.shadow.radius = 4; this.szene.add(sonne);
     const gegen = new THREE.DirectionalLight(0xffc98a, 0.6); gegen.position.set(5, 6, -6); this.szene.add(gegen);
     this.gruppe = new THREE.Group(); this.szene.add(this.gruppe);
-    this.matW = new THREE.MeshStandardMaterial({ color: 0xf2e4c6, roughness: 0.3, metalness: 0.02 });
-    this.matS = new THREE.MeshStandardMaterial({ color: 0x2c1c14, roughness: 0.26, metalness: 0.1 });
-    this.geo = {}; this.figur = []; this.marken = new THREE.Group(); this.gruppe.add(this.marken); this.gast = null;
+    this.matW = new THREE.MeshPhysicalMaterial({ color: 0xf1e2c2, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    this.matS = new THREE.MeshPhysicalMaterial({ color: 0x2a1910, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+    this.geo = {}; this.figur = []; this.marken = new THREE.Group(); this.gruppe.add(this.marken); this.gast = null; this.modell = null;
+    // warme Umgebung für Spiegelungen (aus einer kleinen Szene erzeugt, nichts wird geladen)
+    try { const pm = new THREE.PMREMGenerator(R), um = new THREE.Scene(), kug = new THREE.SphereGeometry(10, 32, 16), farbe = [];
+      const pos = kug.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 10, c = new THREE.Color().setHSL(.08, .55, Math.max(.04, .1 + y * .32)); farbe.push(c.r, c.g, c.b); }
+      kug.setAttribute('color', new THREE.Float32BufferAttribute(farbe, 3)); um.add(new THREE.Mesh(kug, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+      for (const [x, y, z, b, h, st] of [[-6, 5, 4, 5, 3, 3], [5, 4, -3, 3, 2, 1.6], [0, 9, 0, 6, 1, 2]]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .82, .58).multiplyScalar(st), side: THREE.DoubleSide })); l.position.set(x, y, z); l.lookAt(0, 0, 0); um.add(l); }
+      this.szene.environment = pm.fromScene(um, 0.02).texture; this.szene.environmentIntensity = .55; } catch {}
+    this.matGold = new THREE.MeshStandardMaterial({ color: 0xd9a74f, roughness: 0.25, metalness: 1 });
+    // echte Figurenformen laden (freies Schachset von Poly Haven, CC0); bis dahin die einfachen Formen
+    Promise.all([fetch('modelle/figuren.json').then(r => r.json()), fetch('modelle/figuren.bin').then(r => r.arrayBuffer())]).then(([kopf, buf]) => {
+      const T = { b: 1, s: 2, l: 3, t: 4, d: 5, k: 6 }, m = {}; let o = 0;
+      for (const n of kopf.reihenfolge) { const f = kopf.figuren[n], geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, o, f.punkte * 3), 3)); o += f.punkte * 12;
+        geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(buf, o, f.punkte * 3), 3)); o += f.punkte * 12;
+        geo.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, o, f.dreiecke * 3), 1)); o += Math.ceil(f.dreiecke * 6 / 4) * 4; m[T[n]] = geo; }
+      this.modell = m; for (const f of this.figur) if (f) this.gruppe.remove(f); this.figur = []; this.gezeigt = -1; this.px = 0; neuZeichnen();
+    }).catch(() => {});
     this.brettSchlüssel = ''; this.gezeigt = -1; this.px = 0; this.strahl = new THREE.Raycaster();
   }
   teile(t) {
@@ -789,8 +807,13 @@ class Ansicht3D {
     else if (t === 3) kugel(.04, 0, .905, 0);
     return this.geo[t] = l;
   }
-  baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW; for (const geo of this.teile(p & 7)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); }
-    if ((p & 7) === 2) g.rotation.y = p >> 3 ? Math.PI - .55 : .55; g.userData.p = p; return g; }
+  baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW, t = p & 7;
+    for (const geo of this.modell ? [this.modell[t]] : this.teile(t)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); }
+    if (this.modell) { for (const [y, r] of RINGE[t]) { const ring = new THREE.Mesh(this.ring(r), this.matGold); ring.rotation.x = Math.PI / 2; ring.position.y = y; g.add(ring); }
+      if (t === 2) g.rotation.y = p >> 3 ? -Math.PI / 2 - .5 : Math.PI / 2 - .5; }
+    else if (t === 2) g.rotation.y = p >> 3 ? Math.PI - .55 : .55;
+    g.userData.p = p; return g; }
+  ring(r) { const k = 'r' + r; return this.geo[k] || (this.geo[k] = new THREE.TorusGeometry(r, .011, 8, 40)); }
   baueBrett() {
     const bild = A.w === 8 ? BILD.brett : A.w === 6 ? BILD.brett6 : null; const key = A.w + 'x' + A.h + (A.dreh ? 'd' : '') + (A.hügel ? 'h' : '') + (bild ? 'b' : ''); if (key === this.brettSchlüssel) return; this.brettSchlüssel = key;
     if (this.brett) { this.gruppe.remove(this.brett); this.brett.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -817,21 +840,24 @@ class Ansicht3D {
     if (Math.round(r.width * dpr) === this.px || r.width < 10) return; this.px = Math.round(r.width * dpr); this.R.setPixelRatio(dpr); this.R.setSize(r.width, r.height, false);
     const k = this.kamera; k.clearViewOffset(); const el = 46 * Math.PI / 180, ziel = new THREE.Vector3(0, 0, A.h * .035), v = new THREE.Vector3(); k.aspect = r.width / r.height; k.updateProjectionMatrix();
     for (let d = 6; d < 40; d += 0.1) { k.position.set(0, Math.sin(el) * d, Math.cos(el) * d + ziel.z); k.lookAt(ziel); k.updateMatrixWorld(true); let passt = true;
-      for (const [x, y, z] of [[A.w / 2 + .3, 0, A.h / 2 + .3], [-A.w / 2 - .3, 0, A.h / 2 + .3], [A.w / 2 + .3, 0, -A.h / 2 - .3], [0, 1.15, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); if (Math.abs(v.x) > .985 || Math.abs(v.y) > .985) passt = false; }
+      for (const [x, y, z] of [[A.w / 2 + .3, 0, A.h / 2 + .3], [-A.w / 2 - .3, 0, A.h / 2 + .3], [A.w / 2 + .3, 0, -A.h / 2 - .3], [0, 1.4, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); if (Math.abs(v.x) > .985 || Math.abs(v.y) > .985) passt = false; }
       if (passt) break; }
     // Brett in die Mitte der Fläche rücken
-    let oben = -9, unten = 9; for (const [x, y, z] of [[0, 1.15, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); oben = Math.max(oben, v.y); unten = Math.min(unten, v.y); }
+    let oben = -9, unten = 9; for (const [x, y, z] of [[0, 1.4, -A.h / 2 + .5], [0, -.3, A.h / 2 + .3]]) { v.set(x, y, z).project(k); oben = Math.max(oben, v.y); unten = Math.min(unten, v.y); }
     k.setViewOffset(r.width, r.height, 0, -(oben + unten) / 4 * r.height, r.width, r.height);
     this.gezeigt = -1;
   }
   feldBei(x, y) {
     this.größe(); const r = this.r, m = new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1); this.strahl.setFromCamera(m, this.kamera);
+    let boden = -1; const t = this.strahl.intersectObject(this.platte);
+    if (t.length) { const p = this.gruppe.worldToLocal(t[0].point.clone()), f = Math.floor(p.x + A.w / 2), rr = Math.floor(A.h / 2 - p.z); if (f >= 0 && rr >= 0 && f < A.w && rr < A.h) boden = rr * A.w + f; }
+    // Ist eine Figur gewählt und liegt unter dem Finger eines ihrer Zielfelder, zählt das Feld
+    if (boden >= 0 && A.ziele.includes(boden)) return boden;
     const fig = this.figur.filter(Boolean), tr = this.strahl.intersectObjects(fig, true);
     if (tr.length) { let o = tr[0].object; while (o && o.userData.feld === undefined) o = o.parent; if (o) return o.userData.feld; }
-    const t = this.strahl.intersectObject(this.platte); if (!t.length) return -1; const p = this.gruppe.worldToLocal(t[0].point.clone());
-    const f = Math.floor(p.x + A.w / 2), rr = Math.floor(A.h / 2 - p.z); return f < 0 || rr < 0 || f >= A.w || rr >= A.h ? -1 : rr * A.w + f;
+    return boden;
   }
-  feldMitte(feld) { this.größe(); this.gruppe.updateMatrixWorld(true); const v = this.pos(feld, new THREE.Vector3()); this.gruppe.localToWorld(v); v.project(this.kamera); return { x: this.r.left + (v.x + 1) / 2 * this.r.width, y: this.r.top + (1 - v.y) / 2 * this.r.height }; }
+  feldMitte(feld) { this.größe(); this.gruppe.updateMatrixWorld(true); const v = this.pos(feld, new THREE.Vector3()); if (A.b[feld] && !A.ziele.includes(feld)) v.y = .35; /* auf den Körper der Figur zeigen */ this.gruppe.localToWorld(v); v.project(this.kamera); return { x: this.r.left + (v.x + 1) / 2 * this.r.width, y: this.r.top + (1 - v.y) / 2 * this.r.height }; }
   baueMarken() {
     const m = this.marken; while (m.children.length) { const o = m.children.pop(); o.geometry.dispose(); o.material.dispose(); }
     const flach = (geo, farbe, alpha, feld, y) => { const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: alpha, depthWrite: false })); o.rotation.x = -Math.PI / 2; this.pos(feld, o.position); o.position.y = y; m.add(o); return o; };

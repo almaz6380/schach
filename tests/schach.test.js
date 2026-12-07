@@ -46,6 +46,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
   console.log('3D-Ansicht');
   await page.click('#bAnsicht'); ok((await info(page)).ansicht === '3d' && await page.isVisible('#c3') && !(await page.isVisible('#c2')), 'Umschalten auf 3D');
+  ok(await warte(page, () => !!(SC.drei() && SC.drei().modell && SC.drei().modell[2]), null, 30000), 'echte 3D-Figuren (Poly Haven) sind geladen');
   await page.waitForTimeout(800);
   { const n = (await info(page)).züge; await zieh(page, 'd2', 'd4'); ok(await warte(page, k => SC.info().züge >= k + 2 && !SC.P.denkt, n), 'Ziehen durch Antippen klappt auch in 3D'); i = await info(page); ok(i.texte[n] === 'd4', 'der richtige Zug wurde erkannt (' + i.texte[n] + ')'); }
   await ruhe(page); await tipp(page, F('c1')); await page.waitForTimeout(500); await bild(page, '3-auswahl-3d');

@@ -1,0 +1,43 @@
+{
+ "quelle": "Chess Set von Riley Queen, Poly Haven, CC0",
+ "reihenfolge": [
+  "b",
+  "s",
+  "l",
+  "t",
+  "d",
+  "k"
+ ],
+ "figuren": {
+  "b": {
+   "punkte": 1028,
+   "dreiecke": 1640,
+   "höhe": 0.741
+  },
+  "s": {
+   "punkte": 1705,
+   "dreiecke": 2662,
+   "höhe": 1.034
+  },
+  "l": {
+   "punkte": 1838,
+   "dreiecke": 2924,
+   "höhe": 1.184
+  },
+  "t": {
+   "punkte": 2016,
+   "dreiecke": 2976,
+   "höhe": 0.835
+  },
+  "d": {
+   "punkte": 1827,
+   "dreiecke": 2940,
+   "höhe": 1.251
+  },
+  "k": {
+   "punkte": 2643,
+   "dreiecke": 4172,
+   "höhe": 1.31
+  }
+ }
+}

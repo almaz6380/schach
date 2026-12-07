@@ -33,11 +33,10 @@ Stufe 10 rechnet etwa eine halbe Sekunde je Zug (auf dem Testrechner; auf dem Ha
 Der User fand das erste Design „eine Katastrophe“ und wählte **Edles Holz & Gold**. Er hat 8 Bilder erzeugt
 (Prompts siehe Verlauf; Vorlagen in `bilder/vorlagen/`). Eingebaut: Startseite mit Kaminzimmer-Bild und Logo,
 Holzknöpfe, Holztisch, Ahorn-Walnuss-Brett (2D und als 3D-Textur), Elfenbein- und Ebenholz-Figuren im 2D-Brett.
-Die 3D-Figuren sind noch einfache Drehkörper aus dem Code (nur umgefärbt).
+3D-Figuren: Der User hat Tripo gekündigt. Stattdessen Formen aus dem freien Set „Chess Set“ (Poly Haven, CC0), in Elfenbein/Ebenholz mit Goldringen (364 KB).
 
 ## 6. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)?
-2. **3D-Figuren** als echte Modelle (z. B. Tripo) im Stil der Elfenbein/Ebenholz-Bilder.
-3. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, weitere Varianten
+2. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, weitere Varianten
    (Räuberschach, Atomschach brauchen eigene Zugregeln), Offline-Betrieb.

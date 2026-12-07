@@ -22,12 +22,13 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgabe |
 | `bilder/` | Startseite, Tisch, Brett (8×8 und 6×6), Logo, Holzknopf, 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
+| `modelle/figuren.bin`, `.json` | 3D-Formen der sechs Figuren (Poly Haven „Chess Set“, CC0), gemacht mit `werkzeug/baue-figuren.mjs <chess_set_1k.gltf>` |
 | `lib/`, `icons/`, `manifest.webmanifest` | three.js, Symbol, Startbildschirm |
 
 ## Aussehen „Edles Holz & Gold“ (vom User am 07.12. gewählt)
 Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift: Georgia (Überschriften, Knöpfe). Knöpfe: Klasse `holz`
 (Holzknopf-Bild als `border-image`). Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
-`BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
+3D: `Ansicht3D` lädt `modelle/figuren.*` (`this.modell`), Material Elfenbein/Ebenholz mit Lack, Goldringe nach Tabelle `RINGE`, warme Spiegelungen über `PMREMGenerator`. `BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
 Startseite `#menü`: Logo, „SCHACH“, Knöpfe Spielen / Tages-Aufgabe / Zu zweit. Einstellungen im Fenster `#neu`.
 
 ## Aufbau von `index.html`
