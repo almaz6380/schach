@@ -8,6 +8,7 @@
 | Goldringe, Ersatz-Figuren solange die Formen laden | im Code gezeichnet | eigen |
 | Schachregeln, Computer-Gegner, Erklär-Modus | selbst geschrieben | eigen |
 | Tages-Aufgaben | vom eigenen Rechner aus Computer-Partien erzeugt (`werkzeug/baue-aufgaben.mjs`) | eigen |
+| Schrift in `schrift/` | Nunito von Vernon Adams u. a., über Fontsource (npm `@fontsource/nunito`) | SIL Open Font License 1.1, siehe `schrift/OFL.txt` |
 | Töne | im Code erzeugt (WebAudio) | eigen |
 
 Die Varianten (Schach 960, Königshügel, Drei-Schach, kleines Brett) sind frei bekannte Spielregeln.

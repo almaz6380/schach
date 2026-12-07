@@ -35,7 +35,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `lib/`, `icons/`, `manifest.webmanifest` | three.js, Symbol, Startbildschirm |
 
 ## Aussehen „Edles Holz & Gold“ (vom User am 07.12. gewählt)
-Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift: Georgia (Überschriften, Knöpfe). Knöpfe: Klasse `holz`
+Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift „Rund & kräftig“ (vom User am 07.12. gewählt): Nunito aus `schrift/` (Latein, Latein-Erweiterung, Kyrillisch), `--serif` = SchriftH (800, Überschriften, Knöpfe), `--sans` = SchriftT (700, Text). Für CJK, Arabisch und Hindi nimmt das Handy seine eigene Schrift. Knöpfe: Klasse `holz`
 (Holzknopf-Bild als `border-image`). Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
 3D: `Ansicht3D` lädt `modelle/figuren.*` (`this.modell`), Material Elfenbein/Ebenholz mit Lack, Goldringe nach Tabelle `RINGE`, warme Spiegelungen über `PMREMGenerator`. `BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
 Startseite `#menü` (vom User am 07.12. nach dem Vorbild großer Schach-Apps gewünscht, aber im eigenen Holz-&-Gold-Stil):

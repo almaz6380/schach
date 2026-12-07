@@ -20,9 +20,16 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  :root { --gold: #e3bd6f; --gold2: #b8893c; --elfenbein: #f4e9d2; --leise: #c9b493; --holz: #2a1a10; --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+  :root { --gold: #e3bd6f; --gold2: #b8893c; --elfenbein: #f4e9d2; --leise: #c9b493; --holz: #2a1a10; --serif: 'SchriftH', Georgia, serif; --sans: 'SchriftT', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  /* Schrift „Rund & kräftig“: Nunito (SIL OFL) in schrift/, Überschriften 800, Text 700; andere Schriftzeichen nimmt das Handy */
+  @font-face { font-family: 'SchriftH'; font-display: swap; src: url(schrift/nunito-latin-800.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'SchriftH'; font-display: swap; src: url(schrift/nunito-latin-ext-800.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'SchriftH'; font-display: swap; src: url(schrift/nunito-cyrillic-800.woff2) format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family: 'SchriftT'; font-display: swap; src: url(schrift/nunito-latin-700.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'SchriftT'; font-display: swap; src: url(schrift/nunito-latin-ext-700.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'SchriftT'; font-display: swap; src: url(schrift/nunito-cyrillic-700.woff2) format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
   #brett, #zugliste, .uhr, #umwandlung { direction: ltr; }
-  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--elfenbein); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--elfenbein); font-family: var(--sans);
     background: #120a06 url(bilder/tisch.webp) center / cover no-repeat;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; touch-action: manipulation; cursor: pointer; }
@@ -32,14 +39,14 @@
     color: var(--elfenbein); font-family: var(--serif); text-shadow: 0 1px 2px rgba(0,0,0,.85); filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); }
   .holz:active { transform: scale(.97); filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)) brightness(1.15); }
   .holz:disabled { opacity: .4; }
-  .holz small { display: block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 1px; text-shadow: 0 1px 2px #000; }
+  .holz small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 1px; text-shadow: 0 1px 2px #000; }
 
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   #oben { width: 100%; max-width: 560px; box-sizing: border-box; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 8px 8px 2px; gap: 4px; }
   #oben .holz { height: 46px; padding: 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
   #bAnsicht { color: var(--gold); }
   #status { text-align: center; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); text-shadow: 0 2px 6px #000; padding: 0 4px; }
-  #status small { display: block; font-family: system-ui, sans-serif; font-size: 12px; color: var(--leise); margin-top: 1px; }
+  #status small { display: block; font-family: var(--sans); font-size: 12px; color: var(--leise); margin-top: 1px; }
   .streifen { width: calc(100% - 20px); max-width: 540px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 5px 12px; margin: 6px 0; min-height: 34px; font-size: 14px;
     border-radius: 12px; background: linear-gradient(180deg, rgba(48,30,18,.82), rgba(26,16,9,.82)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.28), 0 4px 12px rgba(0,0,0,.35); }
   .streifen .wer { font-family: var(--serif); font-size: 16px; white-space: nowrap; }
@@ -83,7 +90,7 @@
   #rückText, #schuleText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
     background: linear-gradient(180deg, rgba(52,33,20,.92), rgba(28,17,10,.92)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35), 0 6px 16px rgba(0,0,0,.4); }
   #schuleText b.kopf, #rückText b.kopf { display: block; font-family: var(--serif); font-size: 17px; font-weight: 400; margin-bottom: 3px; }
-  #rückText .marke { display: inline-block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; color: #1d1206; }
+  #rückText .marke { display: inline-block; font-family: var(--sans); font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; color: #1d1206; }
   .m0 { background: #8fcf8f; } .m1 { background: #d9b44a; } .m2 { background: #e08a3c; } .m3 { background: #d8453a; color: #fff !important; }
   #rückText .besser { color: #b5e3a6; }
   #schule { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; margin-top: auto; }
@@ -157,12 +164,12 @@
   .titel::before, .titel::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(227,189,111,.5), transparent); }
   .reihe { display: flex; gap: 6px; } .gitter { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .wahl { flex: 1; border-radius: 12px; padding: 9px 6px; font-family: var(--serif); font-size: 15px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.28); color: var(--elfenbein); }
-  .wahl small { display: block; font-family: system-ui, sans-serif; font-size: 11px; opacity: .75; margin-top: 2px; }
+  .wahl small { display: block; font-family: var(--sans); font-size: 11px; opacity: .75; margin-top: 2px; }
   .wahl.an { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; box-shadow: 0 0 14px rgba(227,189,111,.35); }
   .wahl.an small { opacity: .85; }
   #wVariante .wahl:first-child, #wVariante .wahl:last-child:nth-child(even) { grid-column: 1 / 3; }
   #stufe { align-items: center; } #stufe button { flex: 0 0 52px; height: 46px; padding: 0; font-size: 26px; color: var(--gold); }
-  #stText { flex: 1; font-family: var(--serif); font-size: 17px; } #stText small { display: block; font-family: system-ui, sans-serif; font-size: 11px; color: var(--leise); }
+  #stText { flex: 1; font-family: var(--serif); font-size: 17px; } #stText small { display: block; font-family: var(--sans); font-size: 11px; color: var(--leise); }
   .gross { display: block; width: 100%; height: 66px; margin: 14px 0 4px; font-size: 21px; }
   .klein { display: inline-block; min-width: 46%; height: 52px; margin: 4px 1%; font-size: 15px; box-sizing: border-box; padding: 0 4px; vertical-align: top; }
   a.klein { text-decoration: none; line-height: 26px; }
@@ -934,12 +941,18 @@ const PFERD_ROH = [[-.2, .17], [-.2, .3], [-.14, .4], [-.1, .46], [-.19, .43], [
 function glätte(pts, n) { for (let k = 0; k < n; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } pts = o; } return pts; }
 const PFERD = glätte(PFERD_ROH, 2);
 const MASS2D = [0, .95, .9, .84, .97, .82, .76];
+const BAUER = .84; // Bauern kleiner als die anderen Figuren (2D und 3D), Wunsch des Users
 const bilder = {};
 function figurBild(p, px) {
   const key = p + '_' + px; if (bilder[key]) return bilder[key];
   const cv = document.createElement('canvas'); cv.width = cv.height = px;
   const spr = BILD[(p >> 3 ? 's' : 'w') + BUCHST[p & 7]];
-  if (spr) { const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(spr, 0, 0, px, px); return bilder[key] = cv; } const c = cv.getContext('2d'), t = p & 7, schwarz = p >> 3, s = px * MASS2D[t];
+  if (spr) { const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+    // kräftiger: dunkler Rand ringsum (Umriss), dann die Figur mit mehr Kontrast
+    const r = Math.max(1, px * .018), um = document.createElement('canvas'); um.width = um.height = px; const u = um.getContext('2d');
+    u.drawImage(spr, 0, 0, px, px); u.globalCompositeOperation = 'source-in'; u.fillStyle = p >> 3 ? '#0b0604' : '#3a2412'; u.fillRect(0, 0, px, px);
+    for (let i = 0; i < 12; i++) { const w = i / 12 * Math.PI * 2; c.drawImage(um, Math.cos(w) * r, Math.sin(w) * r); }
+    c.filter = p >> 3 ? 'contrast(1.2) saturate(1.15)' : 'contrast(1.12) saturate(1.15)'; c.drawImage(spr, 0, 0, px, px); c.filter = 'none'; return bilder[key] = cv; } const c = cv.getContext('2d'), t = p & 7, schwarz = p >> 3, s = px * MASS2D[t];
   c.translate(px / 2, px * 0.92); c.scale(s, -s);
   const g = c.createLinearGradient(-.34, 0, .34, 0);
   if (schwarz) { g.addColorStop(0, '#62554d'); g.addColorStop(.4, '#3b322d'); g.addColorStop(1, '#191512'); } else { g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#f4ecda'); g.addColorStop(1, '#c9bb9c'); }
@@ -979,18 +992,18 @@ class Ansicht2D {
     tönung(A.wahl, 'rgba(90,170,120,.6)');
     for (const s of A.gefahr) { const [k, z] = this.ort(s); c.strokeStyle = 'rgba(232,58,40,.95)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .42, 0, Math.PI * 2); c.stroke(); }
     if (A.schach >= 0) { const [k, z] = this.ort(A.schach), g = c.createRadialGradient((k + .5) * q, (z + .5) * q, q * .1, (k + .5) * q, (z + .5) * q, q * .62); g.addColorStop(0, 'rgba(235,50,40,.95)'); g.addColorStop(1, 'rgba(235,50,40,0)'); c.fillStyle = g; c.fillRect(k * q, z * q, q, q); }
-    c.font = `${Math.round(q * .19)}px Georgia, serif`; c.textBaseline = 'alphabetic';
+    c.font = `${Math.round(q * .19)}px SchriftH, Georgia, serif`; c.textBaseline = 'alphabetic';
     for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = (f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
     for (let i = 0; i < h; i++) { const r = A.dreh ? i : h - 1 - i; c.fillStyle = (r + (A.dreh ? w - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'left'; c.fillText(String(r + 1), q * .05, i * q + q * .2); }
     let t = 1; if (A.anim) { t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer); }
     const kippe = A.kippe ? Math.min(1, (jetzt - A.kippe.start) / 900) : 0;
     const weich = t * t * (3 - 2 * t), unterwegs = new Map(); if (A.anim && t < 1) for (const x of A.anim.teile) unterwegs.set(x.nach, x);
     const px = Math.round(q * 1.1), schatten = an => { c.shadowColor = an ? 'rgba(20,8,0,.55)' : 'transparent'; c.shadowBlur = an ? q * .09 : 0; c.shadowOffsetX = an ? q * .025 : 0; c.shadowOffsetY = an ? q * .04 : 0; };
-    const mal = (p, k, z, gross) => { if (!p) return; const b = figurBild(p, px), g = gross ? 1.3 : 1.08; schatten(true); c.drawImage(b, k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); schatten(false); };
+    const mal = (p, k, z, gross) => { if (!p) return; const b = figurBild(p, px), g = (gross ? 1.22 : 1.0) * ((p & 7) === 1 ? BAUER : 1); schatten(true); c.drawImage(b, k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); schatten(false); };
     const reihen = []; for (let s = 0; s < n; s++) { const p = A.b[s]; if (!p || unterwegs.has(s) || (A.zieh && A.zieh.bewegt && A.zieh.feld === s)) continue; const [k, z] = this.ort(s); reihen.push([z, k, p]); }
     reihen.sort((a, b) => a[0] - b[0]);
     for (const [z, k, p] of reihen) { if (A.kippe && (p & 7) === 6 && this.ort(A.kippe.feld)[0] === k && this.ort(A.kippe.feld)[1] === z) { const wk = 1 - Math.pow(1 - kippe, 3), b = figurBild(p, px);
-        c.save(); c.translate((k + .5) * q, (z + .9) * q); c.rotate(wk * 1.45 * (A.kippe.links ? -1 : 1)); schatten(true); c.drawImage(b, -q * .54, -q * 1.0, q * 1.08, q * 1.08); schatten(false); c.restore(); }
+        c.save(); c.translate((k + .5) * q, (z + .9) * q); c.rotate(wk * 1.45 * (A.kippe.links ? -1 : 1)); schatten(true); c.drawImage(b, -q * .5, -q * .93, q, q); schatten(false); c.restore(); }
       else mal(p, k, z); }
     for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(40,120,70,.8)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(60,140,90,.7)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
     if (A.anim && t < 1) { for (const g of A.anim.weg || []) { const [k, z] = this.ort(g.feld), a = Math.max(0, Math.min(1, (t - .35) / .65)); c.globalAlpha = 1 - a; mal(g.p, k, z + a * .15); c.globalAlpha = 1; }
@@ -1019,8 +1032,8 @@ class Ansicht3D {
     Object.assign(sonne.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.02; sonne.shadow.radius = 4; this.szene.add(sonne);
     const gegen = new THREE.DirectionalLight(0xffc98a, 0.6); gegen.position.set(5, 6, -6); this.szene.add(gegen);
     this.gruppe = new THREE.Group(); this.szene.add(this.gruppe);
-    this.matW = new THREE.MeshPhysicalMaterial({ color: 0xf1e2c2, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25 });
-    this.matS = new THREE.MeshPhysicalMaterial({ color: 0x2a1910, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+    this.matW = new THREE.MeshPhysicalMaterial({ color: 0xf6e3b8, roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.2 });
+    this.matS = new THREE.MeshPhysicalMaterial({ color: 0x1f1109, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.1 });
     this.geo = {}; this.figur = []; this.marken = new THREE.Group(); this.gruppe.add(this.marken); this.gast = null; this.modell = null;
     // warme Umgebung für Spiegelungen (aus einer kleinen Szene erzeugt, nichts wird geladen)
     try { const pm = new THREE.PMREMGenerator(R), um = new THREE.Scene(), kug = new THREE.SphereGeometry(10, 32, 16), farbe = [];
@@ -1056,9 +1069,9 @@ class Ansicht3D {
     else if (t === 3) kugel(.04, 0, .905, 0);
     return this.geo[t] = l;
   }
-  baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW, t = p & 7;
-    for (const geo of this.modell ? [this.modell[t]] : this.teile(t)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); }
-    if (this.modell) { for (const y of RINGE[t]) { const ring = new THREE.Mesh(this.ring(this.ringRadius(t, y)), this.matGold); ring.rotation.x = Math.PI / 2; ring.position.y = y; g.add(ring); }
+  baueFigur(p) { const g = new THREE.Group(), m = p >> 3 ? this.matS : this.matW, t = p & 7, k = new THREE.Group(); k.scale.setScalar(t === 1 ? .93 * BAUER : .93); g.add(k); // .93: Figuren etwas kleiner als das Feld
+    for (const geo of this.modell ? [this.modell[t]] : this.teile(t)) { const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; k.add(mesh); }
+    if (this.modell) { for (const y of RINGE[t]) { const ring = new THREE.Mesh(this.ring(this.ringRadius(t, y)), this.matGold); ring.rotation.x = Math.PI / 2; ring.position.y = y; k.add(ring); }
       if (t === 2) g.rotation.y = p >> 3 ? -Math.PI / 2 - .5 : Math.PI / 2 - .5; }
     else if (t === 2) g.rotation.y = p >> 3 ? Math.PI - .55 : .55;
     g.userData.p = p; return g; }
@@ -1075,7 +1088,7 @@ class Ansicht3D {
     for (let r = 0; r < h; r++) for (let f = 0; f < w; f++) { const x = f * q, y = (h - 1 - r) * q, hell = (f + r) % 2 === 1;
       if (!bild) { c.fillStyle = hell ? '#dcc9a2' : '#7a563f'; c.fillRect(x, y, q, q); }
       if (A.hügel && Math.abs(f - (w - 1) / 2) < 1 && Math.abs(r - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.45)'; c.fillRect(x, y, q, q); }
-      c.fillStyle = hell ? 'rgba(90,55,30,.8)' : 'rgba(240,222,190,.8)'; c.font = '24px Georgia, serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
+      c.fillStyle = hell ? 'rgba(90,55,30,.8)' : 'rgba(240,222,190,.8)'; c.font = '24px SchriftH, Georgia, serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
       const schreib = (text, tx, ty) => { c.save(); c.translate(tx, ty); if (A.dreh) c.rotate(Math.PI); c.fillText(text, 0, 0); c.restore(); };
       if (r === (A.dreh ? h - 1 : 0)) schreib('abcdefgh'[f], A.dreh ? x + 16 : x + q - 16, A.dreh ? y + 16 : y + q - 15);
       if (f === (A.dreh ? w - 1 : 0)) schreib(String(r + 1), A.dreh ? x + q - 14 : x + 14, A.dreh ? y + q - 17 : y + 17); }
@@ -1423,9 +1436,9 @@ function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (
 function miniBrett(cv, st, dreh) { const w = st.v.w, h = st.v.h, c = cv.getContext('2d'), q = cv.width / w; c.clearRect(0, 0, cv.width, cv.height);
   const bild = brettQuelle(w, h); if (bild) { c.imageSmoothingQuality = 'high'; c.drawImage(bild, 0, 0, w * q, h * q); }
   else for (let s = 0; s < w * h; s++) { c.fillStyle = ((s % w) + ((s / w) | 0)) % 2 ? HELL : DUNKEL; c.fillRect((s % w) * q, (h - 1 - ((s / w) | 0)) * q, q + 1, q + 1); }
-  const px = Math.round(q * 1.6), g = 1.08;
+  const px = Math.round(q * 1.6);
   for (let s = 0; s < w * h; s++) { const p = st.b[s]; if (!p) continue; let k = s % w, z = h - 1 - ((s / w) | 0); if (dreh) { k = w - 1 - k; z = h - 1 - z; }
-    c.drawImage(figurBild(p, px), k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); } }
+    const g = (p & 7) === 1 ? BAUER : 1; c.drawImage(figurBild(p, px), k * q + q * (1 - g) / 2, z * q + q * .94 - q * g * .988, q * g, q * g); } }
 function zeichneStartseite() {
   const serie = serieJetzt(), erf = lager.lies('erfolge', {}), nErf = ERFOLGE.filter(x => erf[x[0]]).length;
   $('kSerieZahl').textContent = serie; $('kSerie').classList.toggle('aus', !serie); $('kErfolgZahl').textContent = nErf;
@@ -1667,11 +1680,11 @@ async function nimmClipAuf() {
     if (BILD.tisch) { const t = BILD.tisch, f = Math.max(720 / t.width, 1280 / t.height); c.drawImage(t, (720 - t.width * f) / 2, (1280 - t.height * f) / 2, t.width * f, t.height * f); }
     c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 12;
     if (BILD.logo) c.drawImage(BILD.logo, 360 - 60, 40, 120, 120 * BILD.logo.height / BILD.logo.width);
-    c.fillStyle = '#e3bd6f'; c.font = '58px Georgia, serif'; c.fillText(tx('SCHACH').split('').join(' '), 360, 222);
-    c.fillStyle = '#c9b493'; c.font = 'italic 28px Georgia, serif'; c.fillText(tx(VARIANTEN[P.vname].name) + ' · ' + tx('{0} gegen {1}', wer(0), wer(1)), 360, 268);
+    c.fillStyle = '#e3bd6f'; c.font = '58px SchriftH, Georgia, serif'; c.fillText(tx('SCHACH').split('').join(' '), 360, 222);
+    c.fillStyle = '#c9b493'; c.font = 'italic 28px SchriftH, Georgia, serif'; c.fillText(tx(VARIANTEN[P.vname].name) + ' · ' + tx('{0} gegen {1}', wer(0), wer(1)), 360, 268);
     c.shadowBlur = 30; c.drawImage(E.ansicht === '3d' ? c3 : c2, 20, 300, 680, 680); c.shadowBlur = 12;
-    c.font = '68px Georgia, serif'; c.fillStyle = ende ? '#e3bd6f' : '#f4e9d2'; c.fillText(ende ? schluss : text, 360, 1090);
-    if (ende) { c.font = 'italic 32px Georgia, serif'; c.fillStyle = '#f4e9d2'; c.fillText(tx('{0} nach {1} Zügen', grundText(e.grund).split(' – ')[0], Math.ceil(n / 2)), 360, 1150); } c.shadowBlur = 0; };
+    c.font = '68px SchriftH, Georgia, serif'; c.fillStyle = ende ? '#e3bd6f' : '#f4e9d2'; c.fillText(ende ? schluss : text, 360, 1090);
+    if (ende) { c.font = 'italic 32px SchriftH, Georgia, serif'; c.fillStyle = '#f4e9d2'; c.fillText(tx('{0} nach {1} Zügen', grundText(e.grund).split(' – ')[0], Math.ceil(n / 2)), 360, 1150); } c.shadowBlur = 0; };
   let läuft = true; const dreh = jetzt => { if (!läuft) return; if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } male(jetzt); requestAnimationFrame(dreh); };
   zeigeStellung(st, null); requestAnimationFrame(dreh); rec.start(250); await warte(700 / TEMPO);
   for (let i = 0; i < n; i++) { const z = P.züge[i], von = zVon(z), fl = zArt(z), teile = [], ziel = zielFeld(st, z); text = st.nr + (st.am ? '... ' : '. ') + zeigZug(P.texte[i]);
