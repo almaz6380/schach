@@ -131,6 +131,20 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.evaluate(() => SC.zumMenü()); await page.click('#sErfolge'); ok((await page.$$('#listeInhalt .erfolg')).length >= 20, 'Erfolge-Seite zeigt alle Abzeichen'); await bild(page, '20-erfolge'); await page.click('#listeZurück');
   await page.click('#sEinst'); await page.click('[data-stil=holz]'); await page.click('#einstZurück');
 
+  console.log('Ohne Internet und Teilen');
+  page = await neu('neu&ansicht=2d', page);
+  const anzahl = await page.evaluate(async () => { await navigator.serviceWorker.ready; for (let k = 0; k < 60; k++) { const n = await caches.keys(); if (n.length) { const c = await caches.open(n[0]); const l = (await c.keys()).length; if (l >= 29) return l; } await new Promise(r => setTimeout(r, 500)); } return 0; });
+  ok(anzahl >= 29, `alle Dateien sind auf dem Handy gespeichert (${anzahl})`);
+  await ctx.setOffline(true); await page.reload(); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 30000 }).catch(() => {});
+  ok(await page.evaluate(() => !!(window.SC && SC.bereit)) && await warte(page, () => ['brett', 'wk', 'logo'].every(n => SC.BILD[n]), null, 15000), 'im Flugmodus startet die App trotzdem, mit allen Bildern');
+  await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'und man kann ohne Internet spielen'); await bild(page, '21-flugmodus');
+  await ctx.setOffline(false);
+  await zieh(page, 'e7', 'e5'); await ruhe(page); await page.evaluate(() => { navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: undefined }); }); await page.click('#bTeilen');
+  const link = await page.evaluate(() => SC.P.geteilt); ok(/#p=normal\.\d+\.[0-9a-z-]+$/.test(link || ''), 'Teilen erzeugt einen Link: ' + (link || '').split('/').pop());
+  await page.goto(link); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 60000 });
+  ok(await page.isVisible('#geteilt') && (await page.textContent('#geteiltText')).includes('2 Halbzüge'), 'Link öffnet die geteilte Partie: ' + await page.textContent('#geteiltText')); await bild(page, '22-geteilt');
+  await page.click('#gZwei'); i = await info(page); ok(i.züge === 2 && i.texte.join(' ') === 'e4 e5', 'Partie geht mit denselben Zügen weiter');
+
   console.log('Lernen');
   page = await neu('neu&tempo=30&seed=5&ansicht=2d', page);
   await page.click('#mLernen'); await page.click('#lSchule'); ok((await page.$$('#listeInhalt button')).length >= 12, 'Schachschule zeigt die Lektionen'); await bild(page, '13-schachschule');

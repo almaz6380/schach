@@ -85,7 +85,7 @@
   .raster .wahl { padding: 9px 0; font-size: 14px; } .raster .wahl.erledigt { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; }
   #lernen .holz.gross small { font-size: 12px; }
   body.rück #rück { display: flex; } body.rück #knöpfe, body.rück .streifen { display: none; }
-  body.aufgabe #bZurück, body.aufgabe #bTipp { display: none; }
+  body.aufgabe #bZurück, body.aufgabe #bTipp, body.aufgabe #bTeilen { display: none; }
 
   /* Startseite */
   #menü { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; background: #0d0704 url(bilder/start.webp) center bottom / cover no-repeat; overflow: auto;
@@ -150,6 +150,7 @@
   <symbol id="iLinks" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="iRechts" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="iLupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="iTeilen" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/></symbol>
   <symbol id="iAuge" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 </svg>
 <div id="app">
@@ -162,6 +163,7 @@
     <button class="holz" id="bZurück"><svg class="ik"><use href="#iZurück"/></svg><small>Zurück</small></button>
     <button class="holz" id="bTipp"><svg class="ik"><use href="#iTipp"/></svg><small>Tipp</small></button>
     <button class="holz" id="bDreh"><svg class="ik"><use href="#iDreh"/></svg><small>Drehen</small></button>
+    <button class="holz" id="bTeilen"><svg class="ik"><use href="#iTeilen"/></svg><small>Teilen</small></button>
     <button class="holz" id="bAufgeben"></button>
   </div>
   <div id="schule">
@@ -239,6 +241,11 @@
   <h2 id="listeTitel"></h2><p id="listeText"></p>
   <div id="listeInhalt"></div>
   <button class="holz klein" id="listeZurück">Zurück</button>
+</div></div>
+<div id="geteilt" class="fenster"><div class="karte">
+  <h2>Geteilte Partie</h2><p id="geteiltText"></p>
+  <button class="holz gross" id="gComputer">Gegen Computer weiterspielen</button>
+  <button class="holz klein" id="gZwei">Zu zweit</button><button class="holz klein" id="gAnsehen">Nur ansehen</button>
 </div></div>
 <div id="einst" class="fenster"><div class="karte">
   <h2>Einstellungen</h2>
@@ -1426,6 +1433,23 @@ function zeigeAufgabeErgebnis() {
 }
 function teile(text) { P.geteilt = text; if (navigator.share) navigator.share({ text }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Text kopiert – jetzt einfügen und verschicken'), () => toast(text, 4000)); else toast(text, 4000); }
 
+/* ---------- Partie als Link teilen ---------- */
+// Link: …/#p=<Variante>.<Seed>.<Züge zur Basis 36, mit „-“ getrennt>[.<Start-Stellung>]
+function partieLink() { const teile = [P.vname, P.seed || 1, P.züge.map(z => z.toString(36)).join('-')]; if (P.fen) teile.push(encodeURIComponent(P.fen));
+  return location.origin + location.pathname + '#p=' + teile.join('.'); }
+function teilePartie() { if (!P.aktiv || P.modus === 'aufgabe' || P.modus === 'schule') return; const url = partieLink(), text = `♞ Meine Schachpartie (${VARIANTEN[P.vname].name}, ${P.texte.length} Halbzüge) – spiel weiter:`; P.geteilt = url;
+  if (navigator.share) navigator.share({ title: 'Schach', text, url }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link kopiert – jetzt einfügen und verschicken'), () => toast(url, 5000)); else toast(url, 5000); }
+$('bTeilen').onclick = teilePartie;
+function liesLink() { const m = /#p=([^&]+)/.exec(location.hash); if (!m) return null;
+  try { const [vname, seed, zt, fen] = m[1].split('.'); if (!VARIANTEN[vname]) return null; const o = { vname, seed: +seed || 1, fen: fen ? decodeURIComponent(fen) : null, züge: [] };
+    const st = baueStellung(o); for (const t of zt ? zt.split('-') : []) { const z = parseInt(t, 36); if (!st.züge().includes(z)) return null; st.ziehe(z); o.züge.push(z); }
+    o.am = st.am; o.ende = st.ergebnis(); return o; } catch { return null; } }
+function zeigeGeteilt(o) { $('geteiltText').textContent = `${VARIANTEN[o.vname].name} · ${o.züge.length} Halbzüge · ${o.am ? 'Schwarz' : 'Weiß'} ist am Zug.` + (o.ende ? ' Die Partie ist schon zu Ende.' : '');
+  const los = (modus) => { $('geteilt').classList.remove('an'); history.replaceState(null, '', location.pathname + location.search); neuePartie({ modus, vname: o.vname, seed: o.seed, fen: o.fen, züge: o.züge, farbe: o.am, stufe: E.stufe }); };
+  $('gComputer').style.display = o.ende ? 'none' : ''; $('gComputer').onclick = () => los('computer'); $('gZwei').onclick = () => los('zwei');
+  $('gAnsehen').onclick = () => { los('zwei'); A.dreh = false; neuZeichnen(); }; $('geteilt').classList.add('an'); }
+
 /* ---------- Lernen: Archiv, auf Zeit, Schachschule ---------- */
 function zeigeLernen() { const gel = lager.lies('aufgabenGelöst', []).length, lek = lager.lies('lektionen', []).length, rek = lager.lies('rekord', 0);
   $('lSchuleText').textContent = `${LEKT.length} Lektionen · ${lek} geschafft`; $('lArchivText').textContent = `${AUFG.length} Aufgaben · ${gel} gelöst`;
@@ -1517,6 +1541,8 @@ window.addEventListener('resize', () => { neuZeichnen(); if (raum) raum.px = 0; 
 zeichneMenü(); requestAnimationFrame(schleife);
 // Leeres Brett hinter dem Menü
 zeigeStellung(new Stellung(E.vname, 1), null);
+{ const g = liesLink(); if (g) zeigeGeteilt(g); }
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.SC = { bereit: true, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
