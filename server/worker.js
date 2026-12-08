@@ -38,6 +38,9 @@ const TABELLEN = [
   `CREATE TABLE IF NOT EXISTS mailcode (email TEXT NOT NULL, zweck TEXT NOT NULL, hash TEXT NOT NULL, bis INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0, daten TEXT, fenster INTEGER NOT NULL, anzahl INTEGER NOT NULL, PRIMARY KEY (email, zweck))`,
   `CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, nutzer INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, sprache TEXT NOT NULL, erstellt INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS push_n ON push (nutzer)`,
+  // Fernschach: status offen (Anfrage) | läuft | ende; frist = bis wann der zieht, der dran ist (bei „offen“: bis wann die Anfrage gilt)
+  `CREATE TABLE IF NOT EXISTS fern (id TEXT PRIMARY KEY, weiss INTEGER NOT NULL, schwarz INTEGER NOT NULL, von INTEGER NOT NULL, zuege TEXT NOT NULL, tage INTEGER NOT NULL, frist INTEGER NOT NULL, status TEXT NOT NULL, sieger INTEGER, grund TEXT, remis INTEGER NOT NULL DEFAULT -1, dw INTEGER NOT NULL DEFAULT 0, ds INTEGER NOT NULL DEFAULT 0, turnier TEXT, erinnert INTEGER NOT NULL DEFAULT 0, erstellt INTEGER NOT NULL, ende INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS fern_w ON fern (weiss)`, `CREATE INDEX IF NOT EXISTS fern_s ON fern (schwarz)`, `CREATE INDEX IF NOT EXISTS fern_f ON fern (status, frist)`,
   `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
 ];
 let tabellenDa = false;
@@ -133,6 +136,54 @@ async function sendePush(env, nutzer, art, name, url, tag) {
       const r = await fetch(a.endpoint, { method: 'POST', headers: { authorization: await vapid(env, a.endpoint), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' }, body });
       if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM push WHERE endpoint = ?').bind(a.endpoint).run(); else if (r.ok) n++; } catch {} }
   return n; }
+/* ---------- Fernschach: ein Zug pro Tag(en), nur unter Freunden ---------- */
+const TAG = 86400000, FERNTAGE = [1, 3, 7];
+async function fernLies(db, wo, ...werte) { const l = (await db.prepare(`SELECT f.*, w.name AS wn, w.figur AS wf, w.wertung AS ww, s.name AS sn, s.figur AS sf, s.wertung AS sw FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE ${wo}`).bind(...werte).all()).results;
+  return l.map(f => ({ id: f.id, weiss: { id: f.weiss, name: f.wn || '?', figur: f.wf || 2, wertung: f.ww || 0 }, schwarz: { id: f.schwarz, name: f.sn || '?', figur: f.sf || 2, wertung: f.sw || 0 }, von: f.von, züge: JSON.parse(f.zuege), tage: f.tage, frist: f.frist,
+    status: f.status, sieger: f.sieger, grund: f.grund, remis: f.remis, dw: f.dw, ds: f.ds, turnier: f.turnier, erstellt: f.erstellt, ende: f.ende })); }
+const fernSag = (env, an, id) => anLobby(env, '/sag', { an, nachricht: { art: 'fern', id } });
+async function fernEnde(env, f, sieger, grund) { const r = await werte(env, 'f' + f.id, f.weiss, f.schwarz, sieger, grund, JSON.parse(f.zuege), 'fern');
+  await env.DB.prepare("UPDATE fern SET status = 'ende', sieger = ?, grund = ?, remis = -1, dw = ?, ds = ?, ende = ? WHERE id = ?").bind(sieger, grund, r.dw, r.ds, Date.now(), f.id).run();
+  for (const id of [f.weiss, f.schwarz]) await fernSag(env, id, f.id); return r; }
+// stündlich (Cron) und im Test: Frist abgelaufen → wer dran war, verliert; 12 Stunden vorher Erinnerung; alte Anfragen verfallen
+async function fernUhr(env) { const db = env.DB, jetzt = Date.now(); await tabellen(db);
+  for (const f of (await db.prepare("SELECT * FROM fern WHERE status = 'läuft' AND frist < ?").bind(jetzt).all()).results) { const z = JSON.parse(f.zuege), am = z.length % 2, st = new Stellung('normal', 1); for (const x of z) st.ziehe(x);
+    await fernEnde(env, f, z.length < 2 ? -1 : nurKönig(st, am ^ 1) ? -1 : am ^ 1, z.length < 2 ? 'abbruch' : 'zeit'); }
+  await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run();
+  for (const f of (await db.prepare("SELECT f.*, w.name AS wn, s.name AS sn FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE f.status = 'läuft' AND f.erinnert = 0 AND f.frist < ?").bind(jetzt + 12 * 3600000).all()).results) {
+    const am = JSON.parse(f.zuege).length % 2; await db.prepare('UPDATE fern SET erinnert = 1 WHERE id = ?').bind(f.id).run();
+    await sendePush(env, am ? f.schwarz : f.weiss, 'frist', am ? f.wn : f.sn, './#fern=' + f.id, 'fern' + f.id); } }
+async function fernApi(req, env, was, body, ich) { const db = env.DB, jetzt = Date.now();
+  if (!was && req.method === 'GET') return antwort({ liste: await fernLies(db, "(f.weiss = ? OR f.schwarz = ?) AND (f.status != 'ende' OR f.ende > ?) ORDER BY f.status = 'ende', f.frist LIMIT 60", ich.id, ich.id, jetzt - 14 * TAG) });
+  if (was === 'neu') { const an = await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(+body.an || 0).first(), tage = +body.tage;
+    if (!an || an.id === ich.id) return fehler('unbekannt', 404); if (!FERNTAGE.includes(tage)) return fehler('tage');
+    if (!(await db.prepare("SELECT 1 FROM freund WHERE a = ? AND b = ? AND status = 'ja'").bind(Math.min(ich.id, an.id), Math.max(ich.id, an.id)).first()) || await gesperrt(env, ich.id, an.id)) return fehler('freund', 403);
+    if ((await db.prepare("SELECT COUNT(*) AS n FROM fern WHERE (weiss = ? OR schwarz = ?) AND status != 'ende'").bind(ich.id, ich.id).first()).n >= 30) return fehler('zuviel', 429);
+    const weiss = body.farbe === 0 ? true : body.farbe === 1 ? false : Math.random() < .5, id = zufall(8);
+    await db.prepare("INSERT INTO fern (id, weiss, schwarz, von, zuege, tage, frist, status, erstellt) VALUES (?, ?, ?, ?, '[]', ?, ?, 'offen', ?)").bind(id, weiss ? ich.id : an.id, weiss ? an.id : ich.id, ich.id, tage, jetzt + 7 * TAG, jetzt).run();
+    await fernSag(env, an.id, id); if (!(await istDa(env, an.id))) await sendePush(env, an.id, 'fern', ich.name, './#fern=' + id, 'fern' + id);
+    return antwort({ ok: true, partie: (await fernLies(db, 'f.id = ?', id))[0] }); }
+  const f = await db.prepare('SELECT * FROM fern WHERE id = ?').bind(String(body.id || '')).first(), farbe = !f ? -1 : f.weiss === ich.id ? 0 : f.schwarz === ich.id ? 1 : -1;
+  if (farbe < 0) return fehler('unbekannt', 404); const geg = farbe ? f.weiss : f.schwarz, fertig = async () => antwort({ ok: true, partie: (await fernLies(db, 'f.id = ?', f.id))[0] || null });
+  if (f.status === 'offen') {
+    if (was === 'antwort' && f.von !== ich.id && body.ja) { await db.prepare("UPDATE fern SET status = 'läuft', frist = ?, erinnert = 0 WHERE id = ? AND status = 'offen'").bind(jetzt + f.tage * TAG, f.id).run();
+      await fernSag(env, geg, f.id); if (geg === f.weiss && !(await istDa(env, geg))) await sendePush(env, geg, 'dran', ich.name, './#fern=' + f.id, 'fern' + f.id); return fertig(); }
+    if ((was === 'antwort' && f.von !== ich.id) || was === 'aufgeben') { await db.prepare('DELETE FROM fern WHERE id = ?').bind(f.id).run(); await fernSag(env, geg, f.id); return antwort({ ok: true, partie: null }); }
+    return fehler('status', 409); }
+  if (f.status !== 'läuft') return fehler('status', 409); const züge = JSON.parse(f.zuege);
+  if (was === 'zug') { if (züge.length % 2 !== farbe || body.nr !== züge.length) return fehler('dran', 409);
+    const st = new Stellung('normal', 1); for (const z of züge) st.ziehe(z); if (!st.züge().includes(body.zug)) return fehler('zug');
+    st.ziehe(body.zug); züge.push(body.zug);
+    const r = await db.prepare('UPDATE fern SET zuege = ?, frist = ?, erinnert = 0, remis = CASE WHEN remis = ? THEN -1 ELSE remis END WHERE id = ? AND zuege = ?').bind(JSON.stringify(züge), jetzt + f.tage * TAG, farbe ^ 1, f.id, f.zuege).run();
+    if (!r.meta.changes) return fehler('dran', 409); const e = st.ergebnis();
+    if (e) await fernEnde(env, { ...f, zuege: JSON.stringify(züge) }, e.sieger, e.grund);
+    else { await fernSag(env, geg, f.id); if (!(await istDa(env, geg))) await sendePush(env, geg, 'dran', ich.name, './#fern=' + f.id, 'fern' + f.id); }
+    return fertig(); }
+  if (was === 'remis') { if (züge.length < 2) return fehler('früh'); if (f.remis === (farbe ^ 1)) await fernEnde(env, f, -1, 'einigung');
+    else { await db.prepare('UPDATE fern SET remis = ? WHERE id = ?').bind(farbe, f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
+  if (was === 'remisNein') { if (f.remis === (farbe ^ 1)) { await db.prepare('UPDATE fern SET remis = -1 WHERE id = ?').bind(f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
+  if (was === 'aufgeben') { await fernEnde(env, f, züge.length < 2 ? -1 : farbe ^ 1, züge.length < 2 ? 'abbruch' : 'aufgabe'); return fertig(); }
+  return fehler('unbekannt', 404); }
 const istDa = async (env, id) => (await (await lobby(env).fetch('https://lobby/da?ids=' + id)).json()).includes(id);
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
@@ -170,6 +221,8 @@ async function api(req, env, pfad) {
     return anmeldeAntwort(env, n); }
 
   if (pfad === 'test/push' && env.PUSH_TEST) { await db.prepare('CREATE TABLE IF NOT EXISTS pushtest (endpoint TEXT, body TEXT, vapid TEXT)').run(); const l = (await db.prepare('SELECT * FROM pushtest').all()).results; await db.prepare('DELETE FROM pushtest').run(); return antwort({ liste: l }); }
+  // nur für Prüfungen: Frist einer Fernpartie verschieben und die stündliche Prüfung sofort laufen lassen
+  if (pfad === 'test/frist' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { if (body.id) await db.prepare('UPDATE fern SET frist = ? WHERE id = ?').bind(+body.frist || 0, String(body.id)).run(); await fernUhr(env); return antwort({ ok: true }); }
   // nur für Prüfungen (lokal mit MAIL_TEST oder mit dem Test-Schlüssel): Konto zum Admin machen
   if (pfad === 'test/admin' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { await db.prepare('UPDATE nutzer SET admin = ? WHERE id = ?').bind(body.an === false ? 0 : 1, +body.id || 0).run(); return antwort({ ok: true }); }
   if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
@@ -198,10 +251,11 @@ async function api(req, env, pfad) {
     await db.batch([db.prepare('INSERT OR REPLACE INTO push VALUES (?, ?, ?, ?, ?, ?)').bind(ep, ich.id, abo.keys.p256dh, abo.keys.auth, sprache, jetzt),
       db.prepare('DELETE FROM push WHERE nutzer = ? AND endpoint NOT IN (SELECT endpoint FROM push WHERE nutzer = ? ORDER BY erstellt DESC LIMIT 5)').bind(ich.id, ich.id)]);
     return antwort({ ok: true }); }
+  if (pfad === 'fern' || pfad.startsWith('fern/')) return fernApi(req, env, pfad.slice(5), body, ich);
   if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
     await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
-      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
+      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM fern WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
     await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
   if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
@@ -257,6 +311,7 @@ async function api(req, env, pfad) {
 }
 
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(fernUhr(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: KOPF });
@@ -342,6 +397,15 @@ export class Lobby {
 }
 
 /* ---------- Partie: Züge prüfen, Uhr führen, Chat weitergeben, Ergebnis speichern ---------- */
+// Wertung ändern und Partie ins Archiv (Tabelle partie) – für Live- und Fernpartien gleich. Unter 2 Zügen: nicht gewertet.
+async function werte(env, id, weiss, schwarz, sieger, grund, züge, zeit) { const db = env.DB; let dw = 0, ds = 0; if (züge.length < 2) return { dw, ds, gewertet: false };
+  const w = await db.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(weiss).first(), s = await db.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(schwarz).first();
+  if (!w || !s) return { dw, ds, gewertet: false }; const e = sieger < 0 ? .5 : sieger === 0 ? 1 : 0; dw = elo(w.wertung, s.wertung, e); ds = elo(s.wertung, w.wertung, 1 - e);
+  await db.batch([db.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(dw, weiss), db.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(ds, schwarz),
+    db.prepare('INSERT OR REPLACE INTO partie VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, weiss, schwarz, sieger, grund, JSON.stringify(züge), zeit, dw, ds, Date.now())]);
+  return { dw, ds, gewertet: true }; }
+// Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
+function nurKönig(st, c) { let n = 0; for (const f of st.b) if (f && (f >> 3) === c && (f & 7) !== 6) { if ((f & 7) !== 2 && (f & 7) !== 3) return false; n++; } return n <= 1; }
 const AUSZEIT = 60000; // so lange darf man weg sein, wenn man am Zug ist
 export class Partie {
   constructor(state, env) { this.state = state; this.env = env; this.p = null; state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
@@ -349,7 +413,7 @@ export class Partie {
   async merke() { await this.state.storage.put('p', this.p); }
   stellung() { const st = new Stellung('normal', 1); for (const z of this.p.züge) st.ziehe(z); return st; }
   // Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
-  nurKönig(c) { const b = this.stellung().b; let n = 0; for (const f of b) if (f && (f >> 3) === c && (f & 7) !== 6) { if ((f & 7) !== 2 && (f & 7) !== 3) return false; n++; } return n <= 1; }
+  nurKönig(c) { return nurKönig(this.stellung(), c); }
   farbeVon(id) { return this.p.weiss.id === id ? 0 : this.p.schwarz.id === id ? 1 : -1; }
   alle(o) { const t = JSON.stringify(o); for (const ws of this.state.getWebSockets()) { try { ws.send(t); } catch {} } }
   an(farbe, o) { const t = JSON.stringify(o); for (const ws of this.state.getWebSockets('f' + farbe)) { try { ws.send(t); } catch {} } }
@@ -383,13 +447,7 @@ export class Partie {
   }
   async beende(sieger, grund) {
     const p = this.p; if (p.ende) return; p.rest = this.uhr().map(x => Math.max(0, x));
-    let dw = 0, ds = 0;
-    if (p.züge.length >= 2) { const w = await this.env.DB.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(p.weiss.id).first(), s = await this.env.DB.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(p.schwarz.id).first();
-      if (w && s) { const e = sieger < 0 ? .5 : sieger === 0 ? 1 : 0; dw = elo(w.wertung, s.wertung, e); ds = elo(s.wertung, w.wertung, 1 - e);
-        await this.env.DB.batch([
-          this.env.DB.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(dw, p.weiss.id),
-          this.env.DB.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(ds, p.schwarz.id),
-          this.env.DB.prepare('INSERT OR REPLACE INTO partie VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(p.id, p.weiss.id, p.schwarz.id, sieger, grund, JSON.stringify(p.züge), p.zeit, dw, ds, Date.now())]); } }
+    const { dw, ds } = await werte(this.env, p.id, p.weiss.id, p.schwarz.id, sieger, grund, p.züge, p.zeit);
     p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2 }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
     this.alle({ art: 'ende', ende: p.ende, rest: p.rest });
   }

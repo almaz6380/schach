@@ -26,7 +26,7 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:8766/` öffnen.
 
 ## Online
-Reiter „Online“: Konto mit Name, E-Mail und Passwort. Die E-Mail wird mit einem 6-stelligen Code bestätigt; „Passwort vergessen?“ schickt einen Code per Mail (über Resend). Im Profil lassen sich Benachrichtigungen einschalten (Herausforderung, Freundschaftsanfrage) – auch wenn die App zu ist.
+Reiter „Online“: Konto mit Name, E-Mail und Passwort. Die E-Mail wird mit einem 6-stelligen Code bestätigt; „Passwort vergessen?“ schickt einen Code per Mail (über Resend). Mit Freunden geht auch **Fernschach**: ein Zug pro Tag (1, 3 oder 7 Tage pro Zug), das Handy sagt Bescheid, wenn man dran ist. Im Profil lassen sich Benachrichtigungen einschalten (Herausforderung, Freundschaftsanfrage, Fernschach) – auch wenn die App zu ist.
 Ohne Konto spielt man als Gast (alles außer Online). Fortschritt auf jedem Handy.
 Freunde per Name oder Einladungslink, herausfordern und live spielen (Uhr, Remis, Aufgeben, Revanche).
 „Gegner suchen“ findet Fremde mit ähnlicher Wertung (Elo, Start 1200). Rangliste, Bilanz gegen jeden Freund, letzte Partien mit Erklär-Modus.

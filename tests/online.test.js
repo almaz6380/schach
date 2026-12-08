@@ -94,6 +94,29 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
     await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
   } else console.log('  – Benachrichtigungen: Server ohne PUSH_TEST, Prüfung übersprungen');
+  // Fernschach: nur unter Freunden, Anfrage → Annehmen → Züge abwechselnd (vom Server geprüft), Matt, Zeitüberschreitung, Remis, Rückzug
+  { const R = await import(path.join(wurzel, 'server', 'regeln.js')), F = q => 'abcdefgh'.indexOf(q[0]) + (q[1] - 1) * 8;
+    const zug = (l, v, z) => { const st = new R.Stellung('normal', 1); for (const x of l) st.ziehe(x); return st.züge().find(x => R.zVon(x) === F(v) && R.zNach(x) === F(z)) ?? (F(v) | F(z) << 6); };
+    const e = await neuKonto(n + 'e'); ok((await api('fern/neu', { an: e.ich.id, tage: 3 }, a.schlüssel))[0] === 403, 'Fernschach: nur mit Freunden');
+    const [f0, fo] = await api('fern/neu', { an: b.ich.id, tage: 3, farbe: 0 }, a.schlüssel), id = fo.partie && fo.partie.id;
+    ok(f0 === 200 && fo.partie.status === 'offen' && fo.partie.weiss.id === a.ich.id && (await api('fern', null, b.schlüssel))[1].liste.some(x => x.id === id), 'Fernschach-Anfrage: steht beim Freund in der Liste');
+    ok((await api('fern/zug', { id, zug: zug([], 'e2', 'e4'), nr: 0 }, a.schlüssel))[0] === 409 && (await api('fern/antwort', { id, ja: true }, a.schlüssel))[0] === 409, 'vor dem Annehmen: kein Zug; man kann die eigene Anfrage nicht selbst annehmen');
+    const [, an] = await api('fern/antwort', { id, ja: true }, b.schlüssel); ok(an.partie.status === 'läuft' && an.partie.frist > Date.now() + 2.9 * 864e5, 'angenommen: Partie läuft, 3 Tage für den Zug');
+    ok((await api('fern/zug', { id, zug: zug([], 'e7', 'e5'), nr: 0 }, b.schlüssel))[0] === 409, 'Schwarz darf nicht zuerst ziehen');
+    ok((await api('fern/zug', { id, zug: zug([], 'e2', 'e5'), nr: 0 }, a.schlüssel))[0] === 400, 'unerlaubter Fernzug wird abgelehnt');
+    let l = [], letzte; for (const [w, v, z] of [[a, 'f2', 'f3'], [b, 'e7', 'e5'], [a, 'g2', 'g4'], [b, 'd8', 'h4']]) { const zz = zug(l, v, z); letzte = await api('fern/zug', { id, zug: zz, nr: l.length }, w.schlüssel); l.push(zz); }
+    const fe = letzte[1].partie; ok(fe.status === 'ende' && fe.sieger === 1 && fe.grund === 'matt' && fe.ds > 0, 'Fernpartie bis Matt: Ende erkannt, Wertung geändert');
+    ok((await api('partien', null, b.schlüssel))[1].liste.some(x => x.id === 'f' + id && x.zeit === 'fern'), 'Fernpartie steht in „Letzte Partien“');
+    const neuFern = async (tage, farbe = 0) => { const [, o] = await api('fern/neu', { an: b.ich.id, tage, farbe }, a.schlüssel); await api('fern/antwort', { id: o.partie.id, ja: true }, b.schlüssel); return o.partie.id; };
+    const id2 = await neuFern(1); l = []; for (const [w, v, z] of [[a, 'e2', 'e4'], [b, 'e7', 'e5']]) { const zz = zug(l, v, z); await api('fern/zug', { id: id2, zug: zz, nr: l.length }, w.schlüssel); l.push(zz); }
+    await api('test/frist', { id: id2, frist: 1 }); const z2 = (await api('fern', null, a.schlüssel))[1].liste.find(x => x.id === id2);
+    ok(z2 && z2.status === 'ende' && z2.grund === 'zeit' && z2.sieger === 1, 'Frist abgelaufen (stündliche Prüfung): wer dran war, verliert');
+    const id3 = await neuFern(7, 1); l = []; for (const [w, v, z] of [[b, 'd2', 'd4'], [a, 'd7', 'd5']]) { const zz = zug(l, v, z); await api('fern/zug', { id: id3, zug: zz, nr: l.length }, w.schlüssel); l.push(zz); }
+    await api('fern/remis', { id: id3 }, b.schlüssel); const [, r3] = await api('fern/remis', { id: id3 }, a.schlüssel);
+    ok(r3.partie.status === 'ende' && r3.partie.sieger === -1 && r3.partie.grund === 'einigung', 'Remis angeboten und angenommen');
+    const [, o4] = await api('fern/neu', { an: b.ich.id, tage: 3 }, a.schlüssel); await api('fern/aufgeben', { id: o4.partie.id }, a.schlüssel);
+    ok(!(await api('fern', null, b.schlüssel))[1].liste.some(x => x.id === o4.partie.id), 'Anfrage zurückgezogen: verschwindet beim Freund');
+    const [, e1] = await api('anmelden', { wer: n + 'e', geheim: g }); await api('konto', { geheim: g }, e1.schlüssel, 'DELETE'); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -148,6 +171,7 @@ async function handys() {
   await fremdePartie(b, neu);
   await chatPartie(b, neu);
   await pushHandy(b);
+  await fernHandys(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -263,6 +287,31 @@ async function chatPartie(b, neu) {
   await A.click('#oLos'); await A.waitForSelector('#oBild', { timeout: 8000 }); ok(true, 'entsperrt: Emil kommt wieder rein');
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
+// Fernschach in der App: herausfordern (Fernschach, 1 Tag), annehmen, abwechselnd ziehen – der Freund ist dabei nicht im Spiel,
+// sondern sieht die Partie in seiner Liste; Matt beendet sie mit Wertung
+async function fernHandys(b, neu) {
+  const F = n => 'abcdefgh'.indexOf(n[0]) + (+n[1] - 1) * 8, r = Math.floor(Math.random() * 1e6);
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oFern'); };
+  const zug = async (p, a, c) => { await p.waitForFunction(() => SC.P.modus === 'fern' && SC.P.aktiv && SC.P.st.am === SC.P.farbe && !SC.A.anim, null, { timeout: 15000 }); await p.evaluate(([a, c]) => { SC.tippe(a); SC.tippe(c); }, [F(a), F(c)]); };
+  const A = await neu(), B = await neu(); await reg(A, 'Ilka' + r); await reg(B, 'Jan' + r);
+  const code = await A.evaluate(async () => (await fetch(SC.SERVER + '/api/freunde', { headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel } }).then(r => r.json())).einlade);
+  await B.evaluate(async c => fetch(SC.SERVER + '/api/freund', { method: 'POST', headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel }, body: JSON.stringify({ code: c }) }), code);
+  await A.click('#oZurück'); await A.click('#tOnline'); await A.waitForSelector('[data-fordern]', { timeout: 8000 }); await A.click('[data-fordern]');
+  await A.click('#oArt [data-a="fern"]'); await A.click('#oTage [data-tage="1"]'); await A.click('#oFarbe [data-c="0"]'); await bildVon(A, '60-fern-herausfordern');
+  ok((await A.textContent('#oInhalt')).includes('1 Tag für seinen Zug'), 'Herausfordern: Fernschach mit Zeit pro Zug'); await A.click('#oLos');
+  await A.waitForFunction(() => document.getElementById('oFern') && document.getElementById('oFern').textContent.includes('wartet auf Antwort'), null, { timeout: 8000 }); ok(true, 'eigene Anfrage steht in der Fernschach-Liste');
+  await B.waitForSelector('#oFern [data-ja]', { timeout: 8000 }); ok((await B.textContent('#oFern')).includes('lädt dich zu Fernschach ein'), 'Freund sieht die Anfrage sofort (ohne neu zu laden)'); await B.locator('#oFern').scrollIntoViewIfNeeded(); await bildVon(B, '61-fern-anfrage');
+  await B.click('#oFern [data-ja]'); await B.waitForFunction(() => SC.P.modus === 'fern', null, { timeout: 8000 }); ok(await B.evaluate(() => SC.P.farbe === 1 && !document.getElementById('bChat').offsetParent && !SC.P.uhr), 'angenommen: Brett öffnet sich (Schwarz, ohne Uhr und ohne Chat)');
+  await A.waitForSelector('#oFern [data-zeige].dran', { timeout: 8000 }); await A.click('#oFern [data-zeige].dran');
+  await zug(A, 'f2', 'f3'); await A.waitForFunction(() => document.querySelector('.toast, #toast') && /geschickt/.test(document.body.textContent), null, { timeout: 8000 }).catch(() => {});
+  await B.waitForFunction(() => SC.P.züge.length === 1, null, { timeout: 8000 }); ok(true, 'Zug kommt beim Freund an, der die Partie offen hat');
+  await zug(B, 'e7', 'e5'); await A.waitForFunction(() => SC.P.züge.length === 2, null, { timeout: 8000 }); await bildVon(A, '62-fern-brett');
+  ok((await A.textContent('body')).includes('pro Zug'), 'Brett zeigt „Fernschach · 1 Tag pro Zug · noch …“');
+  await B.evaluate(() => SC.zumMenü()); await zug(A, 'g2', 'g4');
+  await B.waitForFunction(() => /dran in 1 Fernpartie/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „Du bist dran in 1 Fernpartie“'); await bildVon(B, '63-fern-start');
+  await B.click('#kKontoIch'); await B.click('#oFern [data-zeige].dran'); await zug(B, 'd8', 'h4');
+  await B.waitForSelector('#ergebnis.an', { timeout: 8000 }); await A.waitForSelector('#ergebnis.an', { timeout: 8000 });
+  ok((await A.textContent('#ergTitel')).includes('Verloren') && (await B.textContent('#ergTitel')).includes('Gewonnen'), 'Matt: beide sehen das Ergebnis'); await bildVon(B, '64-fern-ende'); }
 // Benachrichtigungen in der App: Schalter im Profil. Ein simuliertes Handy hat keinen echten Push-Dienst –
 // (und Chromium ohne Fenster sagt bei der Erlaubnis immer Nein) – darum liefert ein Ersatz Erlaubnis und Abo (mit echtem Schlüssel), der Rest (Erlaubnis, Server-Anmeldung, Ausschalten) läuft wie auf dem Handy.
 async function pushHandy(b) {
@@ -274,7 +323,7 @@ async function pushHandy(b) {
   const p = await ctx.newPage(), fehl = []; p.on('pageerror', e => fehl.push(e.message)); await mitCodes(p);
   await p.goto(APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S)); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
   await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, 'Gerd' + Math.floor(Math.random() * 1e6)); await p.waitForSelector('#oPushKnopf');
-  ok((await p.textContent('#oPush')).includes('auch wenn die App zu ist'), 'Profil: Karte „Benachrichtigungen“ mit Erklärung');
+  await p.waitForLoadState('networkidle'); await p.waitForTimeout(300); ok((await p.textContent('#oPush')).includes('auch wenn die App zu ist'), 'Profil: Karte „Benachrichtigungen“ mit Erklärung');
   const [an] = await Promise.all([p.waitForResponse(r => /\/api\/push$/.test(r.url()) && r.request().method() === 'POST'), p.click('#oPushKnopf')]);
   await p.waitForFunction(() => document.getElementById('oPush').textContent.includes('sind an'));
   ok(an.status() === 200 && await p.evaluate(() => SC.lager.lies('push')), 'einschalten: Erlaubnis, Abo beim Server angemeldet'); await p.locator('#oPush').scrollIntoViewIfNeeded(); await bildVon(p, '53-benachrichtigungen');
@@ -282,7 +331,7 @@ async function pushHandy(b) {
   ok(aus.status() === 200 && !(await p.evaluate(() => SC.lager.lies('push'))), 'ausschalten: Abo beim Server abgemeldet');
   const q = await (await b.newContext({ viewport: { width: 390, height: 780 }, locale: 'de-DE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' })).newPage();
   await q.addInitScript(() => { delete window.PushManager; }); await mitCodes(q); await q.goto(APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S)); await q.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
-  await q.click('#tOnline'); await q.click('#oRNeu'); await regForm(q, 'Hela' + Math.floor(Math.random() * 1e6)); await q.waitForSelector('#oPush p');
+  await q.click('#tOnline'); await q.click('#oRNeu'); await regForm(q, 'Hela' + Math.floor(Math.random() * 1e6)); await q.waitForSelector('#oPush p'); await q.waitForLoadState('networkidle'); await q.waitForTimeout(300);
   ok((await q.textContent('#oPush')).includes('Home-Bildschirm'), 'iPhone im Browser: Anleitung „Zum Home-Bildschirm“'); await q.locator('#oPush').scrollIntoViewIfNeeded(); await bildVon(q, '54-iphone-hinweis');
   ok(!fehl.length, 'Benachrichtigungen: keine Fehler in der Seite ' + fehl.join(' | ')); }
 // Mail-Codes: Anfragen bekommen den Test-Schlüssel, Antworten mit Code werden gemerkt (statt in ein Postfach zu schauen)
