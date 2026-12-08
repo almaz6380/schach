@@ -187,6 +187,7 @@
   .okarte button.gold { margin-top: 4px; } .okarte .holz { width: 100%; }
   .ofehler { font-size: 13px; color: #ff9a7a; } .ofehler:empty { display: none; }
   .ocode { padding: 12px; border-radius: 12px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 25px; letter-spacing: 2px; color: #fbe7b0; background: rgba(0,0,0,.45); user-select: all; -webkit-user-select: all; }
+  .otext { white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; margin: 6px 0; padding: 8px; border-radius: 10px; background: rgba(0,0,0,.35); font: 13px/1.35 var(--sans, system-ui); color: #efe2c8; }
   .oreiter { display: flex; gap: 6px; } .olink { align-self: center; padding: 6px; font-size: 13px; color: var(--gold); text-decoration: underline; }
   .oknöpfe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .oknöpfe .holz { font-size: 14px; padding: 0; }
   .ofreund { display: flex; align-items: center; gap: 10px; padding: 9px 0 2px; border-top: 1px solid rgba(227,189,111,.12); } .ofreund:first-of-type { border-top: 0; }
@@ -1917,7 +1918,7 @@ async function rufe(pfad, daten, methode) {
 async function strecke(pw) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('schach:konto'), iterations: 100000 }, k, 256);
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const FEHLER = { name: 'Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, _ - oder Punkt.', vergeben: 'Diesen Namen gibt es schon. Nimm einen anderen.', falsch: 'Name, E-Mail oder Passwort stimmt nicht.', netz: 'Keine Verbindung zum Server. Hast du Internet?', email: 'Bitte gib eine richtige E-Mail-Adresse ein.', emailvergeben: 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an oder nimm „Passwort vergessen?“.', code: 'Der Code stimmt nicht.', abgelaufen: 'Der Code ist abgelaufen. Lass dir einen neuen schicken.', zuoft: 'Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.', mail: 'Die Mail konnte gerade nicht verschickt werden. Versuch es später noch einmal.' };
+const FEHLER = { name: 'Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, _ - oder Punkt.', vergeben: 'Diesen Namen gibt es schon. Nimm einen anderen.', falsch: 'Name, E-Mail oder Passwort stimmt nicht.', netz: 'Keine Verbindung zum Server. Hast du Internet?', email: 'Bitte gib eine richtige E-Mail-Adresse ein.', emailvergeben: 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an oder nimm „Passwort vergessen?“.', code: 'Der Code stimmt nicht.', abgelaufen: 'Der Code ist abgelaufen. Lass dir einen neuen schicken.', zuoft: 'Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.', mail: 'Die Mail konnte gerade nicht verschickt werden. Versuch es später noch einmal.', gesperrt: 'Dieses Konto ist gesperrt, weil es gemeldet wurde.' };
 const fehlerText = (e, falsch) => e.message === 'falsch' && falsch ? falsch : FEHLER[e.message] ? tx(FEHLER[e.message]) : tx('Das hat nicht geklappt. Versuch es gleich noch einmal.');
 // Fortschritt sichern: Listen werden vereinigt, Zahlen das Größere, Texte (Datumsangaben) das Neuere
 function vereine(a, b) { if (a == null) return b; if (b == null) return a;
@@ -1937,6 +1938,7 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (O.ansicht === 'code' && O.warte) return zeigeCode(el);
   if (!KONTO) return zeigeAnmelden(el);
   if (O.ansicht === 'email') return zeigeEmailForm(el);
+  if (O.ansicht === 'admin') return zeigeAdmin(el);
   if (O.ansicht === 'passwort' || O.ansicht === 'löschen') return zeigeKontoForm(el);
   if (O.ansicht === 'suche') return zeigeSuche(el);
   if (O.ansicht === 'fordern') return zeigeFordern(el);
@@ -2017,6 +2019,23 @@ function zeichneKonto() { const el = $('kKonto'), pfeil = '<svg class="ik"><use 
     <div class="ozwei"><button class="gold" id="kKontoNeu">${tx('Konto anlegen')}</button><button class="holz klein" id="kKontoAn">${tx('Anmelden')}</button></div><button class="olink" id="kKontoGastLos">${tx('Als Gast spielen')}</button></div>`;
   $('kKontoNeu').onclick = () => zeigeOnline('registrieren'); $('kKontoAn').onclick = () => zeigeOnline('anmelden');
   $('kKontoGastLos').onclick = () => { lager.schreib('gast', true); zeichneKonto(); }; }
+// Admin: gemeldete Chats ansehen, Spieler sperren/entsperren, Meldung erledigen
+async function zeigeAdmin(el) {
+  el.innerHTML = `<div class="okarte"><h3>${tx('Meldungen (Admin)')}</h3><p>${tx('Hier siehst du, wer wen gemeldet hat. Gesperrte Spieler können sich nicht mehr anmelden.')}</p><button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>
+    <div class="ktitel"><span>${tx('Meldungen')}</span></div><div id="oMeld"><p class="oleer">${tx('Lädt …')}</p></div>
+    <div class="ktitel"><span>${tx('Gesperrte Spieler')}</span></div><div class="okarte" id="oGesp"><p class="oleer">${tx('Lädt …')}</p></div>`;
+  $('oAbbr').onclick = () => zeigeOnline('profil');
+  const tun = async (pfad, d) => { try { await rufe('admin/' + pfad, d); toast(tx('Erledigt ✓')); } catch (e) { toast(fehlerText(e)); } zeigeAdmin(el); };
+  try { const [m, g] = await Promise.all([rufe('admin/meldungen'), rufe('admin/gesperrt')]); if (O.ansicht !== 'admin' || !$('oMeld')) return;
+    $('oMeld').innerHTML = m.liste.length ? m.liste.map(x => `<div class="okarte omeldung"><p><b>${esc(x.von.name)}</b> → <b>${esc(x.an.name)}</b>${x.an.gesperrt ? ' · ' + tx('gesperrt') : ''}<br><small>${new Date(x.zeit).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' })}</small></p>
+        <pre class="otext">${esc(x.text || '–')}</pre><div class="ozwei">${x.an.gesperrt ? '' : `<button class="holz klein" data-sperren="${x.an.id}">${tx('Spieler sperren')}</button>`}<button class="holz klein" data-erledigt="${x.id}">${tx('Erledigt')}</button></div></div>`).join('')
+      : `<div class="okarte"><p class="oleer">${tx('Keine offenen Meldungen.')}</p></div>`;
+    $('oGesp').innerHTML = g.liste.length ? g.liste.map(x => `<div class="ofreund"><span class="wer"><b>${esc(x.name)}</b></span><button class="holz klein" data-entsperren="${x.id}">${tx('Entsperren')}</button></div>`).join('') : `<p class="oleer">${tx('Niemand ist gesperrt.')}</p>`;
+    $('oMeld').onclick = $('oGesp').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.sperren) { if (b.dataset.sicher) return tun('sperren', { id: +b.dataset.sperren }); b.dataset.sicher = 1; b.textContent = tx('Wirklich sperren?'); }
+      if (b.dataset.erledigt) tun('erledigt', { id: +b.dataset.erledigt });
+      if (b.dataset.entsperren) tun('sperren', { id: +b.dataset.entsperren, an: false }); };
+  } catch (e) { if ($('oMeld')) $('oMeld').innerHTML = `<div class="okarte"><p class="oleer">${fehlerText(e)}</p></div>`; } }
 const verdeckt = e => { const [a, b] = String(e || '').split('@'); return b ? a.slice(0, 2) + '…@' + b : '–'; };
 function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, partien: 0, figur: 2 };
   const ges = KONTO.gesichert ? new Date(KONTO.gesichert).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -2031,13 +2050,14 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
     <div class="ktitel"><span>${tx('Letzte Online-Partien')}</span></div><div class="okarte" id="oPartien"><p class="oleer">${tx('Lädt …')}</p></div>
     <div class="ktitel"><span>${tx('Dein Konto')}</span></div>
     <div class="okarte"><p>${tx('Dein Fortschritt (Akademie, Aufgaben, Erfolge, Statistik) wird gesichert. Meldest du dich auf einem anderen Handy an, ist er dort auch.')}</p><p id="oGesichert">${tx('Zuletzt gesichert: {0}', ges)}</p><p>${tx('E-Mail: {0}', esc(verdeckt(KONTO.email)))}</p>
-      <div class="oknöpfe"><button class="holz klein" id="oSichern">${tx('Jetzt sichern')}</button><button class="holz klein" id="oPasswort">${tx('Passwort ändern')}</button><button class="holz klein" id="oEmailNeu">${tx('E-Mail ändern')}</button><button class="holz klein" id="oAbmelden">${tx('Abmelden')}</button><button class="holz klein" id="oLöschen">${tx('Konto löschen')}</button></div></div>
+      <div class="oknöpfe"><button class="holz klein" id="oSichern">${tx('Jetzt sichern')}</button><button class="holz klein" id="oPasswort">${tx('Passwort ändern')}</button><button class="holz klein" id="oEmailNeu">${tx('E-Mail ändern')}</button><button class="holz klein" id="oAbmelden">${tx('Abmelden')}</button><button class="holz klein" id="oLöschen">${tx('Konto löschen')}</button></div>
+      ${ich.admin ? `<button class="gold" id="oAdmin" style="margin-top:8px">${tx('Meldungen (Admin)')}</button>` : ''}</div>
     <div class="ktitel"><span>${tx('Datenschutz')}</span></div><p class="oklein">${DATENSCHUTZ()}</p>`;
   const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
   cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
   $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeProfil(el); };
   $('oHinzu').onclick = () => zeigeOnline('suche'); $('oLink').onclick = teileEinladung; zeigeEinladungen(); zeigeFreunde(); ladeFreunde(); verbindeLobby(); zeigeLaufend(); zeigeSuchen(); zeigeRang(); ladeRang(); ladePartien();
-  $('oPasswort').onclick = () => zeigeOnline('passwort'); $('oEmailNeu').onclick = () => zeigeOnline('email'); $('oLöschen').onclick = () => zeigeOnline('löschen');
+  $('oPasswort').onclick = () => zeigeOnline('passwort'); $('oEmailNeu').onclick = () => zeigeOnline('email'); if ($('oAdmin')) $('oAdmin').onclick = () => zeigeOnline('admin'); $('oLöschen').onclick = () => zeigeOnline('löschen');
   $('oAbmelden').onclick = async () => { await sichere(); try { await rufe('abmelden', {}); } catch {} trenneLobby(); KONTO = null; lager.schreib('konto', null); toast(tx('Abgemeldet')); zeigeOnline('anmelden'); }; }
 function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
   el.innerHTML = `<div class="okarte"><h3>${tx(lösch ? 'Konto löschen' : 'Passwort ändern')}</h3>${lösch ? `<p>${tx('Dein Konto, deine Wertung, Freunde und Online-Partien werden für immer vom Server gelöscht. Dein Fortschritt auf diesem Handy bleibt.')}</p>` : ''}
@@ -2060,10 +2080,12 @@ const zeitKnopf = z => z.includes('+') ? tx('{0} Min', z.split('+')[0]) + `<smal
 const L = { ws: null, einl: [], versuch: 0, zeit: 0 };
 const wsAdresse = pfad => SERVER.replace(/^http/, 'ws') + pfad + '?t=' + encodeURIComponent(KONTO.schlüssel);
 function verbindeLobby() { if (!KONTO || (L.ws && L.ws.readyState <= 1) || !navigator.onLine) return; let ws; try { ws = new WebSocket(wsAdresse('/ws')); } catch { return; } L.ws = ws;
-  ws.onopen = () => { L.versuch = 0; L.gehört = Date.now(); }; ws.onmessage = e => { L.gehört = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } lobbyNachricht(m); };
+  ws.onopen = () => { L.versuch = 0; L.gehört = Date.now(); for (const o of (L.warte || []).splice(0)) ws.send(JSON.stringify(o)); }; ws.onmessage = e => { L.gehört = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } lobbyNachricht(m); };
   ws.onclose = () => { if (L.ws !== ws) return; L.ws = null; if (L.sucht) { L.sucht = null; if (onlineSichtbar()) zeigeSuchen(); } if (KONTO) { clearTimeout(L.zeit); L.zeit = setTimeout(verbindeLobby, Math.min(30000, 1000 * 2 ** L.versuch++)); } }; }
-function trenneLobby() { const ws = L.ws; L.ws = null; L.einl = []; clearTimeout(L.zeit); try { ws && ws.close(); } catch {} }
-const lobbySende = o => { if (L.ws && L.ws.readyState === 1) { L.ws.send(JSON.stringify(o)); return true; } toast(tx(FEHLER.netz)); verbindeLobby(); return false; };
+function trenneLobby() { const ws = L.ws; L.ws = null; L.einl = []; L.warte = []; clearTimeout(L.zeit); try { ws && ws.close(); } catch {} }
+// Verbindung steht noch nicht (z. B. gleich nach dem Öffnen auf langsamem Netz)? Dann merken und beim Verbinden schicken
+const lobbySende = o => { if (L.ws && L.ws.readyState === 1) { L.ws.send(JSON.stringify(o)); return true; }
+  if (KONTO && navigator.onLine) { verbindeLobby(); if (L.ws && L.ws.readyState === 0) { (L.warte = L.warte || []).push(o); return true; } } toast(tx(FEHLER.netz)); return false; };
 // Herzschlag: alle 10 s „ping“; kommt 25 s lang nichts zurück, ist die Verbindung tot → neu verbinden
 setInterval(() => { const jetzt = Date.now();
   for (const [x, neu] of [[L, verbindeLobby], [G, verbindePartie]]) { if (!x || !x.ws || x.ws.readyState !== 1) continue; if (x.gehört && jetzt - x.gehört > 25000) { const alt = x.ws; x.ws = null; x.gehört = 0; try { alt.close(); } catch {} if (x === G) { G.verbunden = false; aktualisiere(); } neu(); continue; } try { x.ws.send('ping'); } catch {} } }, 10000);
@@ -2170,7 +2192,8 @@ function zeigeOnlinePartie(p) { const ich = meineId(), farbe = p.weiss === ich ?
 const STICKER = [['🍀', tx('Viel Glück!')], ['👍', tx('Guter Zug!')], ['😱', tx('Oh nein!')], ['🤔', tx('Hmm …')], ['😮', tx('Wow!')], ['😅', tx('Ups!')],
   ['⏱️', tx('Ich überlege noch …')], ['½', tx('Remis?')], ['🙏', tx('Danke!')], ['🤝', tx('Gutes Spiel!')], ['🔁', tx('Revanche?')], ['👋', tx('Tschüss!')]];
 const textErlaubt = () => G && (G.freunde || (G.textAn[0] && G.textAn[1]));
-function chatNachricht(m) { const ich = P.farbe; if (G.stumm && m.von !== ich) return; G.chat.push(m); if (G.chat.length > 100) G.chat.shift();
+function chatNachricht(m) { const ich = P.farbe; (G.log = G.log || []).push(m); if (G.log.length > 100) G.log.shift(); // alles merken – für „Melden“ auch nach Stummschalten
+  if (G.stumm && m.von !== ich) return; G.chat.push(m); if (G.chat.length > 100) G.chat.shift();
   if (m.von !== ich) { const text = m.sticker != null ? (STICKER[m.sticker] || ['', ''])[0] + ' ' + (STICKER[m.sticker] || ['', ''])[1] : m.text;
     if (!$('chat').classList.contains('an')) { G.neu++; toast(P.spieler[m.von].name + ': ' + text, 3000); } else ton('zug'); }
   zeigeChat(); zeigeZähler(); }
@@ -2199,7 +2222,7 @@ $('chatStumm').onclick = () => { G.stumm = !G.stumm; if (G.stumm) { G.chat = G.c
 $('chatSperren').onclick = async () => { if (!G || G.gesperrt) return; if (!G.sperrenBald) { G.sperrenBald = true; zeigeChat(); setTimeout(() => { if (G) { G.sperrenBald = false; zeigeChat(); } }, 4000); return; }
   try { await rufe('sperren', { id: G.gegner.id }); G.gesperrt = true; G.stumm = true; G.chat = G.chat.filter(m => m.von === P.farbe); toast(tx('{0} ist blockiert: keine Einladungen, keine gemeinsame Gegnersuche, kein Chat mehr.', G.gegner.name), 4000); ladeFreunde(); zeigeChat(); zeigeZähler(); }
   catch (e) { toast(fehlerText(e)); } };
-$('chatMelden').onclick = async () => { if (!G || G.gemeldet) return; const verlauf = G.chat.map(m => (m.von === P.farbe ? 'ICH' : P.spieler[m.von].name) + ': ' + (m.sticker != null ? '[Sticker ' + m.sticker + ']' : m.text)).slice(-30).join('\n');
+$('chatMelden').onclick = async () => { if (!G || G.gemeldet) return; const verlauf = (G.log || G.chat).map(m => (m.von === P.farbe ? 'ICH' : P.spieler[m.von].name) + ': ' + (m.sticker != null ? '[Sticker ' + m.sticker + ']' : m.text)).slice(-30).join('\n');
   try { await rufe('melden', { id: G.gegner.id, partie: G.id, text: verlauf }); G.gemeldet = true; toast(tx('Danke! Wir schauen uns das an.'), 3000); zeigeChat(); } catch (e) { toast(fehlerText(e)); } };
 
 /* ---------- Online: Live-Partie ---------- */

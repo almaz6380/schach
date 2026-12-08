@@ -63,6 +63,19 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok((await api('partien', null, a.schlüssel))[1].liste[0].grund === 'matt' && (await api('bilanz', null, a.schlüssel))[1].liste[0].niederlage === 1, 'Partie gespeichert, Bilanz stimmt');
     for (const w of [la, lb, A, B]) w.close();
   } catch (x) { ok(false, 'Live-Partie: ' + x.message); }
+  // Admin: Meldung ansehen, Spieler sperren und entsperren
+  await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
+  ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
+  await api('test/admin', { id: a.ich.id }, null);
+  const [m1, m1o] = await api('admin/meldungen', null, a.schlüssel), meld = m1 === 200 && m1o.liste.find(x => x.an.id === b.ich.id);
+  ok(!!meld && meld.text.includes('B: du') && meld.von.name === n + 'a', 'Admin sieht die Meldung mit Text und Namen');
+  ok((await api('admin/sperren', { id: b.ich.id }, a.schlüssel))[0] === 200 && (await api('ich', null, b.schlüssel))[0] === 401, 'gesperrt: alte Anmeldung gilt nicht mehr');
+  const [gs, go] = await api('anmelden', { wer: n + 'b', geheim: g });
+  ok(gs === 403 && go.fehler === 'gesperrt' && (await api('admin/gesperrt', null, a.schlüssel))[1].liste.some(x => x.id === b.ich.id), 'gesperrt: Anmelden geht nicht, steht in der Sperrliste');
+  ok(!(await api('rangliste'))[1].liste.some(x => x.id === b.ich.id), 'gesperrt: nicht in der Rangliste');
+  await api('admin/sperren', { id: b.ich.id, an: false }, a.schlüssel); const [es, eo] = await api('anmelden', { wer: n + 'b', geheim: g }); b.schlüssel = eo.schlüssel;
+  await api('admin/erledigt', { id: meld && meld.id }, a.schlüssel);
+  ok(es === 200 && !(await api('admin/meldungen', null, a.schlüssel))[1].liste.some(x => x.id === (meld && meld.id)), 'entsperrt: Anmelden geht wieder; Meldung erledigt');
   ok((await api('konto', { geheim: 'y'.repeat(64) }, b.schlüssel, 'DELETE'))[0] === 401, 'Konto löschen nur mit richtigem Passwort');
   await api('konto', { geheim: g2 }, a.schlüssel, 'DELETE'); await api('konto', { geheim: g }, b.schlüssel, 'DELETE');
   ok((await api('ich', null, a.schlüssel))[0] === 401, 'Konto gelöscht: Anmeldung ungültig');
@@ -206,6 +219,16 @@ async function chatPartie(b, neu) {
   await A.click('#oSuchAbbr'); await B.click('#oSuchAbbr');
   const fr = await A.evaluate(async n => { const k = SC.lager.lies('konto'); const r = await fetch(SC.SERVER + '/api/freund', { method: 'POST', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ name: n }) }); return r.status; }, 'Fina' + r);
   ok(fr === 403, 'nach dem Blockieren keine Freundschaftsanfrage möglich');
+  // Fina wird Admin, sieht die Meldung über Emil in der App, sperrt ihn und entsperrt ihn wieder
+  const id = async p => p.evaluate(() => SC.lager.lies('konto').ich.id), finaId = await id(B), emilId = await id(A);
+  await fetch(S + '/api/test/admin', { method: 'POST', body: JSON.stringify({ id: finaId, test: TK }) });
+  await B.click('#oZurück'); await B.click('#tOnline'); await B.waitForSelector('#oAdmin', { timeout: 8000 }); await B.click('#oAdmin');
+  await B.waitForSelector('.omeldung', { timeout: 8000 }); ok((await B.textContent('#oMeld')).includes('Emil' + r) && (await B.textContent('#oMeld')).includes('Viel Spaß'), 'Admin-Seite zeigt die Meldung über Emil mit Chat (auch nach Stummschalten)'); await B.screenshot(bild('53-admin'));
+  await B.click(`[data-sperren="${emilId}"]`); await B.click(`[data-sperren="${emilId}"]`); await B.waitForSelector(`[data-entsperren="${emilId}"]`, { timeout: 8000 }); ok(true, 'Sperren in der App: Emil steht bei „Gesperrte Spieler“');
+  await A.click('#oZurück'); await A.click('#tOnline'); await A.waitForSelector('#oRNeu, #oRAn', { timeout: 8000 }); ok(true, 'Emils Handy: gesperrt, zurück bei Anmelden');
+  await A.fill('#oName', 'Emil' + r); await A.fill('#oPw', 'geheim1'); await A.click('#oLos'); await A.waitForFunction(() => document.getElementById('oFehler').textContent); ok((await A.textContent('#oFehler')).includes('gesperrt'), 'Anmelden zeigt „gesperrt“');
+  await B.click(`[data-entsperren="${emilId}"]`); await B.waitForFunction(() => !document.querySelector('[data-entsperren]'), null, { timeout: 8000 });
+  await A.click('#oLos'); await A.waitForSelector('#oBild', { timeout: 8000 }); ok(true, 'entsperrt: Emil kommt wieder rein');
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
 // Mail-Codes: Anfragen bekommen den Test-Schlüssel, Antworten mit Code werden gemerkt (statt in ein Postfach zu schauen)

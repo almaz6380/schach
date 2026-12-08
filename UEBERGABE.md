@@ -77,6 +77,8 @@ Der Wiederherstellungs-Code ist weggefallen. Konto anlegen/anmelden geht direkt 
 Mails schickt der Server über **Resend**, Absender `Schach <chess@wellapps.app>` (`[vars] ABSENDER` in `server/wrangler.toml`).
 Der Schlüssel ist das Secret `RESEND_API_KEY`: im Cloudflare-Dashboard → Workers & Pages → schach → Settings → Variables and Secrets (nie ins Repo).
 Die Domain `wellapps.app` muss in Resend bestätigt sein. Ohne Schlüssel antwortet der Server „mail“ (503), die App sagt „Mail konnte nicht verschickt werden“.
+**Admin (08.12.):** Spalten `nutzer.admin`/`gesperrt`. Admins sehen im Profil „Meldungen (Admin)“: Meldungen mit Chatverlauf, „Spieler sperren“ (Anmeldung weg, nicht mehr in Rangliste/Suche), „Erledigt“, Liste „Gesperrte Spieler“ mit „Entsperren“. Neue Meldung → Mail an alle Admins. Admin wird man per `npx wrangler d1 execute schach --remote --command "UPDATE nutzer SET admin = 1 WHERE klein = 'name'"` in `server/`.
+Aufräumen nach Tests: alle Konten mit `@example.com` (SQL siehe Test-Abschnitt in CLAUDE.md).
 Tests: lokal `--var MAIL_TEST:1`; gegen den echten Server ein Secret `TEST_SCHLUESSEL` setzen und als Umgebungsvariable mitgeben, danach wieder löschen.
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 

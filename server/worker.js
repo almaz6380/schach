@@ -29,7 +29,7 @@ export function filtere(t) { let s = String(t).slice(0, 200).replace(/[\u0000-\u
 
 /* ---------- Datenbank ---------- */
 const TABELLEN = [
-  `CREATE TABLE IF NOT EXISTS nutzer (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, klein TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salz TEXT NOT NULL, einlade TEXT NOT NULL UNIQUE, wertung INTEGER NOT NULL DEFAULT 1200, partien INTEGER NOT NULL DEFAULT 0, figur INTEGER NOT NULL DEFAULT 2, erstellt INTEGER NOT NULL, zuletzt INTEGER NOT NULL, sicherung TEXT)`,
+  `CREATE TABLE IF NOT EXISTS nutzer (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, klein TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salz TEXT NOT NULL, einlade TEXT NOT NULL UNIQUE, wertung INTEGER NOT NULL DEFAULT 1200, partien INTEGER NOT NULL DEFAULT 0, figur INTEGER NOT NULL DEFAULT 2, erstellt INTEGER NOT NULL, zuletzt INTEGER NOT NULL, sicherung TEXT, admin INTEGER NOT NULL DEFAULT 0, gesperrt INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS sitzung (schluessel TEXT PRIMARY KEY, nutzer INTEGER NOT NULL, erstellt INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS freund (a INTEGER NOT NULL, b INTEGER NOT NULL, status TEXT NOT NULL, erstellt INTEGER NOT NULL, PRIMARY KEY (a, b))`,
   `CREATE TABLE IF NOT EXISTS sperre (von INTEGER NOT NULL, an INTEGER NOT NULL, PRIMARY KEY (von, an))`,
@@ -39,10 +39,14 @@ const TABELLEN = [
   `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
 ];
 let tabellenDa = false;
-async function tabellen(db) { if (tabellenDa) return; await db.batch(TABELLEN.map(t => db.prepare(t))); tabellenDa = true; }
+// spätere Spalten: bei älteren Datenbanken nachrüsten (Fehler „duplicate column“ heißt: schon da)
+const SPALTEN = [`ALTER TABLE nutzer ADD COLUMN admin INTEGER NOT NULL DEFAULT 0`, `ALTER TABLE nutzer ADD COLUMN gesperrt INTEGER NOT NULL DEFAULT 0`];
+async function tabellen(db) { if (tabellenDa) return; await db.batch(TABELLEN.map(t => db.prepare(t)));
+  for (const t of SPALTEN) { try { await db.prepare(t).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } } tabellenDa = true; }
 const öffentlich = n => ({ id: n.id, name: n.name, wertung: n.wertung, partien: n.partien, figur: n.figur });
+const meins = n => ({ ...öffentlich(n), ...(n.admin ? { admin: true } : {}) });
 async function wer(req, env) { const t = (req.headers.get('authorization') || '').replace(/^Bearer /, '') || new URL(req.url).searchParams.get('t') || ''; if (t.length < 20) return null;
-  const n = await env.DB.prepare('SELECT n.* FROM sitzung s JOIN nutzer n ON n.id = s.nutzer WHERE s.schluessel = ?').bind(await sha(t)).first(); return n || null; }
+  const n = await env.DB.prepare('SELECT n.* FROM sitzung s JOIN nutzer n ON n.id = s.nutzer WHERE s.schluessel = ? AND n.gesperrt = 0').bind(await sha(t)).first(); return n || null; }
 async function neueSitzung(env, id) { const t = zufall(24); await env.DB.prepare('INSERT INTO sitzung VALUES (?, ?, ?)').bind(await sha(t), id, Date.now()).run(); return t; }
 async function befreundet(env, a, b) { const r = await env.DB.prepare(`SELECT 1 FROM freund WHERE a = ? AND b = ? AND status = 'ja'`).bind(Math.min(a, b), Math.max(a, b)).first(); return !!r; }
 async function gesperrt(env, a, b) { return !!(await env.DB.prepare('SELECT 1 FROM sperre WHERE (von = ? AND an = ?) OR (von = ? AND an = ?)').bind(a, b, b, a).first()); }
@@ -61,6 +65,9 @@ async function sendeMail(env, an, zweck, code, sprache) {
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({ from: env.ABSENDER || 'Schach <chess@wellapps.app>', to: [an], subject: betreff, text, html }) });
   return r.ok; }
+async function sendeText(env, an, betreff, text) { if (!env.RESEND_API_KEY) return false;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: env.ABSENDER || 'Schach <chess@wellapps.app>', to: [an], subject: betreff, text }) }); return r.ok; }
 // legt einen Code an und schickt ihn. Antwort: 'ok' | 'zuoft' | 'mail' (Mail ging nicht) – im Testmodus zusätzlich der Code
 async function neuerCode(env, body, email, zweck, daten) { const db = env.DB, jetzt = Date.now(), alt = await db.prepare('SELECT * FROM mailcode WHERE email = ? AND zweck = ?').bind(email, zweck).first();
   const neuesFenster = !alt || jetzt - alt.fenster > 3600000; if (!neuesFenster && alt.anzahl >= 3) return { st: 'zuoft' };
@@ -75,7 +82,7 @@ async function prüfeCode(env, email, zweck, code) { const db = env.DB, z = awai
   await db.prepare(`UPDATE mailcode SET hash = '', bis = 0 WHERE email = ? AND zweck = ?`).bind(email, zweck).run(); return z; } // Zeile bleibt für die Mail-Zählung
 const codeAntwort = r => r.st === 'zuoft' ? fehler('zuoft', 429) : r.st === 'mail' ? fehler('mail', 503) : antwort({ ok: true, ...(r.test ? { test: r.test } : {}) });
 const suchNutzer = (db, wer) => { wer = String(wer || '').trim().toLowerCase(); return db.prepare(wer.includes('@') ? 'SELECT * FROM nutzer WHERE email = ?' : 'SELECT * FROM nutzer WHERE klein = ?').bind(wer).first(); };
-const anmeldeAntwort = async (env, n) => antwort({ schlüssel: await neueSitzung(env, n.id), ich: öffentlich(n), email: n.email, sicherung: n.sicherung ? JSON.parse(n.sicherung) : null });
+const anmeldeAntwort = async (env, n) => antwort({ schlüssel: await neueSitzung(env, n.id), ich: meins(n), email: n.email, sicherung: n.sicherung ? JSON.parse(n.sicherung) : null });
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
 
@@ -101,23 +108,26 @@ async function api(req, env, pfad) {
   // Anmelden mit Name oder E-Mail
   if (pfad === 'anmelden') { const n = await suchNutzer(db, body.wer || body.name);
     if (!n) { await streck('x', 'y'); return fehler('falsch', 401); } if (!gleich(await streck(String(body.geheim || ''), n.salz), n.hash)) return fehler('falsch', 401);
+    if (n.gesperrt) return fehler('gesperrt', 403);
     await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, n.id).run(); return anmeldeAntwort(env, n); }
   // Passwort vergessen: Antwort ist immer gleich – so kann niemand ausprobieren, welche Konten es gibt
   if (pfad === 'vergessen') { const n = await suchNutzer(db, body.wer); let r = { st: 'ok' }; if (n) r = await neuerCode(env, body, n.email, 'reset');
     return r.st === 'mail' ? fehler('mail', 503) : antwort({ ok: true, ...(r.test ? { test: r.test } : {}) }); }
-  if (pfad === 'zuruecksetzen') { const n = await suchNutzer(db, body.wer); if (!n) return fehler('code', 401); if (String(body.geheim || '').length < 32) return fehler('geheim');
+  if (pfad === 'zuruecksetzen') { const n = await suchNutzer(db, body.wer); if (!n) return fehler('code', 401); if (n.gesperrt) return fehler('gesperrt', 403); if (String(body.geheim || '').length < 32) return fehler('geheim');
     const z = await prüfeCode(env, n.email, 'reset', body.code); if (typeof z === 'string') return fehler(z, 401);
     await db.batch([db.prepare('UPDATE nutzer SET hash = ?, zuletzt = ? WHERE id = ?').bind(await streck(body.geheim, n.salz), jetzt, n.id), db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(n.id)]);
     return anmeldeAntwort(env, n); }
 
+  // nur für Prüfungen (lokal mit MAIL_TEST oder mit dem Test-Schlüssel): Konto zum Admin machen
+  if (pfad === 'test/admin' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { await db.prepare('UPDATE nutzer SET admin = ? WHERE id = ?').bind(body.an === false ? 0 : 1, +body.id || 0).run(); return antwort({ ok: true }); }
   if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
-    const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE partien > 0 ORDER BY wertung DESC, partien DESC LIMIT 100').all(); return antwort({ liste: l.results }); }
+    const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE partien > 0 AND gesperrt = 0 ORDER BY wertung DESC, partien DESC LIMIT 100').all(); return antwort({ liste: l.results }); }
 
   // ab hier nur mit Anmeldung
   const ich = await wer(req, env); if (!ich) return fehler('anmelden', 401);
   if (jetzt - ich.zuletzt > 60000) await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, ich.id).run();
 
-  if (pfad === 'ich') return antwort({ ich: öffentlich(ich), einlade: ich.einlade, email: ich.email });
+  if (pfad === 'ich') return antwort({ ich: meins(ich), einlade: ich.einlade, email: ich.email });
   // E-Mail ändern: Passwort + Code an die neue Adresse
   if (pfad === 'email') { const email = String(body.email || '').trim().toLowerCase(); if (!EMAIL.test(email) || email.length > 120) return fehler('email');
     if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
@@ -138,7 +148,7 @@ async function api(req, env, pfad) {
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
 
   if (pfad === 'suche') { const q = String(new URL(req.url).searchParams.get('name') || '').toLowerCase().replace(/[%_]/g, ''); if (q.length < 2) return antwort({ liste: [] });
-    const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE klein LIKE ? AND id != ? ORDER BY klein = ? DESC, partien DESC LIMIT 10').bind(q + '%', ich.id, q).all(); return antwort({ liste: l.results }); }
+    const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE klein LIKE ? AND id != ? AND gesperrt = 0 ORDER BY klein = ? DESC, partien DESC LIMIT 10').bind(q + '%', ich.id, q).all(); return antwort({ liste: l.results }); }
   if (pfad === 'freunde') {
     const roh = (await db.prepare(`SELECT n.id, n.name, n.wertung, n.partien, n.figur, n.zuletzt, f.status, f.a, f.b FROM freund f JOIN nutzer n ON n.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ?`).bind(ich.id, ich.id, ich.id).all()).results;
     const da = await (await lobby(env).fetch('https://lobby/da?ids=' + roh.map(x => x.id).join(','))).json();
@@ -159,9 +169,25 @@ async function api(req, env, pfad) {
     return antwort({ ok: true, freund: öffentlich(an), status: ja ? 'ja' : 'offen' }); }
   if (pfad === 'sperren') { const an = +body.id; if (!an || an === ich.id) return fehler('unbekannt');
     await db.batch([db.prepare('INSERT OR IGNORE INTO sperre VALUES (?, ?)').bind(ich.id, an), db.prepare('DELETE FROM freund WHERE a = ? AND b = ?').bind(Math.min(ich.id, an), Math.max(ich.id, an))]); return antwort({ ok: true }); }
-  if (pfad === 'melden') { await db.prepare('INSERT INTO meldung (von, an, partie, text, zeit) VALUES (?, ?, ?, ?, ?)').bind(ich.id, +body.id || 0, String(body.partie || '').slice(0, 40), String(body.text || '').slice(0, 2000), jetzt).run(); return antwort({ ok: true }); }
+  if (pfad === 'melden') { const text = String(body.text || '').slice(0, 2000), an = await db.prepare('SELECT name FROM nutzer WHERE id = ?').bind(+body.id || 0).first();
+    await db.prepare('INSERT INTO meldung (von, an, partie, text, zeit) VALUES (?, ?, ?, ?, ?)').bind(ich.id, +body.id || 0, String(body.partie || '').slice(0, 40), text, jetzt).run();
+    // Hinweis-Mail an die Admins (höchstens eine je Meldung; schlägt sie fehl, bleibt die Meldung trotzdem gespeichert)
+    if (!env.MAIL_TEST) { const admins = (await db.prepare('SELECT email FROM nutzer WHERE admin = 1').all()).results;
+      for (const a of admins) { try { await sendeText(env, a.email, `Schach: neue Meldung über ${an ? an.name : '?'}`, `${ich.name} hat ${an ? an.name : '?'} gemeldet.\n\n${text}\n\nAnsehen: App → Online → Meldungen (Admin)`); } catch {} } }
+    return antwort({ ok: true }); }
+  // Admin: Meldungen ansehen, erledigen, Spieler sperren/entsperren
+  if (pfad.startsWith('admin/')) { if (!ich.admin) return fehler('admin', 403); const was = pfad.slice(6);
+    if (was === 'meldungen') { const l = await db.prepare('SELECT m.*, a.name AS vname, b.name AS aname, b.gesperrt AS agesperrt FROM meldung m LEFT JOIN nutzer a ON a.id = m.von LEFT JOIN nutzer b ON b.id = m.an ORDER BY m.zeit DESC LIMIT 100').all();
+      return antwort({ liste: l.results.map(m => ({ id: m.id, von: { id: m.von, name: m.vname || '?' }, an: { id: m.an, name: m.aname || '?', gesperrt: !!m.agesperrt }, text: m.text, zeit: m.zeit })) }); }
+    if (was === 'erledigt') { await db.prepare('DELETE FROM meldung WHERE id = ?').bind(+body.id || 0).run(); return antwort({ ok: true }); }
+    if (was === 'gesperrt') { const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE gesperrt = 1 ORDER BY klein').all(); return antwort({ liste: l.results }); }
+    if (was === 'sperren') { const id = +body.id || 0; if (!id || id === ich.id) return fehler('unbekannt');
+      if (body.an === false) { await db.prepare('UPDATE nutzer SET gesperrt = 0 WHERE id = ?').bind(id).run(); return antwort({ ok: true }); }
+      await db.batch([db.prepare('UPDATE nutzer SET gesperrt = 1 WHERE id = ? AND admin = 0').bind(id), db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(id)]);
+      await anLobby(env, '/weg', { id }); return antwort({ ok: true }); }
+    return fehler('unbekannt', 404); }
   if (pfad === 'rangliste') { const l = await db.prepare(`SELECT id, name, wertung, partien, figur FROM nutzer WHERE id = ? OR id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM freund WHERE (a = ? OR b = ?) AND status = 'ja') ORDER BY wertung DESC`).bind(ich.id, ich.id, ich.id, ich.id).all(); return antwort({ liste: l.results }); }
-  if (pfad === 'platz') { const r = await db.prepare('SELECT COUNT(*) AS n FROM nutzer WHERE partien > 0 AND wertung > ?').bind(ich.wertung).first(); return antwort({ platz: ich.partien ? r.n + 1 : 0 }); }
+  if (pfad === 'platz') { const r = await db.prepare('SELECT COUNT(*) AS n FROM nutzer WHERE partien > 0 AND gesperrt = 0 AND wertung > ?').bind(ich.wertung).first(); return antwort({ platz: ich.partien ? r.n + 1 : 0 }); }
   if (pfad === 'partien') { const l = await db.prepare(`SELECT p.*, w.name AS wname, s.name AS sname FROM partie p LEFT JOIN nutzer w ON w.id = p.weiss LEFT JOIN nutzer s ON s.id = p.schwarz WHERE p.weiss = ? OR p.schwarz = ? ORDER BY p.ende DESC LIMIT 30`).bind(ich.id, ich.id).all();
     return antwort({ liste: l.results.map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende })) }); }
   if (pfad === 'bilanz') { const l = await db.prepare(`SELECT CASE WHEN weiss = ? THEN schwarz ELSE weiss END AS gegner, SUM(CASE WHEN sieger = -1 THEN 0 WHEN (sieger = 0 AND weiss = ?) OR (sieger = 1 AND schwarz = ?) THEN 1 ELSE 0 END) AS s,
@@ -223,12 +249,16 @@ export class Lobby {
       const frisch = await this.env.DB.prepare('SELECT * FROM nutzer WHERE id = ?').bind(e.von.id).first(); if (!frisch) return;
       const weissIstEinlader = e.farbe === 0 ? true : e.farbe === 1 ? false : Math.random() < .5;
       await this.starte(weissIstEinlader ? öffentlich(frisch) : ich, weissIstEinlader ? ich : öffentlich(frisch), e.zeit, true); return; }
-    if (m.art === 'suchen') { if (!ZEITEN.includes(m.zeit)) return; ws.serializeAttachment({ ich, sucht: { zeit: m.zeit, seit: Date.now() } }); ws.send(JSON.stringify({ art: 'sucht' })); await this.paare(); return; }
+    if (m.art === 'suchen') { if (!ZEITEN.includes(m.zeit)) return; ws.serializeAttachment({ ich, sucht: { zeit: m.zeit, seit: Date.now() }, lebt: Date.now() }); ws.send(JSON.stringify({ art: 'sucht' })); await this.paare(); return; }
     if (m.art === 'abbrechen') { ws.serializeAttachment({ ich }); ws.send(JSON.stringify({ art: 'abgebrochen' })); return; }
   }
+  // lebt noch? Das Handy schickt alle 10 s „ping“ – wer 30 s still ist, hat die Verbindung verloren (z. B. App im Hintergrund abgeschossen)
+  lebt(ws, jetzt) { const t = this.state.getWebSocketAutoResponseTimestamp(ws), a = ws.deserializeAttachment() || {}; return Math.max(t ? t.getTime() : 0, a.lebt || 0) > jetzt - 30000; }
   // Gegnersuche: gleiche Bedenkzeit, Wertungsabstand wächst mit der Wartezeit
   async paare() {
-    const jetzt = Date.now(), wartend = this.state.getWebSockets().map(ws => ({ ws, a: ws.deserializeAttachment() })).filter(x => x.a && x.a.sucht);
+    const jetzt = Date.now(), alle = this.state.getWebSockets().map(ws => ({ ws, a: ws.deserializeAttachment() })).filter(x => x.a && x.a.sucht);
+    for (const x of alle) if (!this.lebt(x.ws, jetzt)) { try { x.ws.close(1000, 'still'); } catch {} }
+    const wartend = alle.filter(x => this.lebt(x.ws, jetzt));
     const vergeben = new Set();
     for (let i = 0; i < wartend.length; i++) { const x = wartend[i]; if (vergeben.has(x.a.ich.id)) continue;
       for (let j = i + 1; j < wartend.length; j++) { const y = wartend[j]; if (vergeben.has(y.a.ich.id) || y.a.ich.id === x.a.ich.id || y.a.sucht.zeit !== x.a.sucht.zeit) continue;
