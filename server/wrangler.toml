@@ -1,0 +1,19 @@
+# Einstellungen für den Online-Server (Cloudflare Worker). Hochladen: node werkzeug/server-hochladen.mjs hoch
+name = "schach"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "schach"
+database_id = "ae9cfe29-ff4c-4584-9298-73e255b79151"
+
+[durable_objects]
+bindings = [
+  { name = "LOBBY", class_name = "Lobby" },
+  { name = "PARTIE", class_name = "Partie" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lobby", "Partie"]

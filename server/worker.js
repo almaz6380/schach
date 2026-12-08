@@ -1,0 +1,281 @@
+// Online-Server der Schach-App (Cloudflare Worker, Gratis-Tarif).
+// Teile: Schnittstelle /api/… (Konto, Freunde, Rangliste …), Datenbank DB (D1),
+// „Lobby“ (ein Durable Object: wer ist da, Einladungen, Gegnersuche), „Partie“ (je Partie ein Durable Object: Züge, Uhr, Chat).
+// Die Schachregeln kommen unverändert aus dem SIM-Block von index.html (regeln.js, erzeugt von werkzeug/server-hochladen.mjs).
+import { Stellung } from './regeln.js';
+
+const KOPF = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS' };
+const antwort = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...KOPF, 'content-type': 'application/json; charset=utf-8' } });
+const fehler = (text, status = 400) => antwort({ fehler: text }, status);
+const ZEITEN = ['3+2', '5', '10', '15+10'];
+const START = 1200;
+
+/* ---------- kleine Hilfen ---------- */
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const zufall = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+async function sha(text) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))); }
+// Das Handy streckt das Passwort schon (PBKDF2, 100 000 Runden); hier noch einmal mit eigenem Salz.
+async function streck(geheim, salz) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(geheim), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salz), iterations: 2000 }, k, 256)); }
+const gleich = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const NAME = /^[A-Za-z0-9ÄÖÜäöüß_\-.]{3,16}$/;
+const wiederCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(12)); let s = ''; for (let i = 0; i < 12; i++) { s += z[b[i] % z.length]; if (i % 4 === 3 && i < 11) s += '-'; } return s; };
+export function elo(a, b, ergebnisA, k = 32) { const e = 1 / (1 + Math.pow(10, (b - a) / 400)); return Math.round(k * (ergebnisA - e)); }
+// Schimpfwort-Filter (einfach): Wörter werden durch Sternchen ersetzt
+const SCHIMPF = ['arschloch', 'wichser', 'hurensohn', 'fotze', 'missgeburt', 'spast', 'schlampe', 'fuck', 'fucking', 'motherfucker', 'bitch', 'cunt', 'asshole', 'nigger', 'nigga', 'faggot', 'retard', 'whore', 'puta', 'puto', 'pendejo', 'cabrón', 'merde', 'connard', 'salope', 'putain', 'cazzo', 'stronzo', 'vaffanculo', 'caralho', 'porra', 'orospu', 'siktir', 'kurwa', 'chuj', 'блять', 'сука', 'хуй', 'пизда', 'нахуй'];
+export function filtere(t) { let s = String(t).slice(0, 200).replace(/[\u0000-\u001f]/g, ' ');
+  for (const w of SCHIMPF) s = s.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'), m => '*'.repeat(m.length)); return s.trim(); }
+
+/* ---------- Datenbank ---------- */
+const TABELLEN = [
+  `CREATE TABLE IF NOT EXISTS nutzer (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, klein TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salz TEXT NOT NULL, code TEXT NOT NULL, einlade TEXT NOT NULL UNIQUE, wertung INTEGER NOT NULL DEFAULT 1200, partien INTEGER NOT NULL DEFAULT 0, figur INTEGER NOT NULL DEFAULT 2, erstellt INTEGER NOT NULL, zuletzt INTEGER NOT NULL, sicherung TEXT)`,
+  `CREATE TABLE IF NOT EXISTS sitzung (schluessel TEXT PRIMARY KEY, nutzer INTEGER NOT NULL, erstellt INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS freund (a INTEGER NOT NULL, b INTEGER NOT NULL, status TEXT NOT NULL, erstellt INTEGER NOT NULL, PRIMARY KEY (a, b))`,
+  `CREATE TABLE IF NOT EXISTS sperre (von INTEGER NOT NULL, an INTEGER NOT NULL, PRIMARY KEY (von, an))`,
+  `CREATE TABLE IF NOT EXISTS partie (id TEXT PRIMARY KEY, weiss INTEGER NOT NULL, schwarz INTEGER NOT NULL, sieger INTEGER NOT NULL, grund TEXT NOT NULL, zuege TEXT NOT NULL, zeit TEXT NOT NULL, dw INTEGER NOT NULL, ds INTEGER NOT NULL, ende INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS meldung (id INTEGER PRIMARY KEY AUTOINCREMENT, von INTEGER NOT NULL, an INTEGER NOT NULL, partie TEXT, text TEXT, zeit INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
+];
+let tabellenDa = false;
+async function tabellen(db) { if (tabellenDa) return; await db.batch(TABELLEN.map(t => db.prepare(t))); tabellenDa = true; }
+const öffentlich = n => ({ id: n.id, name: n.name, wertung: n.wertung, partien: n.partien, figur: n.figur });
+async function wer(req, env) { const t = (req.headers.get('authorization') || '').replace(/^Bearer /, '') || new URL(req.url).searchParams.get('t') || ''; if (t.length < 20) return null;
+  const n = await env.DB.prepare('SELECT n.* FROM sitzung s JOIN nutzer n ON n.id = s.nutzer WHERE s.schluessel = ?').bind(await sha(t)).first(); return n || null; }
+async function neueSitzung(env, id) { const t = zufall(24); await env.DB.prepare('INSERT INTO sitzung VALUES (?, ?, ?)').bind(await sha(t), id, Date.now()).run(); return t; }
+async function befreundet(env, a, b) { const r = await env.DB.prepare(`SELECT 1 FROM freund WHERE a = ? AND b = ? AND status = 'ja'`).bind(Math.min(a, b), Math.max(a, b)).first(); return !!r; }
+async function gesperrt(env, a, b) { return !!(await env.DB.prepare('SELECT 1 FROM sperre WHERE (von = ? AND an = ?) OR (von = ? AND an = ?)').bind(a, b, b, a).first()); }
+const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
+const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
+
+/* ---------- Schnittstelle ---------- */
+async function api(req, env, pfad) {
+  const db = env.DB; await tabellen(db); const jetzt = Date.now(); let body = {};
+  if (req.method !== 'GET') { try { const t = await req.text(); if (t.length > 300000) return fehler('zu groß', 413); body = t ? JSON.parse(t) : {}; } catch { return fehler('kaputt'); } }
+
+  if (pfad === 'registrieren') { const name = String(body.name || '').trim(), geheim = String(body.geheim || '');
+    if (!NAME.test(name)) return fehler('name'); if (geheim.length < 32) return fehler('geheim');
+    if (await db.prepare('SELECT 1 FROM nutzer WHERE klein = ?').bind(name.toLowerCase()).first()) return fehler('vergeben', 409);
+    const salz = zufall(16), code = wiederCode();
+    const r = await db.prepare('INSERT INTO nutzer (name, klein, hash, salz, code, einlade, wertung, figur, erstellt, zuletzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(name, name.toLowerCase(), await streck(geheim, salz), salz, await streck(code.replace(/-/g, ''), salz), zufall(6), START, [1, 2, 3, 4, 5, 6].includes(body.figur) ? body.figur : 2, jetzt, jetzt).run();
+    const id = r.meta.last_row_id; return antwort({ schlüssel: await neueSitzung(env, id), code, ich: öffentlich(await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(id).first()) }); }
+
+  if (pfad === 'anmelden' || pfad === 'wiederherstellen') { const n = await db.prepare('SELECT * FROM nutzer WHERE klein = ?').bind(String(body.name || '').trim().toLowerCase()).first();
+    if (!n) return fehler('falsch', 401);
+    if (pfad === 'anmelden') { if (!gleich(await streck(String(body.geheim || ''), n.salz), n.hash)) return fehler('falsch', 401); }
+    else { if (!gleich(await streck(String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), n.salz), n.code)) return fehler('falsch', 401);
+      if (String(body.geheim || '').length < 32) return fehler('geheim'); await db.prepare('UPDATE nutzer SET hash = ? WHERE id = ?').bind(await streck(body.geheim, n.salz), n.id).run(); }
+    await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, n.id).run();
+    return antwort({ schlüssel: await neueSitzung(env, n.id), ich: öffentlich(n), sicherung: n.sicherung ? JSON.parse(n.sicherung) : null }); }
+
+  if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
+    const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE partien > 0 ORDER BY wertung DESC, partien DESC LIMIT 100').all(); return antwort({ liste: l.results }); }
+
+  // ab hier nur mit Anmeldung
+  const ich = await wer(req, env); if (!ich) return fehler('anmelden', 401);
+  if (jetzt - ich.zuletzt > 60000) await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, ich.id).run();
+
+  if (pfad === 'ich') return antwort({ ich: öffentlich(ich), einlade: ich.einlade });
+  if (pfad === 'abmelden') { await db.prepare('DELETE FROM sitzung WHERE schluessel = ?').bind(await sha((req.headers.get('authorization') || '').replace(/^Bearer /, ''))).run(); return antwort({ ok: true }); }
+  if (pfad === 'passwort') { if (!gleich(await streck(String(body.alt || ''), ich.salz), ich.hash)) return fehler('falsch', 401); if (String(body.geheim || '').length < 32) return fehler('geheim');
+    await db.prepare('UPDATE nutzer SET hash = ? WHERE id = ?').bind(await streck(body.geheim, ich.salz), ich.id).run(); return antwort({ ok: true }); }
+  if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
+  if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
+    await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
+      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
+    await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
+  if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
+    return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
+
+  if (pfad === 'suche') { const q = String(new URL(req.url).searchParams.get('name') || '').toLowerCase().replace(/[%_]/g, ''); if (q.length < 2) return antwort({ liste: [] });
+    const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE klein LIKE ? AND id != ? ORDER BY klein = ? DESC, partien DESC LIMIT 10').bind(q + '%', ich.id, q).all(); return antwort({ liste: l.results }); }
+  if (pfad === 'freunde') {
+    const roh = (await db.prepare(`SELECT n.id, n.name, n.wertung, n.partien, n.figur, n.zuletzt, f.status, f.a, f.b FROM freund f JOIN nutzer n ON n.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ?`).bind(ich.id, ich.id, ich.id).all()).results;
+    const da = await (await lobby(env).fetch('https://lobby/da?ids=' + roh.map(x => x.id).join(','))).json();
+    return antwort({ liste: roh.map(x => ({ id: x.id, name: x.name, wertung: x.wertung, partien: x.partien, figur: x.figur, zuletzt: x.zuletzt, da: da.includes(x.id), status: x.status === 'ja' ? 'ja' : x.status === String(ich.id) ? 'gefragt' : 'anfrage' })), einlade: ich.einlade }); }
+  if (pfad === 'freund') { // anfragen (name) / per Einladungscode (code) / annehmen, ablehnen, entfernen (id)
+    let an = null;
+    if (body.code) { an = await db.prepare('SELECT * FROM nutzer WHERE einlade = ?').bind(String(body.code)).first(); if (!an) return fehler('code', 404); }
+    else if (body.name) { an = await db.prepare('SELECT * FROM nutzer WHERE klein = ?').bind(String(body.name).toLowerCase()).first(); if (!an) return fehler('unbekannt', 404); }
+    else if (body.id) an = await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(+body.id).first();
+    if (!an || an.id === ich.id) return fehler('unbekannt', 404);
+    const a = Math.min(ich.id, an.id), b = Math.max(ich.id, an.id), alt = await db.prepare('SELECT * FROM freund WHERE a = ? AND b = ?').bind(a, b).first();
+    if (body.tun === 'entfernen' || body.tun === 'ablehnen') { await db.prepare('DELETE FROM freund WHERE a = ? AND b = ?').bind(a, b).run(); return antwort({ ok: true }); }
+    if (await gesperrt(env, ich.id, an.id)) return fehler('gesperrt', 403);
+    // Code, Annehmen oder Gegenanfrage ⇒ Freunde; sonst offene Anfrage (status = Id dessen, der gefragt hat)
+    const ja = body.code || (alt && alt.status === String(an.id)) || (alt && alt.status === 'ja');
+    await db.prepare('INSERT OR REPLACE INTO freund VALUES (?, ?, ?, ?)').bind(a, b, ja ? 'ja' : String(ich.id), jetzt).run();
+    await anLobby(env, '/sag', { an: an.id, nachricht: { art: ja ? 'freund' : 'anfrage', von: öffentlich(ich) } });
+    return antwort({ ok: true, freund: öffentlich(an), status: ja ? 'ja' : 'offen' }); }
+  if (pfad === 'sperren') { const an = +body.id; if (!an || an === ich.id) return fehler('unbekannt');
+    await db.batch([db.prepare('INSERT OR IGNORE INTO sperre VALUES (?, ?)').bind(ich.id, an), db.prepare('DELETE FROM freund WHERE a = ? AND b = ?').bind(Math.min(ich.id, an), Math.max(ich.id, an))]); return antwort({ ok: true }); }
+  if (pfad === 'melden') { await db.prepare('INSERT INTO meldung (von, an, partie, text, zeit) VALUES (?, ?, ?, ?, ?)').bind(ich.id, +body.id || 0, String(body.partie || '').slice(0, 40), String(body.text || '').slice(0, 2000), jetzt).run(); return antwort({ ok: true }); }
+  if (pfad === 'rangliste') { const l = await db.prepare(`SELECT id, name, wertung, partien, figur FROM nutzer WHERE id = ? OR id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM freund WHERE (a = ? OR b = ?) AND status = 'ja') ORDER BY wertung DESC`).bind(ich.id, ich.id, ich.id, ich.id).all(); return antwort({ liste: l.results }); }
+  if (pfad === 'platz') { const r = await db.prepare('SELECT COUNT(*) AS n FROM nutzer WHERE partien > 0 AND wertung > ?').bind(ich.wertung).first(); return antwort({ platz: ich.partien ? r.n + 1 : 0 }); }
+  if (pfad === 'partien') { const l = await db.prepare(`SELECT p.*, w.name AS wname, s.name AS sname FROM partie p LEFT JOIN nutzer w ON w.id = p.weiss LEFT JOIN nutzer s ON s.id = p.schwarz WHERE p.weiss = ? OR p.schwarz = ? ORDER BY p.ende DESC LIMIT 30`).bind(ich.id, ich.id).all();
+    return antwort({ liste: l.results.map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende })) }); }
+  if (pfad === 'bilanz') { const l = await db.prepare(`SELECT CASE WHEN weiss = ? THEN schwarz ELSE weiss END AS gegner, SUM(CASE WHEN sieger = -1 THEN 0 WHEN (sieger = 0 AND weiss = ?) OR (sieger = 1 AND schwarz = ?) THEN 1 ELSE 0 END) AS s,
+      SUM(CASE WHEN sieger = -1 THEN 1 ELSE 0 END) AS r, COUNT(*) AS n FROM partie WHERE weiss = ? OR schwarz = ? GROUP BY gegner`).bind(ich.id, ich.id, ich.id, ich.id, ich.id).all();
+    return antwort({ liste: l.results.map(x => ({ id: x.gegner, sieg: x.s, remis: x.r, niederlage: x.n - x.s - x.r })) }); }
+  return fehler('unbekannt', 404);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { headers: KOPF });
+    try {
+      if (url.pathname.startsWith('/api/')) return await api(req, env, url.pathname.slice(5));
+      if (url.pathname === '/ws' || url.pathname.startsWith('/ws/partie/')) {
+        if (req.headers.get('upgrade') !== 'websocket') return fehler('websocket', 426);
+        await tabellen(env.DB); const ich = await wer(req, env); if (!ich) return fehler('anmelden', 401);
+        const h = new Headers(req.headers); h.set('x-nutzer', JSON.stringify(öffentlich(ich)));
+        const ziel = url.pathname === '/ws' ? lobby(env) : env.PARTIE.get(env.PARTIE.idFromName(url.pathname.slice(11)));
+        return ziel.fetch(new Request(req, { headers: h }));
+      }
+      if (url.pathname === '/') return new Response('Schach-Server läuft.', { headers: { ...KOPF, 'content-type': 'text/plain; charset=utf-8' } });
+      return fehler('unbekannt', 404);
+    } catch (e) { return fehler('server: ' + (e && e.message), 500); }
+  }
+};
+
+/* ---------- Lobby: wer ist da, Einladungen, Gegnersuche ---------- */
+export class Lobby {
+  constructor(state, env) { this.state = state; this.env = env; this.einl = null; }
+  socks(id) { return this.state.getWebSockets('n' + id); }
+  sag(id, o) { const t = JSON.stringify(o); for (const ws of this.socks(id)) { try { ws.send(t); } catch {} } }
+  da(id) { return this.socks(id).length > 0; }
+  async einladungen() { if (!this.einl) this.einl = (await this.state.storage.get('einl')) || []; const jetzt = Date.now(); this.einl = this.einl.filter(e => jetzt - e.seit < 24 * 3600e3); return this.einl; }
+  async merke() { await this.state.storage.put('einl', this.einl); }
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/da') return Response.json((url.searchParams.get('ids') || '').split(',').filter(Boolean).map(Number).filter(id => this.da(id)));
+    if (url.pathname === '/sag') { const o = await req.json(); this.sag(o.an, o.nachricht); return Response.json({ ok: true }); }
+    if (url.pathname === '/weg') { const o = await req.json(); for (const ws of this.socks(o.id)) ws.close(1000, 'weg'); const l = await this.einladungen(); this.einl = l.filter(e => e.von.id !== o.id && e.an !== o.id); await this.merke(); return Response.json({ ok: true }); }
+    const ich = JSON.parse(req.headers.get('x-nutzer')), paar = new WebSocketPair();
+    this.state.acceptWebSocket(paar[1], ['n' + ich.id]); paar[1].serializeAttachment({ ich });
+    const offen = (await this.einladungen()).filter(e => e.an === ich.id || e.von.id === ich.id);
+    paar[1].send(JSON.stringify({ art: 'hallo', einladungen: offen }));
+    return new Response(null, { status: 101, webSocket: paar[0] });
+  }
+  async webSocketMessage(ws, roh) {
+    let m; try { m = JSON.parse(roh); } catch { return; } const { ich } = ws.deserializeAttachment(), env = this.env;
+    if (m.art === 'ping') return ws.send('{"art":"pong"}');
+    if (m.art === 'einladen') { const an = +m.an; if (!ZEITEN.includes(m.zeit) || !an || an === ich.id) return;
+      if (!(await befreundet(env, ich.id, an)) || (await gesperrt(env, ich.id, an))) return ws.send(JSON.stringify({ art: 'fehler', text: 'keinFreund' }));
+      const l = await this.einladungen(), neu = { nr: zufall(6), von: ich, an, zeit: m.zeit, farbe: [0, 1].includes(m.farbe) ? m.farbe : -1, seit: Date.now() };
+      this.einl = l.filter(x => !(x.von.id === ich.id && x.an === an)).concat([neu]); await this.merke(); this.sag(an, { art: 'einladung', e: neu }); this.sag(ich.id, { art: 'eingeladen', e: neu }); return; }
+    if (m.art === 'annehmen' || m.art === 'ablehnen' || m.art === 'zurückziehen') { const l = await this.einladungen(), e = l.find(x => x.nr === m.nr); if (!e) return ws.send(JSON.stringify({ art: 'fehler', text: 'weg' }));
+      if ((m.art === 'zurückziehen' ? e.von.id : e.an) !== ich.id) return;
+      this.einl = l.filter(x => x !== e); await this.merke();
+      if (m.art !== 'annehmen') { this.sag(e.von.id, { art: 'abgelehnt', nr: e.nr, von: ich }); this.sag(e.an, { art: 'abgelehnt', nr: e.nr, von: ich }); return; }
+      const frisch = await this.env.DB.prepare('SELECT * FROM nutzer WHERE id = ?').bind(e.von.id).first(); if (!frisch) return;
+      const weissIstEinlader = e.farbe === 0 ? true : e.farbe === 1 ? false : Math.random() < .5;
+      await this.starte(weissIstEinlader ? öffentlich(frisch) : ich, weissIstEinlader ? ich : öffentlich(frisch), e.zeit, true); return; }
+    if (m.art === 'suchen') { if (!ZEITEN.includes(m.zeit)) return; ws.serializeAttachment({ ich, sucht: { zeit: m.zeit, seit: Date.now() } }); ws.send(JSON.stringify({ art: 'sucht' })); await this.paare(); return; }
+    if (m.art === 'abbrechen') { ws.serializeAttachment({ ich }); ws.send(JSON.stringify({ art: 'abgebrochen' })); return; }
+  }
+  // Gegnersuche: gleiche Bedenkzeit, Wertungsabstand wächst mit der Wartezeit
+  async paare() {
+    const jetzt = Date.now(), wartend = this.state.getWebSockets().map(ws => ({ ws, a: ws.deserializeAttachment() })).filter(x => x.a && x.a.sucht);
+    const vergeben = new Set();
+    for (let i = 0; i < wartend.length; i++) { const x = wartend[i]; if (vergeben.has(x.a.ich.id)) continue;
+      for (let j = i + 1; j < wartend.length; j++) { const y = wartend[j]; if (vergeben.has(y.a.ich.id) || y.a.ich.id === x.a.ich.id || y.a.sucht.zeit !== x.a.sucht.zeit) continue;
+        const grenze = 100 + 25 * Math.min((jetzt - x.a.sucht.seit) / 1000, (jetzt - y.a.sucht.seit) / 1000);
+        if (Math.abs(x.a.ich.wertung - y.a.ich.wertung) > grenze) continue; if (await gesperrt(this.env, x.a.ich.id, y.a.ich.id)) continue;
+        vergeben.add(x.a.ich.id); vergeben.add(y.a.ich.id);
+        for (const s of this.socks(x.a.ich.id).concat(this.socks(y.a.ich.id))) { const a = s.deserializeAttachment(); if (a && a.sucht) s.serializeAttachment({ ich: a.ich }); }
+        const w = Math.random() < .5; await this.starte(w ? x.a.ich : y.a.ich, w ? y.a.ich : x.a.ich, x.a.sucht.zeit, false); break; } }
+    if (wartend.length - vergeben.size > 1) await this.state.storage.setAlarm(Date.now() + 2000);
+  }
+  async alarm() { await this.paare(); }
+  async starte(weiss, schwarz, zeit, freunde) {
+    const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
+    await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss, schwarz, zeit, freunde }) });
+    for (const n of [weiss, schwarz]) this.sag(n.id, { art: 'partie', id, weiss, schwarz, zeit });
+    return id;
+  }
+  async webSocketClose(ws) { try { ws.close(); } catch {} }
+  async webSocketError(ws) { try { ws.close(); } catch {} }
+}
+
+/* ---------- Partie: Züge prüfen, Uhr führen, Chat weitergeben, Ergebnis speichern ---------- */
+const AUSZEIT = 60000; // so lange darf man weg sein, wenn man am Zug ist
+export class Partie {
+  constructor(state, env) { this.state = state; this.env = env; this.p = null; }
+  async lade() { if (!this.p) this.p = await this.state.storage.get('p'); return this.p; }
+  async merke() { await this.state.storage.put('p', this.p); }
+  stellung() { const st = new Stellung('normal', 1); for (const z of this.p.züge) st.ziehe(z); return st; }
+  // Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
+  nurKönig(c) { const b = this.stellung().b; let n = 0; for (const f of b) if (f && (f >> 3) === c && (f & 7) !== 6) { if ((f & 7) !== 2 && (f & 7) !== 3) return false; n++; } return n <= 1; }
+  farbeVon(id) { return this.p.weiss.id === id ? 0 : this.p.schwarz.id === id ? 1 : -1; }
+  alle(o) { const t = JSON.stringify(o); for (const ws of this.state.getWebSockets()) { try { ws.send(t); } catch {} } }
+  an(farbe, o) { const t = JSON.stringify(o); for (const ws of this.state.getWebSockets('f' + farbe)) { try { ws.send(t); } catch {} } }
+  // Uhr: rest[am] läuft seit p.seit
+  uhr() { const p = this.p, r = p.rest.slice(); if (!p.ende && p.züge.length >= 2) r[p.züge.length % 2] -= Date.now() - p.seit; return r; }
+  zustand(farbe) { const p = this.p; return { art: 'zustand', id: p.id, weiss: p.weiss, schwarz: p.schwarz, zeit: p.zeit, züge: p.züge, rest: this.uhr(), am: p.züge.length % 2, ende: p.ende, ich: farbe, remis: p.remis, revanche: p.revanche, freunde: p.freunde, textAn: p.textAn, neu: p.neu || null }; }
+  async stelleWecker() { const p = this.p; if (p.ende) return this.state.storage.deleteAlarm();
+    const am = p.züge.length % 2, zeiten = [];
+    if (p.züge.length >= 2) zeiten.push(p.seit + p.rest[am]);
+    else zeiten.push(p.seit + 120000); // wer den ersten Zug nicht in 2 Minuten macht: Partie fällt aus
+    if (p.weg[am]) zeiten.push(p.weg[am] + AUSZEIT);
+    await this.state.storage.setAlarm(Math.min(...zeiten)); }
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/start') { const o = await req.json(); const [m, plus] = o.zeit.split('+').map(Number);
+      this.p = { id: o.id, weiss: o.weiss, schwarz: o.schwarz, zeit: o.zeit, freunde: !!o.freunde, plus: (plus || 0) * 1000, rest: [m * 60000, m * 60000], züge: [], seit: Date.now(), ende: null, remis: -1, revanche: [false, false], textAn: [false, false], weg: [Date.now(), Date.now()] };
+      await this.merke(); await this.stelleWecker(); return Response.json({ ok: true }); }
+    await this.lade(); if (!this.p) return new Response('keine Partie', { status: 404 });
+    const ich = JSON.parse(req.headers.get('x-nutzer')), farbe = this.farbeVon(ich.id), paar = new WebSocketPair();
+    this.state.acceptWebSocket(paar[1], farbe < 0 ? ['zuschauer'] : ['f' + farbe]); paar[1].serializeAttachment({ ich, farbe });
+    if (farbe >= 0 && this.p.weg[farbe]) { this.p.weg[farbe] = 0; await this.merke(); await this.stelleWecker(); this.an(farbe ^ 1, { art: 'gegnerDa' }); }
+    paar[1].send(JSON.stringify(this.zustand(farbe)));
+    return new Response(null, { status: 101, webSocket: paar[0] });
+  }
+  async beende(sieger, grund) {
+    const p = this.p; if (p.ende) return; p.rest = this.uhr().map(x => Math.max(0, x));
+    let dw = 0, ds = 0;
+    if (p.züge.length >= 2) { const w = await this.env.DB.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(p.weiss.id).first(), s = await this.env.DB.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(p.schwarz.id).first();
+      if (w && s) { const e = sieger < 0 ? .5 : sieger === 0 ? 1 : 0; dw = elo(w.wertung, s.wertung, e); ds = elo(s.wertung, w.wertung, 1 - e);
+        await this.env.DB.batch([
+          this.env.DB.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(dw, p.weiss.id),
+          this.env.DB.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(ds, p.schwarz.id),
+          this.env.DB.prepare('INSERT OR REPLACE INTO partie VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(p.id, p.weiss.id, p.schwarz.id, sieger, grund, JSON.stringify(p.züge), p.zeit, dw, ds, Date.now())]); } }
+    p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2 }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
+    this.alle({ art: 'ende', ende: p.ende, rest: p.rest });
+  }
+  async alarm() { await this.lade(); const p = this.p; if (!p || p.ende) return; const am = p.züge.length % 2, jetzt = Date.now();
+    if (p.züge.length < 2 && jetzt - p.seit >= 120000) return this.beende(-1, 'abbruch');
+    if (p.züge.length >= 2 && this.uhr()[am] <= 0) { return this.beende(this.nurKönig(am ^ 1) ? -1 : am ^ 1, 'zeit'); }
+    if (p.weg[am] && jetzt - p.weg[am] >= AUSZEIT) return this.beende(p.züge.length < 2 ? -1 : am ^ 1, p.züge.length < 2 ? 'abbruch' : 'weg');
+    await this.stelleWecker(); }
+  async webSocketMessage(ws, roh) {
+    let m; try { m = JSON.parse(roh); } catch { return; } await this.lade(); const p = this.p, { ich, farbe } = ws.deserializeAttachment();
+    if (m.art === 'ping') return ws.send('{"art":"pong"}');
+    if (farbe < 0) return;
+    if (m.art === 'zug') { if (p.ende) return; const am = p.züge.length % 2; if (am !== farbe || m.nr !== p.züge.length) return ws.send(JSON.stringify(this.zustand(farbe)));
+      const st = this.stellung(); if (!st.züge().includes(m.zug)) return ws.send(JSON.stringify(this.zustand(farbe)));
+      const jetzt = Date.now(); if (p.züge.length >= 2) { p.rest[am] -= jetzt - p.seit; if (p.rest[am] <= 0) { p.rest[am] = 0; await this.merke(); return this.beende(this.nurKönig(am ^ 1) ? -1 : am ^ 1, 'zeit'); } p.rest[am] += p.plus; }
+      p.seit = jetzt; p.züge.push(m.zug); if (p.remis === (farbe ^ 1)) p.remis = -1; st.ziehe(m.zug); await this.merke();
+      this.alle({ art: 'zug', zug: m.zug, nr: p.züge.length, rest: p.rest, am: p.züge.length % 2 });
+      const e = st.ergebnis(); if (e) return this.beende(e.sieger, e.grund); return this.stelleWecker(); }
+    if (m.art === 'aufgeben') { if (!p.ende) return this.beende(p.züge.length < 2 ? -1 : farbe ^ 1, p.züge.length < 2 ? 'abbruch' : 'aufgabe'); return; }
+    if (m.art === 'remis') { if (p.ende) return; if (p.remis === (farbe ^ 1)) return this.beende(-1, 'einigung'); p.remis = farbe; await this.merke(); return this.alle({ art: 'remis', von: farbe }); }
+    if (m.art === 'remisNein') { if (p.remis === (farbe ^ 1)) { p.remis = -1; await this.merke(); this.alle({ art: 'remisNein', von: farbe }); } return; }
+    if (m.art === 'revanche') { if (!p.ende || p.neu) return; p.revanche[farbe] = true; await this.merke();
+      if (p.revanche[0] && p.revanche[1]) { const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
+        await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, freunde: p.freunde }) });
+        p.neu = id; await this.merke(); return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit }); }
+      return this.alle({ art: 'revanche', von: farbe }); }
+    if (m.art === 'textAn') { p.textAn[farbe] = !!m.an; await this.merke(); return this.alle({ art: 'textAn', textAn: p.textAn }); }
+    if (m.art === 'sticker') { const nr = +m.nr; if (!(nr >= 0 && nr < 20)) return; return this.alle({ art: 'chat', von: farbe, sticker: nr, zeit: Date.now() }); }
+    if (m.art === 'text') { if (!p.freunde && !(p.textAn[0] && p.textAn[1])) return ws.send('{"art":"fehler","text":"textAus"}');
+      const t = filtere(m.text || ''); if (!t) return; const jetzt = Date.now(); p.chatZeit = p.chatZeit || [0, 0];
+      if (jetzt - p.chatZeit[farbe] < 700) return; p.chatZeit[farbe] = jetzt; return this.alle({ art: 'chat', von: farbe, text: t, zeit: jetzt }); }
+  }
+  async webSocketClose(ws) { await this.weg(ws); }
+  async webSocketError(ws) { await this.weg(ws); }
+  async weg(ws) { const a = ws.deserializeAttachment(); try { ws.close(); } catch {} await this.lade(); const p = this.p; if (!p || !a || a.farbe < 0 || p.ende) return;
+    if (this.state.getWebSockets('f' + a.farbe).filter(s => s !== ws && s.readyState === 1).length) return;
+    p.weg[a.farbe] = Date.now(); await this.merke(); await this.stelleWecker(); this.an(a.farbe ^ 1, { art: 'gegnerWeg', seit: p.weg[a.farbe] }); }
+}

@@ -177,6 +177,19 @@
   .akachel .asym { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.55); }
   .akachel b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: #fbe7b0; line-height: 1.15; } .akachel small { font-size: 12px; color: var(--leise); line-height: 1.25; }
   .akachel .balken { width: 100%; height: 5px; margin: auto 0 0; } .akachel.breit { grid-column: 1 / 3; }
+  /* Online */
+  .okarte { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 13px 13px 14px; border-radius: 16px; text-align: start; background: rgba(18,10,5,.62); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); }
+  .okarte h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 19px; color: var(--gold); }
+  .okarte p, .oklein { margin: 0; font-size: 13px; line-height: 1.4; color: var(--leise); }
+  .okarte label { font-size: 12px; color: var(--leise); margin-bottom: -4px; }
+  .okarte input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 0; border-radius: 10px; outline: none; font: inherit; font-size: 16px; color: #fbe7b0; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35); }
+  .okarte input:focus { box-shadow: inset 0 0 0 2px var(--gold); }
+  .okarte button.gold { margin-top: 4px; } .okarte .holz { width: 100%; }
+  .ofehler { font-size: 13px; color: #ff9a7a; } .ofehler:empty { display: none; }
+  .ocode { padding: 12px; border-radius: 12px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 25px; letter-spacing: 2px; color: #fbe7b0; background: rgba(0,0,0,.45); user-select: all; -webkit-user-select: all; }
+  .oreiter { display: flex; gap: 6px; } .olink { align-self: center; padding: 6px; font-size: 13px; color: var(--gold); text-decoration: underline; }
+  .oknöpfe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .oknöpfe .holz { font-size: 14px; padding: 0; }
+  .rang canvas.oFigur { cursor: pointer; }
   .weisheit { padding: 11px 13px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); font-size: 14px; line-height: 1.45; color: #efe2c8; text-align: start; }
   .weisheit.heute { box-shadow: inset 0 0 0 1.5px var(--gold); } .weisheit small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
   #kWeisText { font-size: 14px; color: #efe2c8; font-style: italic; } .kkarte.weis .ksym { width: 84px; height: 84px; } .kkarte.weis .ksym svg.ik { width: 42px; height: 42px; }
@@ -248,6 +261,7 @@
   <symbol id="iRätsel" viewBox="0 0 24 24"><path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4V8z"/></symbol>
   <symbol id="iHut" viewBox="0 0 24 24"><path d="m2.5 9.5 9.5-5 9.5 5-9.5 5-9.5-5z"/><path d="M6.5 11.6V16c1.6 1.6 3.4 2.3 5.5 2.3s3.9-.7 5.5-2.3v-4.4M21.5 9.5V15"/></symbol>
   <symbol id="iMehr" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+  <symbol id="iWelt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5M12 3.5C9.6 5.9 8.6 8.8 8.6 12s1 6.1 3.4 8.5"/></symbol>
   <symbol id="iZwei" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.4 2.7-5.2 5.5-5.2s4.9 1.8 5.5 5.2M14.6 14.2c.6-.3 1.2-.4 1.9-.4 2.3 0 4 1.5 4.5 4.7"/></symbol>
   <symbol id="iUhr" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2M10 2.8h4M12 2.8v2.7"/></symbol>
   <symbol id="iBuch" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></symbol>
@@ -317,6 +331,7 @@
       <button class="an" id="tSpielen"><svg class="ik"><use href="#iBauer"/></svg><span data-t>Spielen</span></button>
       <button id="tAufgaben"><svg class="ik"><use href="#iRätsel"/></svg><span data-t>Aufgaben</span></button>
       <button id="mLernen"><svg class="ik"><use href="#iHut"/></svg><span data-t>Lernen</span></button>
+      <button id="tOnline"><svg class="ik"><use href="#iWelt"/></svg><span data-t>Online</span></button>
       <button id="tMehr"><svg class="ik"><use href="#iMehr"/></svg><span data-t>Mehr</span></button>
     </nav>
   </div>
@@ -367,6 +382,10 @@
     <div class="ktext"><small data-t>Dein Rang</small><b id="aRangName"></b><div class="balken"><i id="aRangBalken"></i></div><small id="aRangText"></small></div></div>
   <div class="ktitel"><span data-t>Üben und lernen</span></div>
   <div class="agitter" id="aKacheln"></div>
+</div>
+<div id="online" class="seite">
+  <div class="skopf"><button class="kbtn" id="oZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>ONLINE</h1></div>
+  <div id="oInhalt"></div>
 </div>
 <div id="quiz" class="fenster"><div class="karte">
   <div class="qkopf"><span id="qNr"></span><span id="qStand"></span></div>
@@ -1566,7 +1585,7 @@ $('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'taktik')
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
 
 /* ---------- Menü ---------- */
-function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz', 'online']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
 /* ---------- Startseite ---------- */
 // Kleines Brett für Karten der Startseite; dreh = von Schwarz aus gesehen
 function miniBrett(cv, st, dreh) { const w = st.v.w, h = st.v.h, c = cv.getContext('2d'), q = cv.width / w; c.clearRect(0, 0, cv.width, cv.height);
@@ -1828,6 +1847,102 @@ function zeigeArchiv() { const gel = lager.lies('aufgabenGelöst', []);
 function zeigeLektionen() { const fertig = lager.lies('lektionen', []);
   const el = liste(tx('Schachschule'), tx('Von den Figuren bis zu den ersten Tricks.'), LEKT.map((l, i) => `<button class="wahl${fertig.includes(i) ? ' erledigt' : ''}" data-nr="${i}">${i + 1}. ${lekT(i).titel}</button>`).join(''), 'liste');
   el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteLektion(+b.dataset.nr); } }; }
+/* ---------- Online: Konto ---------- */
+// Eigener Server (server/worker.js). sc_konto = { name, schlüssel, ich } – das Passwort selbst wird nie gespeichert.
+const SERVER = (Q.get('server') || 'https://schach.j-gallab.workers.dev').replace(/\/$/, '');
+const SICHERN = ['aufgabenGelöst', 'endspiel', 'erfolge', 'eroeffnung', 'geschafft', 'lektionen', 'quiz', 'rekord', 'serie', 'statistik', 'taktik', 'verlauf', 'tag'];
+let KONTO = lager.lies('konto', null), O = { ansicht: 'anmelden' };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+async function rufe(pfad, daten, methode) {
+  let r; try { r = await fetch(SERVER + '/api/' + pfad, { method: methode || (daten ? 'POST' : 'GET'), headers: KONTO ? { authorization: 'Bearer ' + KONTO.schlüssel } : {}, body: daten ? JSON.stringify(daten) : undefined, keepalive: methode === 'PUT' }); }
+  catch { throw Object.assign(new Error('netz'), { status: 0 }); }
+  let o = {}; try { o = await r.json(); } catch {}
+  if (r.status === 401 && KONTO && pfad !== 'anmelden' && !(daten && (daten.alt || daten.geheim))) { KONTO = null; lager.schreib('konto', null); }
+  if (!r.ok) throw Object.assign(new Error(o.fehler || 'netz'), { status: r.status }); return o; }
+// Das Passwort verlässt das Handy nur gestreckt (PBKDF2, 100 000 Runden) – der Server streckt noch einmal mit eigenem Salz.
+async function strecke(name, pw) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('schach:' + name.trim().toLowerCase()), iterations: 100000 }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const FEHLER = { name: 'Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, _ - oder Punkt.', vergeben: 'Diesen Namen gibt es schon. Nimm einen anderen.', falsch: 'Name oder Passwort stimmt nicht.', netz: 'Keine Verbindung zum Server. Hast du Internet?' };
+const fehlerText = (e, falsch) => e.message === 'falsch' && falsch ? falsch : FEHLER[e.message] ? tx(FEHLER[e.message]) : tx('Das hat nicht geklappt. Versuch es gleich noch einmal.');
+// Fortschritt sichern: Listen werden vereinigt, Zahlen das Größere, Texte (Datumsangaben) das Neuere
+function vereine(a, b) { if (a == null) return b; if (b == null) return a;
+  if (Array.isArray(a) && Array.isArray(b)) return [...a, ...b].every(x => typeof x !== 'object') ? [...new Set([...a, ...b])] : a.length >= b.length ? a : b;
+  if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b); if (typeof a === 'string' && typeof b === 'string') return a >= b ? a : b;
+  if (typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) { const o = { ...a }; for (const k in b) o[k] = vereine(a[k], b[k]); return o; } return a; }
+function übernimm(sich) { if (!sich) return; for (const k of SICHERN) if (sich[k] !== undefined) lager.schreib(k, vereine(lager.lies(k, null), sich[k])); }
+async function sichere() { if (!KONTO) return false; const d = {}; for (const k of SICHERN) { const v = lager.lies(k, null); if (v != null) d[k] = v; }
+  try { await rufe('sicherung', { daten: d }, 'PUT'); if (KONTO) { KONTO.gesichert = Date.now(); lager.schreib('konto', KONTO); } return true; } catch { return false; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && KONTO) sichere(); });
+function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); }
+
+function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt');
+  if (!navigator.onLine) { el.innerHTML = `<div class="okarte"><h3>${tx('Online braucht Internet')}</h3><p>${tx('Gerade hat dein Handy keine Verbindung. Alles andere in der App geht trotzdem.')}</p><button class="gold" id="oNochmal">${tx('Nochmal versuchen')}</button></div>`;
+    $('oNochmal').onclick = () => zeigeOnline(); return; }
+  if (!KONTO) return zeigeAnmelden(el);
+  if (O.ansicht === 'code') return zeigeCode(el);
+  if (O.ansicht === 'passwort' || O.ansicht === 'löschen') return zeigeKontoForm(el);
+  zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
+    .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
+const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Keine E-Mail, keine Werbung. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.');
+function zeigeAnmelden(el) { const a = ['anmelden', 'registrieren', 'vergessen'].includes(O.ansicht) ? O.ansicht : 'anmelden';
+  const feld = (id, text, typ, auto) => `<label for="${id}">${text}</label><input id="${id}" type="${typ}" autocomplete="${auto}" autocapitalize="off" spellcheck="false">`;
+  el.innerHTML = `<div class="okarte"><h3>${tx('Mit Freunden und anderen online spielen')}</h3><p>${tx('Dafür brauchst du ein Konto: nur ein Name und ein Passwort, keine E-Mail.')}</p></div>
+    <div class="okarte"><div class="oreiter"><button class="wahl${a === 'anmelden' ? ' an' : ''}" id="oRAn">${tx('Anmelden')}</button><button class="wahl${a === 'registrieren' ? ' an' : ''}" id="oRNeu">${tx('Neues Konto')}</button></div>
+    ${feld('oName', tx('Name'), 'text', 'username')}
+    ${a === 'vergessen' ? feld('oCode', tx('Wiederherstellungs-Code'), 'text', 'off') : ''}
+    ${feld('oPw', tx(a === 'vergessen' ? 'Neues Passwort' : 'Passwort'), 'password', a === 'anmelden' ? 'current-password' : 'new-password')}
+    ${a !== 'anmelden' ? feld('oPw2', tx('Passwort wiederholen'), 'password', 'new-password') : ''}
+    <div class="ofehler" id="oFehler"></div>
+    <button class="gold" id="oLos">${tx(a === 'anmelden' ? 'Anmelden' : a === 'registrieren' ? 'Konto anlegen' : 'Neues Passwort festlegen')}</button>
+    ${a === 'anmelden' ? `<button class="olink" id="oVergessen">${tx('Passwort vergessen?')}</button>` : ''}</div>
+    ${a === 'registrieren' ? `<p class="oklein" style="margin-top:10px">${DATENSCHUTZ()}</p>` : ''}`;
+  $('oRAn').onclick = () => zeigeOnline('anmelden'); $('oRNeu').onclick = () => zeigeOnline('registrieren'); if ($('oVergessen')) $('oVergessen').onclick = () => zeigeOnline('vergessen');
+  const zeig = t => { $('oFehler').textContent = t; };
+  $('oLos').onclick = async () => { const name = $('oName').value.trim(), pw = $('oPw').value; zeig('');
+    if (!/^[A-Za-z0-9ÄÖÜäöüß_\-.]{3,16}$/.test(name)) return zeig(tx(FEHLER.name));
+    if (pw.length < 6) return zeig(tx('Das Passwort braucht mindestens 6 Zeichen.'));
+    if ($('oPw2') && $('oPw2').value !== pw) return zeig(tx('Die beiden Passwörter sind nicht gleich.'));
+    const knopf = $('oLos'); knopf.disabled = true; knopf.textContent = tx('Einen Moment …');
+    try { const geheim = await strecke(name, pw);
+      if (a === 'registrieren') { const o = await rufe('registrieren', { name, geheim }); angemeldet(o, name); O.code = o.code; ton('sieg'); return zeigeOnline('code'); }
+      if (a === 'vergessen') { const o = await rufe('wiederherstellen', { name, code: $('oCode').value, geheim }); angemeldet(o, name); toast(tx('Neues Passwort gespeichert.')); return zeigeOnline('profil'); }
+      const o = await rufe('anmelden', { name, geheim }); angemeldet(o, name); toast(tx('Willkommen zurück, {0}!', o.ich.name)); zeigeOnline('profil'); }
+    catch (e) { zeig(fehlerText(e, a === 'vergessen' ? tx('Name oder Code stimmt nicht.') : null)); knopf.disabled = false; knopf.textContent = tx(a === 'anmelden' ? 'Anmelden' : a === 'registrieren' ? 'Konto anlegen' : 'Neues Passwort festlegen'); } };
+  for (const i of el.querySelectorAll('input')) i.onkeydown = e => { if (e.key === 'Enter') $('oLos').click(); }; }
+function zeigeCode(el) { el.innerHTML = `<div class="okarte"><h3>${tx('Willkommen, {0}!', esc(KONTO.name))}</h3><p>${tx('Das ist dein Wiederherstellungs-Code. Schreib ihn auf oder mach ein Foto davon. Wenn du dein Passwort vergisst, kannst du damit ein neues festlegen. Wir zeigen ihn nur dieses eine Mal.')}</p>
+    <div class="ocode" id="oCodeText">${esc(O.code || '')}</div><button class="holz klein" id="oKopieren">${tx('Kopieren')}</button><button class="gold" id="oWeiter">${tx('Aufgeschrieben – weiter')}</button></div>`;
+  $('oKopieren').onclick = () => { try { navigator.clipboard.writeText(O.code); toast(tx('Kopiert')); } catch {} };
+  $('oWeiter').onclick = () => { O.code = null; zeigeOnline('profil'); }; }
+function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, partien: 0, figur: 2 };
+  const ges = KONTO.gesichert ? new Date(KONTO.gesichert).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' }) : '–';
+  el.innerHTML = `<div class="kkarte rang"><canvas class="oFigur" id="oBild" width="184" height="184"></canvas><div class="ktext"><small>${tx('Angemeldet als')}</small><b id="oName">${esc(ich.name)}</b>
+      <small>${tx('Wertung {0}', ich.wertung)} · ${tx('{0} Online-Partien', ich.partien)}</small><small>${tx('Tipp auf die Figur, um dein Bild zu ändern.')}</small></div></div>
+    <div class="ktitel"><span>${tx('Dein Konto')}</span></div>
+    <div class="okarte"><p>${tx('Dein Fortschritt (Akademie, Aufgaben, Erfolge, Statistik) wird gesichert. Meldest du dich auf einem anderen Handy an, ist er dort auch.')}</p><p id="oGesichert">${tx('Zuletzt gesichert: {0}', ges)}</p>
+      <div class="oknöpfe"><button class="holz klein" id="oSichern">${tx('Jetzt sichern')}</button><button class="holz klein" id="oPasswort">${tx('Passwort ändern')}</button><button class="holz klein" id="oAbmelden">${tx('Abmelden')}</button><button class="holz klein" id="oLöschen">${tx('Konto löschen')}</button></div></div>
+    <div class="ktitel"><span>${tx('Datenschutz')}</span></div><p class="oklein">${DATENSCHUTZ()}</p>`;
+  const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
+  cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
+  $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeProfil(el); };
+  $('oPasswort').onclick = () => zeigeOnline('passwort'); $('oLöschen').onclick = () => zeigeOnline('löschen');
+  $('oAbmelden').onclick = async () => { await sichere(); try { await rufe('abmelden', {}); } catch {} KONTO = null; lager.schreib('konto', null); toast(tx('Abgemeldet')); zeigeOnline('anmelden'); }; }
+function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
+  el.innerHTML = `<div class="okarte"><h3>${tx(lösch ? 'Konto löschen' : 'Passwort ändern')}</h3>${lösch ? `<p>${tx('Dein Konto, deine Wertung, Freunde und Online-Partien werden für immer vom Server gelöscht. Dein Fortschritt auf diesem Handy bleibt.')}</p>` : ''}
+    <label for="oAlt">${tx(lösch ? 'Passwort' : 'Altes Passwort')}</label><input id="oAlt" type="password" autocomplete="current-password">
+    ${lösch ? '' : `<label for="oNeu">${tx('Neues Passwort')}</label><input id="oNeu" type="password" autocomplete="new-password"><label for="oNeu2">${tx('Passwort wiederholen')}</label><input id="oNeu2" type="password" autocomplete="new-password">`}
+    <div class="ofehler" id="oFehler"></div><button class="gold" id="oLos">${tx(lösch ? 'Endgültig löschen' : 'Passwort ändern')}</button><button class="holz klein" id="oAbbr">${tx('Abbrechen')}</button></div>`;
+  $('oAbbr').onclick = () => zeigeOnline('profil');
+  $('oLos').onclick = async () => { const zeig = t => { $('oFehler').textContent = t; }, alt = $('oAlt').value; zeig('');
+    if (!lösch && $('oNeu').value.length < 6) return zeig(tx('Das Passwort braucht mindestens 6 Zeichen.'));
+    if (!lösch && $('oNeu').value !== $('oNeu2').value) return zeig(tx('Die beiden Passwörter sind nicht gleich.'));
+    $('oLos').disabled = true;
+    try { const a = await strecke(KONTO.name, alt);
+      if (lösch) { await rufe('konto', { geheim: a }, 'DELETE'); KONTO = null; lager.schreib('konto', null); toast(tx('Dein Konto ist gelöscht.')); return zeigeOnline('anmelden'); }
+      await rufe('passwort', { alt: a, geheim: await strecke(KONTO.name, $('oNeu').value) }); toast(tx('Neues Passwort gespeichert.')); zeigeOnline('profil'); }
+    catch (e) { zeig(fehlerText(e, tx('Das Passwort stimmt nicht.'))); $('oLos').disabled = false; } }; }
+$('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => { $('online').classList.remove('an'); if (KONTO) sichere(); };
+window.addEventListener('online', () => { if ($('online').classList.contains('an')) zeigeOnline(); });
 $('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
 $('listeZurück').onclick = () => { $('liste').classList.remove('an'); if (P.listeHeim && $('menü').classList.contains('an')) return; if ($('listeTitel').textContent === tx('Erfolge') && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else { const akademie = ['schule', 'eröffnung', 'taktik'].includes(P.modus) || übung(); zumMenü(); if (akademie) zeigeLernen(); } };
 for (const f of ['liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });

@@ -25,6 +25,7 @@ function schlüssel() {
   ev(/const STUFENNAME = (\[[^\]]*\])/).forEach(add);
   Object.values(ev(/const STILE = (\{[^}]*\})/)).forEach(add);
   Object.values(ev(/const EMPF = (\{[^}]*\})/)).forEach(add);
+  Object.values(ev(/const FEHLER = (\{[^\n]*\});/)).forEach(add);
   ev(/const EINE = (\[[^\]]*\])/).forEach(add); ev(/MEHRERE = (\[[^\]]*\])/).forEach(add);
   for (const m of h.matchAll(/^  \w+: \{ name: '([^']*)', kurz: '([^']*)'/gm)) { add(m[1]); add(m[2]); }
   for (const m of h.matchAll(/^  \['\w+', '[^']*', '([^']*)', '([^']*)'\],$/gm)) { add(m[1]); add(m[2]); }

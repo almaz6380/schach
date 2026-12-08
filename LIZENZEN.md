@@ -11,6 +11,7 @@
 | Schrift in `schrift/` | Nunito von Vernon Adams u. a., über Fontsource (npm `@fontsource/nunito`) | SIL Open Font License 1.1, siehe `schrift/OFL.txt` |
 | Quiz, Weisheiten, Eröffnungslinien, Endspiele | selbst geschrieben (Weisheiten ohne Zitate von Personen; alte Volksweisheiten wie „Springer am Rand …“) | eigen |
 | Taktik-Aufgaben | vom eigenen Rechner aus Computer-Partien erzeugt (`werkzeug/baue-taktik.mjs`) | eigen |
+| Online-Server (`server/`) | selbst geschrieben; läuft bei Cloudflare (Workers, D1, Durable Objects) im kostenlosen Tarif | eigen |
 | Töne | im Code erzeugt (WebAudio) | eigen |
 
 Die Varianten (Schach 960, Königshügel, Drei-Schach, kleines Brett) sind frei bekannte Spielregeln.

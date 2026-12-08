@@ -25,6 +25,10 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 
 Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:8766/` öffnen.
 
+## Online
+Reiter „Online“: Konto mit Name und Passwort (keine E-Mail), Wiederherstellungs-Code, Fortschritt auf jedem Handy.
+Der Server ist selbst geschrieben (`server/`) und läuft kostenlos bei Cloudflare. Freunde, Live-Partien, Rangliste und Chat folgen.
+
 ## Bedienung
 - Figur antippen, dann Zielfeld antippen. Im flachen Brett geht auch Ziehen mit dem Finger.
 - Rochade: König auf sein Zielfeld tippen (bei Schach 960 auf den Turm, wenn der König nur einen Schritt geht).

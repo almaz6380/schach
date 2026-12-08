@@ -56,7 +56,14 @@ Die Leiste „Lernen“ öffnet jetzt eine ganze Seite mit Rang (Bauer → Köni
 Warnung bei Fehlern, Zurücknehmen), Eröffnungen (12 Eröffnungen, 24 Linien, Sterne), Taktik (114 erzeugte Aufgaben), Endspiele (6),
 Schachschule, Quiz (40 Fragen + Stellungsfragen), Archiv, Auf Zeit, Weisheiten (48, eine täglich auf der Startseite). Alles in 13 Sprachen (maschinell).
 
-## 8. Offen / nächste Schritte
+## 8. Online spielen (08.12., vier Etappen)
+Wunsch: gegen Freunde (Einladung in der App) und Fremde spielen, richtiges Konto, Chat mit Text und Stickern, Bilanz, Rangliste.
+Eigener Gratis-Server bei Cloudflare (`server/`, Plan in CLAUDE.md-Tabelle). **Etappe 1 fertig:** Reiter „Online“, Registrieren (Name + Passwort,
+keine E-Mail), Wiederherstellungs-Code, Anmelden auf jedem Handy mit Sicherung des Fortschritts, Passwort ändern, Abmelden, Konto löschen.
+Der Server kann schon Freunde, Einladungen, Live-Partien mit Uhr, Elo, Chat – die App-Seite dafür folgt in Etappe 2–4.
+Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
+
+## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
