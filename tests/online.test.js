@@ -67,6 +67,7 @@ async function handys() {
   await p.click('#oZurück'); await p.click('#tOnline'); await p.waitForSelector('#oRNeu', { timeout: 8000 }); ok(true, 'erstes Handy merkt das gelöschte Konto und zeigt wieder Anmelden');
   await q.context().setOffline(true); await q.click('#oZurück'); await q.click('#tOnline'); ok((await q.textContent('#oInhalt')).includes('Internet'), 'ohne Internet: freundlicher Hinweis');
   await freundePartie(b, neu);
+  await fremdePartie(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -115,6 +116,33 @@ async function freundePartie(b, neu) {
   await A.waitForSelector('#eOnline'); await A.click('#eOnline'); await A.waitForTimeout(500); await A.screenshot(bild('45-online-profil'));
   ok((await A.textContent('#oInhalt')).includes('3 Online-Partien'), 'Profil zählt die Online-Partien');
   // Testkonten wieder löschen
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
+}
+// Etappe 3: Gegner suchen (Fremde), Rangliste, Bilanz, letzte Partien ansehen und erklären
+async function fremdePartie(b, neu) {
+  const F = n => 'abcdefgh'.indexOf(n[0]) + (+n[1] - 1) * 8, r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oWeiter'); await p.click('#oWeiter'); await p.waitForSelector('#oSuchen'); };
+  const zug = async (p, a, c) => { await p.waitForFunction(() => SC.P.aktiv && SC.P.st.am === SC.P.farbe && !SC.A.anim, null, { timeout: 20000 }); await p.evaluate(([a, c]) => { SC.tippe(a); SC.tippe(c); }, [F(a), F(c)]); await p.waitForFunction(() => !SC.A.anim); };
+  const A = await neu(), B = await neu(); await reg(A, 'Cleo' + r); await reg(B, 'Dino' + r);
+  await A.click('#oSuchen'); await A.waitForSelector('#oSuchAbbr'); await A.screenshot(bild('46-sucht')); ok((await A.textContent('#oGegner')).includes('Suche'), 'Gegner suchen: Suchkarte mit Uhr');
+  await B.click('#oSuchZeiten [data-z="3+2"]'); await B.click('#oSuchen'); await B.waitForTimeout(1500); ok(await B.evaluate(() => SC.P.modus !== 'online'), 'andere Bedenkzeit: kein Treffer');
+  await B.click('#oSuchAbbr'); await B.waitForSelector('#oSuchen'); await B.click('#oSuchZeiten [data-z="5"]'); await B.click('#oSuchen');
+  for (const p of [A, B]) await p.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv, null, { timeout: 15000 }); ok(true, 'gleiche Bedenkzeit: beide finden sich');
+  const w = (await A.evaluate(() => SC.P.farbe)) === 0 ? A : B, s = w === A ? B : A;
+  await zug(w, 'f2', 'f3'); await s.waitForFunction(() => SC.P.züge.length === 1); await zug(s, 'e7', 'e5'); await w.waitForFunction(() => SC.P.züge.length === 2);
+  await zug(w, 'g2', 'g4'); await s.waitForFunction(() => SC.P.züge.length === 3); await zug(s, 'd8', 'h4');
+  for (const p of [A, B]) await p.waitForSelector('#ergebnis.an', { timeout: 15000 });
+  ok(!!(await s.$('#eFreund')), 'nach der Partie gegen Fremde: „Als Freund hinzufügen“');
+  await s.click('#eFreund'); await s.waitForTimeout(800); await w.click('#eOnline'); await w.waitForSelector('[data-ja]', { timeout: 8000 }); await w.click('[data-ja]');
+  await w.waitForFunction(() => /Bilanz: 0 Siege · 0 Remis · 1 Niederlagen/.test(document.getElementById('oFreunde').textContent), null, { timeout: 8000 }); ok(true, 'Bilanz gegen den Freund stimmt');
+  await w.waitForFunction(() => document.querySelectorAll('#oRang .orang').length === 2, null, { timeout: 8000 });
+  ok(/1\.Dino\d+1216.*2\.Cleo\d+1184|1\.Cleo\d+1216.*2\.Dino\d+1184/.test((await w.textContent('#oRang')).replace(/\s/g, '')), 'Rangliste Freunde: Sieger 1216 vor Verlierer 1184');
+  await w.click('#oRangReiter [data-r="alle"]'); await w.waitForFunction(() => /Platz/.test(document.getElementById('oRang').textContent), null, { timeout: 8000 });
+  ok((await w.textContent('#oRang')).includes(await w.evaluate(() => SC.lager.lies('konto').name)), 'Rangliste Alle enthält mich'); await w.evaluate(() => document.getElementById('oRang').scrollIntoView()); await w.screenshot(bild('47-rangliste'));
+  await w.waitForSelector('.opartie'); ok((await w.textContent('#oPartien')).includes('Niederlage'), 'letzte Online-Partien: Niederlage mit −16');
+  await w.click('.opartie'); await w.waitForSelector('#ergebnis.an'); ok(await w.evaluate(() => SC.P.modus === 'ansicht' && SC.P.züge.length === 4), 'Partie öffnet sich zum Ansehen');
+  await w.click('#eErklär'); await w.waitForFunction(() => document.body.classList.contains('rück'), null, { timeout: 60000 }); await w.screenshot(bild('48-erklaert')); ok(true, '„Partie erklären“ läuft');
+  ok(await w.evaluate(() => SC.lager.lies('statistik', null) === null), 'Online-Partien zählen nicht in die Statistik gegen den Computer');
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
 }
 function ende() { console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung'); process.exit(fehler ? 1 : 0); }

@@ -63,7 +63,9 @@ keine E-Mail), Wiederherstellungs-Code, Anmelden auf jedem Handy mit Sicherung d
 **Etappe 2 fertig:** Freunde (Namenssuche, Einladungslink `#freund=CODE`, Anfragen annehmen), „gerade da“-Punkt,
 Herausfordern (Bedenkzeit, Farbe), Einladung als Fenster oben, Live-Partie als Modus `online` (Server prüft Züge, führt die Uhr;
 Remis anbieten/annehmen, Aufgeben mit zweimal Tippen, Revanche mit getauschten Farben, Wiederverbinden auch nach App-Neustart über `sc_online`).
-Herzschlag: Handy schickt alle 10 s „ping“; 30 s still = weg, nach 60 s weg verliert man. Der Server kann schon Gegnersuche und Chat – App folgt in Etappe 3–4.
+Herzschlag: Handy schickt alle 10 s „ping“; 30 s still = weg, nach 60 s weg verliert man.
+**Etappe 3 fertig:** „Gegner suchen“ (3+2/5/10, Wertungsfenster wächst), „Als Freund hinzufügen“ nach Partien gegen Fremde,
+Rangliste (Freunde/Alle + eigener Platz), Bilanz je Freund, letzte Online-Partien ansehen und erklären (Modus `ansicht`, zählt nirgends). Chat folgt in Etappe 4.
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 
 ## 9. Offen / nächste Schritte
