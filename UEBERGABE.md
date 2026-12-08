@@ -60,7 +60,10 @@ Schachschule, Quiz (40 Fragen + Stellungsfragen), Archiv, Auf Zeit, Weisheiten (
 Wunsch: gegen Freunde (Einladung in der App) und Fremde spielen, richtiges Konto, Chat mit Text und Stickern, Bilanz, Rangliste.
 Eigener Gratis-Server bei Cloudflare (`server/`, Plan in CLAUDE.md-Tabelle). **Etappe 1 fertig:** Reiter „Online“, Registrieren (Name + Passwort,
 keine E-Mail), Wiederherstellungs-Code, Anmelden auf jedem Handy mit Sicherung des Fortschritts, Passwort ändern, Abmelden, Konto löschen.
-Der Server kann schon Freunde, Einladungen, Live-Partien mit Uhr, Elo, Chat – die App-Seite dafür folgt in Etappe 2–4.
+**Etappe 2 fertig:** Freunde (Namenssuche, Einladungslink `#freund=CODE`, Anfragen annehmen), „gerade da“-Punkt,
+Herausfordern (Bedenkzeit, Farbe), Einladung als Fenster oben, Live-Partie als Modus `online` (Server prüft Züge, führt die Uhr;
+Remis anbieten/annehmen, Aufgeben mit zweimal Tippen, Revanche mit getauschten Farben, Wiederverbinden auch nach App-Neustart über `sc_online`).
+Herzschlag: Handy schickt alle 10 s „ping“; 30 s still = weg, nach 60 s weg verliert man. Der Server kann schon Gegnersuche und Chat – App folgt in Etappe 3–4.
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 
 ## 9. Offen / nächste Schritte

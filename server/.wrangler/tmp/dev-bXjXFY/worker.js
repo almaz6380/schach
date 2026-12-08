@@ -1385,6 +1385,7 @@ var Lobby = class {
     this.state = state;
     this.env = env;
     this.einl = null;
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   socks(id) {
     return this.state.getWebSockets("n" + id);
@@ -1457,6 +1458,7 @@ var Lobby = class {
       const l = await this.einladungen(), e = l.find((x) => x.nr === m.nr);
       if (!e) return ws.send(JSON.stringify({ art: "fehler", text: "weg" }));
       if ((m.art === "zur\xFCckziehen" ? e.von.id : e.an) !== ich.id) return;
+      if (m.art === "annehmen" && !this.da(e.von.id)) return ws.send(JSON.stringify({ art: "fehler", text: "nichtDa", name: e.von.name }));
       this.einl = l.filter((x) => x !== e);
       await this.merke();
       if (m.art !== "annehmen") {
@@ -1540,6 +1542,7 @@ var Partie = class {
     this.state = state;
     this.env = env;
     this.p = null;
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   async lade() {
     if (!this.p) this.p = await this.state.storage.get("p");
@@ -1601,7 +1604,30 @@ var Partie = class {
     if (p.z\u00FCge.length >= 2) zeiten.push(p.seit + p.rest[am]);
     else zeiten.push(p.seit + 12e4);
     if (p.weg[am]) zeiten.push(p.weg[am] + AUSZEIT);
+    if (!p.weg[0] || !p.weg[1]) zeiten.push(Date.now() + 15e3);
     await this.state.storage.setAlarm(Math.min(...zeiten));
+  }
+  // Wer 30 s lang keinen Herzschlag („ping“) geschickt hat, gilt als weg – so merkt der Server auch abgerissene Mobilfunk-Verbindungen
+  async pr\u00FCfeHerz() {
+    const p = this.p, jetzt = Date.now();
+    for (const f of [0, 1]) {
+      if (p.weg[f]) continue;
+      const socks = this.state.getWebSockets("f" + f);
+      const lebt = socks.filter((ws) => {
+        const t = this.state.getWebSocketAutoResponseTimestamp(ws), a = ws.deserializeAttachment() || {};
+        return Math.max(t ? t.getTime() : 0, a.seit || 0) > jetzt - 3e4;
+      });
+      if (lebt.length) continue;
+      for (const ws of socks) {
+        try {
+          ws.close(1e3, "still");
+        } catch {
+        }
+      }
+      p.weg[f] = jetzt;
+      await this.merke();
+      this.an(f ^ 1, { art: "gegnerWeg", seit: jetzt });
+    }
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -1617,7 +1643,7 @@ var Partie = class {
     if (!this.p) return new Response("keine Partie", { status: 404 });
     const ich = JSON.parse(req.headers.get("x-nutzer")), farbe = this.farbeVon(ich.id), paar = new WebSocketPair();
     this.state.acceptWebSocket(paar[1], farbe < 0 ? ["zuschauer"] : ["f" + farbe]);
-    paar[1].serializeAttachment({ ich, farbe });
+    paar[1].serializeAttachment({ ich, farbe, seit: Date.now() });
     if (farbe >= 0 && this.p.weg[farbe]) {
       this.p.weg[farbe] = 0;
       await this.merke();
@@ -1655,6 +1681,7 @@ var Partie = class {
     await this.lade();
     const p = this.p;
     if (!p || p.ende) return;
+    await this.pr\u00FCfeHerz();
     const am = p.z\u00FCge.length % 2, jetzt = Date.now();
     if (p.z\u00FCge.length < 2 && jetzt - p.seit >= 12e4) return this.beende(-1, "abbruch");
     if (p.z\u00FCge.length >= 2 && this.uhr()[am] <= 0) {
@@ -1671,7 +1698,9 @@ var Partie = class {
       return;
     }
     await this.lade();
-    const p = this.p, { ich, farbe } = ws.deserializeAttachment();
+    const p = this.p, a = ws.deserializeAttachment(), { ich, farbe } = a;
+    a.seit = Date.now();
+    ws.serializeAttachment(a);
     if (m.art === "ping") return ws.send('{"art":"pong"}');
     if (farbe < 0) return;
     if (m.art === "zug") {

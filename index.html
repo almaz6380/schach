@@ -189,6 +189,17 @@
   .ocode { padding: 12px; border-radius: 12px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 25px; letter-spacing: 2px; color: #fbe7b0; background: rgba(0,0,0,.45); user-select: all; -webkit-user-select: all; }
   .oreiter { display: flex; gap: 6px; } .olink { align-self: center; padding: 6px; font-size: 13px; color: var(--gold); text-decoration: underline; }
   .oknöpfe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .oknöpfe .holz { font-size: 14px; padding: 0; }
+  .ofreund { display: flex; align-items: center; gap: 10px; padding: 9px 0 2px; border-top: 1px solid rgba(227,189,111,.12); } .ofreund:first-of-type { border-top: 0; }
+  .ofreund .wer { flex: 1; min-width: 0; } .ofreund b { display: block; overflow: hidden; text-overflow: ellipsis; color: #fbe7b0; font-weight: 600; } .ofreund small { font-size: 12px; color: var(--leise); }
+  .ofreund button.gold { margin: 0; padding: 7px 12px; font-size: 14px; } .ofreund .wahl { flex: none; padding: 7px 10px; font-size: 13px; }
+  .punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6b5a45; } .punkt.da { background: #5fd17a; box-shadow: 0 0 6px #5fd17a; }
+  .oleer { font-size: 13px; color: var(--leise); }
+  .ozwei { display: flex; gap: 8px; } .ozwei > * { flex: 1; }
+  #oPost { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 40; display: none; flex-direction: column; gap: 8px; max-width: 520px; margin: 0 auto; padding: 12px 14px;
+    border-radius: 16px; background: linear-gradient(160deg, rgba(74,47,27,.98), rgba(32,19,10,.98)); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1.5px rgba(227,189,111,.55); color: #fbe7b0; font-size: 15px; text-align: start; }
+  #oPost.an { display: flex; } #oPostKnöpfe { display: flex; gap: 8px; } #oPostKnöpfe button { flex: 1; margin: 0; } #oPostText small { display: block; color: var(--leise); font-size: 12px; margin-top: 2px; }
+  #bRemis { display: none; } body.online #bRemis { display: block; } body.online #bZurück, body.online #bTipp, body.online #bTeilen { display: none; }
+  .halb { display: block; font-family: var(--serif); font-size: 26px; line-height: 26px; font-weight: 400; } #bRemis.angebot { filter: drop-shadow(0 0 8px rgba(95,209,122,.9)); }
   .rang canvas.oFigur { cursor: pointer; }
   .weisheit { padding: 11px 13px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); font-size: 14px; line-height: 1.45; color: #efe2c8; text-align: start; }
   .weisheit.heute { box-shadow: inset 0 0 0 1.5px var(--gold); } .weisheit small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
@@ -280,6 +291,7 @@
     <button class="holz" id="bTipp"><svg class="ik"><use href="#iTipp"/></svg><small data-t>Tipp</small></button>
     <button class="holz" id="bDreh"><svg class="ik"><use href="#iDreh"/></svg><small data-t>Drehen</small></button>
     <button class="holz" id="bTeilen"><svg class="ik"><use href="#iTeilen"/></svg><small data-t>Teilen</small></button>
+    <button class="holz" id="bRemis"><b class="halb">½</b><small data-t>Remis</small></button>
     <button class="holz" id="bAufgeben"></button>
   </div>
   <div id="schule">
@@ -424,6 +436,7 @@
   <button class="holz klein" id="statZurück" data-t>Zurück</button>
 </div></div>
 <div id="toast"></div>
+<div id="oPost"><div id="oPostText"></div><div id="oPostKnöpfe"></div></div>
 <div id="aufnahme"><span data-t>● Aufnahme läuft …</span></div>
 
 <script src="aufgaben.js"></script>
@@ -1307,12 +1320,13 @@ function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !==
   A.gefahr = E.gefahr && st === P.st && (P.modus === 'computer' || P.modus === 'zwei') && !P.rück ? gefahren(st, P.modus === 'zwei' ? st.am : P.farbe) : []; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; A.kippe = null; neuZeichnen(); }
 function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.halt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu) && !(P.taktik && P.taktik.zu); }
 function neuePartie(o) {
+  if (o.modus !== 'online' && typeof onlineLäuft === 'function' && onlineLäuft()) toast(tx('Deine Online-Partie läuft weiter – die Uhr auch!'), 3500);
   P.lauf++; if (raum) raum.blickZurück(); Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null, training: !!o.training, halt: false, eröff: o.eröff || null, taktik: o.taktik || null, endspiel: o.endspiel || null });
   P.uhr = neueUhr(o.zeit, o.uhrRest); P.lektion = o.lektion || null; if (o.modus !== 'aufgabe') P.zeitLauf = null;
   P.st = baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen });
   for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
   P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
-  A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe' || P.modus === 'taktik'); document.body.classList.toggle('schule', P.modus === 'schule' || P.modus === 'eröffnung'); $('leListe').querySelector('small').textContent = tx(P.modus === 'eröffnung' ? 'Eröffnungen' : 'Lektionen'); document.body.classList.toggle('training', P.training || !!P.endspiel);
+  A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe' || P.modus === 'taktik'); document.body.classList.toggle('schule', P.modus === 'schule' || P.modus === 'eröffnung'); $('leListe').querySelector('small').textContent = tx(P.modus === 'eröffnung' ? 'Eröffnungen' : 'Lektionen'); document.body.classList.toggle('training', P.training || !!P.endspiel); document.body.classList.toggle('online', P.modus === 'online');
   if (P.training) trainer(tx('Ich schaue dir über die Schulter: Bei einem Fehler warne ich dich, und mit „Tipp“ zeige ich dir die drei besten Züge.'));
   $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an');
   P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
@@ -1321,16 +1335,17 @@ function neuePartie(o) {
 // zeit: '0' ohne, '5' = 5 Minuten, '3+2' = 3 Minuten und 2 Sekunden je Zug
 function neueUhr(zeit, rest) { if (!zeit || zeit === '0') return null; const [m, plus] = String(zeit).split('+').map(Number);
   return { zeit: String(zeit), rest: rest ? rest.slice() : [m * 60000, m * 60000], plus: (plus || 0) * 1000, seit: performance.now() }; }
-function uhrLäuft() { return P.uhr && P.aktiv && !P.ende && !P.rück && !clipLäuft && P.modus !== 'aufgabe' && !$('menü').classList.contains('an') && !document.hidden; }
+function uhrLäuft() { if (P.modus === 'online') return P.uhr && P.aktiv && !P.ende && P.züge.length >= 2; // Online: der Server führt die Uhr, hier nur die Anzeige
+  return P.uhr && P.aktiv && !P.ende && !P.rück && !clipLäuft && P.modus !== 'aufgabe' && !$('menü').classList.contains('an') && !document.hidden; }
 function uhrTick(jetzt) { const u = P.uhr; if (!u) return; const d = jetzt - u.seit; u.seit = jetzt; if (!uhrLäuft()) return;
-  const c = P.st.am; u.rest[c] -= d * TEMPO; if (u.rest[c] <= 0) { u.rest[c] = 0; P.lauf++; beende({ sieger: c ^ 1, grund: 'zeit' }); } }
+  const c = P.st.am; u.rest[c] -= d * TEMPO; if (u.rest[c] <= 0) { u.rest[c] = 0; if (P.modus !== 'online') { P.lauf++; beende({ sieger: c ^ 1, grund: 'zeit' }); } } }
 function uhrText(ms) { const s = Math.ceil(ms / 1000); return s < 20 && ms > 0 ? (ms / 1000).toFixed(1) : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function zeigeUhr() { if (!P.uhr || !P.aktiv) return; for (const el of document.querySelectorAll('.streifen .uhr')) { const c = +el.dataset.c, t = uhrText(P.uhr.rest[c]);
   if (el.textContent !== t) el.textContent = t; el.classList.toggle('knapp', P.uhr.rest[c] < 20000); } }
 function zähleFiguren(st) { const n = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]; for (const p of st.b) if (p) n[p >> 3][p & 7]++; return n; }
 function zielFeld(st, z) { if (zArt(z) < 3) return zNach(z); return st.rochadeZiele(z).kz; }
 function weiter() {
-  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung' || P.modus === 'taktik') return;
+  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'online') return; if (P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung' || P.modus === 'taktik') return;
   if (e) return beende(e);
   if (P.endspiel && endspielDame()) return beende({ sieger: P.farbe, grund: 'umwandlung' });
   speicherePartie(); passeDrehung();
@@ -1365,13 +1380,13 @@ function zurücknehmen() {
   if (l) { P.st.zurück(); const zf = zielFeld(P.st, l); P.st.ziehe(l); zeigeStellung(P.st, [zVon(l), zf]); } else zeigeStellung(P.st, null);
   weiter();
 }
-const GRUND = { matt: 'Schachmatt', patt: 'Patt – niemand kann ziehen, unentschieden', wiederholung: 'Dreimal dieselbe Stellung – unentschieden', 50: '50 Züge ohne Fortschritt – unentschieden', material: 'Zu wenig Figuren zum Mattsetzen – unentschieden', hügel: 'Der König steht auf dem Hügel', dreischach: 'Das dritte Schach', atom: 'Der König ist in die Luft geflogen', räuber: 'Keine Züge mehr – das gewinnt beim Räuberschach', horde: 'Die ganze Horde ist geschlagen', zeit: 'Die Zeit ist abgelaufen', aufgabe: 'Aufgegeben', umwandlung: 'Der Bauer ist zur Dame geworden' };
+const GRUND = { weg: 'Zu lange ohne Verbindung', abbruch: 'Partie abgebrochen, bevor sie richtig begann', einigung: 'Remis vereinbart', matt: 'Schachmatt', patt: 'Patt – niemand kann ziehen, unentschieden', wiederholung: 'Dreimal dieselbe Stellung – unentschieden', 50: '50 Züge ohne Fortschritt – unentschieden', material: 'Zu wenig Figuren zum Mattsetzen – unentschieden', hügel: 'Der König steht auf dem Hügel', dreischach: 'Das dritte Schach', atom: 'Der König ist in die Luft geflogen', räuber: 'Keine Züge mehr – das gewinnt beim Räuberschach', horde: 'Die ganze Horde ist geschlagen', zeit: 'Die Zeit ist abgelaufen', aufgabe: 'Aufgegeben', umwandlung: 'Der Bauer ist zur Dame geworden' };
 const grundText = g => tx(GRUND[g]);
 function beende(e) {
-  P.ende = e; P.denkt = false; lager.schreib('partie', null); aktualisiere();
+  P.ende = e; P.denkt = false; if (P.modus !== 'online') lager.schreib('partie', null); aktualisiere();
   if (e.sieger >= 0 && ['matt', 'aufgabe', 'zeit', 'dreischach', 'hügel'].includes(e.grund) && P.st.kp[e.sieger ^ 1] >= 0) { A.kippe = { feld: P.st.kp[e.sieger ^ 1], start: performance.now(), links: P.st.kp[e.sieger ^ 1] % 2 === 0 }; neuZeichnen(); }
-  const ich = P.modus === 'computer' ? (e.sieger < 0 ? 0 : e.sieger === P.farbe ? 1 : -1) : 0;
-  if (ich > 0 && !übung()) { lager.schreib('geschafft', Math.max(lager.lies('geschafft', 0), P.stufe)); }
+  const ich = P.modus === 'computer' || P.modus === 'online' ? (e.sieger < 0 ? 0 : e.sieger === P.farbe ? 1 : -1) : 0;
+  if (ich > 0 && !übung() && P.modus === 'computer') { lager.schreib('geschafft', Math.max(lager.lies('geschafft', 0), P.stufe)); }
   merkeStatistik(e); erfolgePartie(e);
   const lauf = P.lauf; setTimeout(() => { if (lauf !== P.lauf || P.ende !== e) return; ton(ich > 0 ? 'sieg' : e.sieger < 0 || ich === 0 ? 'gut' : 'ende'); zeigeErgebnis(); }, AUTO ? 50 : 800 / TEMPO);
 }
@@ -1447,7 +1462,7 @@ function zeigeStatistik() {
 $('sStat').onclick = zeigeStatistik; $('statZurück').onclick = () => $('statistik').classList.remove('an');
 $('statistik').addEventListener('click', e => { if (e.target === $('statistik')) $('statistik').classList.remove('an'); });
 function zeigeErgebnis() {
-  const e = P.ende; if (!e) return; if (P.endspiel) return endspielErgebnis(e); const ich = P.modus === 'computer' && e.sieger >= 0 ? (e.sieger === P.farbe ? 1 : -1) : 0;
+  const e = P.ende; if (!e) return; if (P.endspiel) return endspielErgebnis(e); if (P.modus === 'online') return onlineErgebnis(e); const ich = P.modus === 'computer' && e.sieger >= 0 ? (e.sieger === P.farbe ? 1 : -1) : 0;
   $('ergTitel').textContent = tx(e.sieger < 0 ? 'Unentschieden' : P.modus === 'computer' ? (ich > 0 ? 'Gewonnen! 🎉' : 'Verloren') : (e.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt'));
   let text = grundText(e.grund) + '.'; if (ich > 0 && P.stufe < 10) text += ' ' + (P.statSerie >= 3 ? tx('{0} Siege in Folge auf Stufe {1} – Zeit für Stufe {2}!', P.statSerie, P.stufe, P.stufe + 1) : tx('Stufe {0} geschafft – trau dich an Stufe {1}.', P.stufe, P.stufe + 1));
   $('ergText').textContent = text; $('balken').style.display = 'none';
@@ -1470,7 +1485,7 @@ function beute(farbe) { // was diese Farbe geschlagen hat
 }
 function aktualisiere() {
   if (!P.aktiv) return; const st = P.st, unten = A.dreh ? 1 : 0, oben = unten ^ 1;
-  const name = c => P.modus === 'computer' ? (c === P.farbe ? tx('Du') : tx('Computer · Stufe {0}', P.stufe)) : P.modus === 'aufgabe' || P.modus === 'taktik' ? tx(c === P.farbe ? 'Du' : 'Gegner') : tx(c ? 'Schwarz' : 'Weiß');
+  const name = c => P.modus === 'online' ? esc(P.spieler[c].name) + ` <small>${P.spieler[c].wertung}</small>` : P.modus === 'computer' ? (c === P.farbe ? tx('Du') : tx('Computer · Stufe {0}', P.stufe)) : P.modus === 'aufgabe' || P.modus === 'taktik' ? tx(c === P.farbe ? 'Du' : 'Gegner') : tx(c ? 'Schwarz' : 'Weiß');
   for (const [el, c] of [[$('sOben'), oben], [$('sUnten'), unten]]) { const [s, wert] = beute(c);
     el.querySelector('.wer').innerHTML = `<i style="background:${c ? '#2e2a28' : '#f4ecda'}"></i>${name(c)}`; el.querySelector('.beute').innerHTML = s + (wert > 0 ? `<b>+${wert}</b>` : '');
     el.querySelector('.extra').innerHTML = (st.v.dreiSchach ? tx('Schach|Gebot') + ' ' + '●'.repeat(st.sch[c]) + '○'.repeat(3 - st.sch[c]) : '') + (P.uhr && P.modus !== 'aufgabe' ? `<span class="uhr" data-c="${c}"></span>` : ''); el.classList.toggle('dran', !P.ende && st.am === c); }
@@ -1482,6 +1497,8 @@ function aktualisiere() {
   else if (P.modus === 'eröffnung') { s = tx('Eröffnungstraining'); klein = etrT(P.eröff.o).n; }
   else if (P.modus === 'taktik') { const t = P.taktik; s = t.zu ? tx(t.gelöst ? 'Gelöst! 🎉' : 'Lösung') : tx(P.farbe ? 'Schwarz zieht und gewinnt Material' : 'Weiß zieht und gewinnt Material'); klein = tx('Taktik {0} von {1}', t.nr + 1, TAKTIK.length); }
   else if (P.endspiel && !P.ende) { s = P.denkt ? tx('Computer überlegt …') : tx('Du bist am Zug'); if (st.imSchach()) s += ' · ' + tx('Schach!'); klein = tx('Endspiel · Zug {0} von höchstens {1}', Math.ceil((P.züge.length + 1) / 2), ENDSPIELE[P.endspiel.nr].grenze); }
+  else if (P.modus === 'online') { s = P.ende ? tx(P.ende.sieger < 0 ? 'Unentschieden' : P.ende.sieger === P.farbe ? 'Gewonnen! 🎉' : 'Verloren') : st.am === P.farbe ? tx('Du bist am Zug') : tx('{0} ist am Zug', esc(P.spieler[st.am].name));
+    if (!P.ende && st.imSchach()) s += ' · ' + tx('Schach!'); klein = onlineKlein(); }
   else if (P.ende) s = tx(P.ende.sieger < 0 ? 'Unentschieden' : P.ende.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt');
   else { s = P.denkt ? tx('Computer überlegt …') : P.modus === 'computer' ? tx('Du bist am Zug') : tx(st.am ? 'Schwarz ist am Zug' : 'Weiß ist am Zug'); if (st.imSchach()) s += ' · ' + tx('Schach!'); const ö = eröffnung(); klein = P.training ? tx('Trainingspartie') + (ö ? ' · ' + (SPR === 'de' ? ö.de : ö.en) : '') : ö ? (SPR === 'de' ? ö.de : ö.en) : tx(VARIANTEN[P.vname].name) + (st.v.hügel ? ' · ' + tx('König in die goldene Mitte') : P.vname === 'normal' || P.vname === 's960' || P.vname === 'mini' ? '' : ' · ' + tx(VARIANTEN[P.vname].kurz)); }
   $('status').innerHTML = s + (klein ? `<small>${klein}</small>` : '');
@@ -1512,7 +1529,7 @@ function fragUmwandlung(k) { const el = $('umwandlung'); el.innerHTML = '';
   el.classList.add('an'); }
 $('umwandlung').addEventListener('pointerdown', e => e.stopPropagation());
 $('umwandlung').addEventListener('click', e => { if (e.target === $('umwandlung')) $('umwandlung').classList.remove('an'); });
-function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); if (P.modus === 'schule') return schuleZug(z); if (P.modus === 'eröffnung') return eröffnungZug(z); if (P.modus === 'taktik') return taktikZug(z); if (P.training) return trainingZug(z); spiele(z); }
+function menschZug(z) { if (P.modus === 'aufgabe') return aufgabeZug(z); if (P.modus === 'schule') return schuleZug(z); if (P.modus === 'eröffnung') return eröffnungZug(z); if (P.modus === 'taktik') return taktikZug(z); if (P.training) return trainingZug(z); if (P.modus === 'online') return onlineZug(z); spiele(z); }
 /* ---------- Trainingspartie: Trainer warnt vor Fehlern, empfiehlt Züge ---------- */
 function trainer(html, halt) { $('trainerText').innerHTML = html; $('trainer').classList.toggle('halt', !!halt); }
 const EMPF = { rochade: 'bringt den König in Sicherheit', schach: 'gibt Schach', entwickelt: 'entwickelt eine Figur', mitte: 'besetzt die Mitte', solide: 'ein solider Zug' };
@@ -1579,7 +1596,7 @@ $('bMenü').onclick = zumMenü;
 $('bTipp').onclick = async () => { if (P.training) return empfehlung(); if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast(tx('Ich suche einen guten Zug …'), 900);
   const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;
   A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#3fae6a' }]; neuZeichnen(); };
-$('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'taktik') return P.taktik.zu ? zeigeTaktikErgebnis() : taktikLösung();
+$('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'online') return onlineAufgeben(); if (P.modus === 'taktik') return P.taktik.zu ? zeigeTaktikErgebnis() : taktikLösung();
   if (P.modus === 'aufgabe') { if (P.aufgabe.art === 'zeit') { P.lauf++; return nächsteZeitAufgabe(); } if (P.aufgabe.zu) return zeigeAufgabeErgebnis(); return aufgabeFalsch(true); }
   if (P.ende) return; if (!P.züge.length) return zumMenü();
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
@@ -1602,8 +1619,9 @@ function zeichneStartseite() {
   if (WEIS.length) $('kWeisText').textContent = '„' + weisheitT(weisheitIndex(datumHeute())) + '“'; else $('kWeis').style.display = 'none';
   const lek = lager.lies('lektionen', []); $('kSchuleText').textContent = lek.length >= LEKT.length ? tx('Alles geschafft!') : tx('{0} von {1} Lektionen', lek.length, LEKT.length);
   $('kSchuleBalken').style.width = (LEKT.length ? lek.length / LEKT.length * 100 : 0) + '%';
-  const alt = lager.lies('partie', null), weiter = !!(alt && alt.züge && alt.züge.length); $('weiter').style.display = weiter ? 'flex' : 'none';
-  if (weiter) { try { const st = baueStellung(alt); miniBrett($('miniWeiter'), st, alt.modus === 'computer' && alt.farbe === 1);
+  const alt = lager.lies('partie', null), weiter = !!(alt && alt.züge && alt.züge.length) || onlineLäuft(); $('weiter').style.display = weiter ? 'flex' : 'none';
+  if (onlineLäuft()) { miniBrett($('miniWeiter'), P.st, P.farbe === 1); $('weiterText').textContent = tx('Online gegen {0}', P.spieler[P.farbe ^ 1].name) + ' · ' + tx('{0} Züge', Math.ceil(P.züge.length / 2)); }
+  else if (weiter) { try { const st = baueStellung(alt); miniBrett($('miniWeiter'), st, alt.modus === 'computer' && alt.farbe === 1);
     $('weiterText').textContent = tx(VARIANTEN[alt.vname].name) + ' · ' + (alt.modus === 'zwei' ? tx('Zu zweit') : tx('Computer · Stufe {0}', alt.stufe)) + ' · ' + tx('{0} Züge', Math.ceil(alt.züge.length / 2)); } catch {} }
   const s = lager.lies('statistik', { stufen: {} }); let sieg = 0; for (const k of Object.values(s.stufen || {})) sieg += k[0];
   const kachel = (zahl, text, id) => `<button class="kachel" data-k="${id}"><b>${zahl}</b>${text}</button>`;
@@ -1664,7 +1682,7 @@ $('mSpielen').onclick = () => { E.modus = 'computer'; speichereE(); öffneNeu(fa
 $('mZwei').onclick = () => { E.modus = 'zwei'; speichereE(); öffneNeu(false); };
 $('neuZurück').onclick = () => $('neu').classList.remove('an');
 $('neu').addEventListener('click', e => { if (e.target === $('neu')) $('neu').classList.remove('an'); });
-$('weiter').onclick = () => { const a = lager.lies('partie', null); if (a) neuePartie(a); };
+$('weiter').onclick = () => { if (onlineLäuft()) { $('menü').classList.remove('an'); return aktualisiere(); } const a = lager.lies('partie', null); if (a) neuePartie(a); };
 $('mTag').onclick = () => starteAufgabe();
 function starteAusMenü(gleich) {
   const seed = +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1;
@@ -1874,7 +1892,7 @@ function übernimm(sich) { if (!sich) return; for (const k of SICHERN) if (sich[
 async function sichere() { if (!KONTO) return false; const d = {}; for (const k of SICHERN) { const v = lager.lies(k, null); if (v != null) d[k] = v; }
   try { await rufe('sicherung', { daten: d }, 'PUT'); if (KONTO) { KONTO.gesichert = Date.now(); lager.schreib('konto', KONTO); } return true; } catch { return false; } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && KONTO) sichere(); });
-function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); }
+function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); verbindeLobby(); freundPerLink(); }
 
 function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt');
   if (!navigator.onLine) { el.innerHTML = `<div class="okarte"><h3>${tx('Online braucht Internet')}</h3><p>${tx('Gerade hat dein Handy keine Verbindung. Alles andere in der App geht trotzdem.')}</p><button class="gold" id="oNochmal">${tx('Nochmal versuchen')}</button></div>`;
@@ -1882,6 +1900,8 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (!KONTO) return zeigeAnmelden(el);
   if (O.ansicht === 'code') return zeigeCode(el);
   if (O.ansicht === 'passwort' || O.ansicht === 'löschen') return zeigeKontoForm(el);
+  if (O.ansicht === 'suche') return zeigeSuche(el);
+  if (O.ansicht === 'fordern') return zeigeFordern(el);
   zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
     .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
 const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Keine E-Mail, keine Werbung. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.');
@@ -1918,6 +1938,10 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
   const ges = KONTO.gesichert ? new Date(KONTO.gesichert).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' }) : '–';
   el.innerHTML = `<div class="kkarte rang"><canvas class="oFigur" id="oBild" width="184" height="184"></canvas><div class="ktext"><small>${tx('Angemeldet als')}</small><b id="oName">${esc(ich.name)}</b>
       <small>${tx('Wertung {0}', ich.wertung)} · ${tx('{0} Online-Partien', ich.partien)}</small><small>${tx('Tipp auf die Figur, um dein Bild zu ändern.')}</small></div></div>
+    <div id="oSpiel"></div>
+    <div class="ktitel"><span>${tx('Einladungen')}</span></div><div class="okarte" id="oEinl"></div>
+    <div class="ktitel"><span>${tx('Freunde')}</span></div><div class="okarte"><div id="oFreunde"><p class="oleer">${tx('Lädt …')}</p></div>
+      <div class="ozwei"><button class="holz klein" id="oHinzu">${tx('Freund hinzufügen')}</button><button class="holz klein" id="oLink">${tx('Einladungslink teilen')}</button></div></div>
     <div class="ktitel"><span>${tx('Dein Konto')}</span></div>
     <div class="okarte"><p>${tx('Dein Fortschritt (Akademie, Aufgaben, Erfolge, Statistik) wird gesichert. Meldest du dich auf einem anderen Handy an, ist er dort auch.')}</p><p id="oGesichert">${tx('Zuletzt gesichert: {0}', ges)}</p>
       <div class="oknöpfe"><button class="holz klein" id="oSichern">${tx('Jetzt sichern')}</button><button class="holz klein" id="oPasswort">${tx('Passwort ändern')}</button><button class="holz klein" id="oAbmelden">${tx('Abmelden')}</button><button class="holz klein" id="oLöschen">${tx('Konto löschen')}</button></div></div>
@@ -1925,8 +1949,9 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
   const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
   cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
   $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeProfil(el); };
+  $('oHinzu').onclick = () => zeigeOnline('suche'); $('oLink').onclick = teileEinladung; zeigeEinladungen(); zeigeFreunde(); ladeFreunde(); verbindeLobby(); zeigeLaufend();
   $('oPasswort').onclick = () => zeigeOnline('passwort'); $('oLöschen').onclick = () => zeigeOnline('löschen');
-  $('oAbmelden').onclick = async () => { await sichere(); try { await rufe('abmelden', {}); } catch {} KONTO = null; lager.schreib('konto', null); toast(tx('Abgemeldet')); zeigeOnline('anmelden'); }; }
+  $('oAbmelden').onclick = async () => { await sichere(); try { await rufe('abmelden', {}); } catch {} trenneLobby(); KONTO = null; lager.schreib('konto', null); toast(tx('Abgemeldet')); zeigeOnline('anmelden'); }; }
 function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
   el.innerHTML = `<div class="okarte"><h3>${tx(lösch ? 'Konto löschen' : 'Passwort ändern')}</h3>${lösch ? `<p>${tx('Dein Konto, deine Wertung, Freunde und Online-Partien werden für immer vom Server gelöscht. Dein Fortschritt auf diesem Handy bleibt.')}</p>` : ''}
     <label for="oAlt">${tx(lösch ? 'Passwort' : 'Altes Passwort')}</label><input id="oAlt" type="password" autocomplete="current-password">
@@ -1938,9 +1963,147 @@ function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
     if (!lösch && $('oNeu').value !== $('oNeu2').value) return zeig(tx('Die beiden Passwörter sind nicht gleich.'));
     $('oLos').disabled = true;
     try { const a = await strecke(KONTO.name, alt);
-      if (lösch) { await rufe('konto', { geheim: a }, 'DELETE'); KONTO = null; lager.schreib('konto', null); toast(tx('Dein Konto ist gelöscht.')); return zeigeOnline('anmelden'); }
+      if (lösch) { await rufe('konto', { geheim: a }, 'DELETE'); trenneLobby(); KONTO = null; lager.schreib('konto', null); toast(tx('Dein Konto ist gelöscht.')); return zeigeOnline('anmelden'); }
       await rufe('passwort', { alt: a, geheim: await strecke(KONTO.name, $('oNeu').value) }); toast(tx('Neues Passwort gespeichert.')); zeigeOnline('profil'); }
     catch (e) { zeig(fehlerText(e, tx('Das Passwort stimmt nicht.'))); $('oLos').disabled = false; } }; }
+/* ---------- Online: Freunde und Einladungen ---------- */
+// Lobby = eine WebSocket-Verbindung zum Server, solange die App offen ist: Einladungen, Freundschaften, Partie-Start
+const ZEITEN = ['3+2', '5', '10', '15+10'], zeitText = z => z.includes('+') ? tx('{0} Min + {1} s', ...z.split('+')) : tx('{0} Min', z);
+const zeitKnopf = z => z.includes('+') ? tx('{0} Min', z.split('+')[0]) + `<small>+${z.split('+')[1]} s</small>` : tx('{0} Min', z);
+const L = { ws: null, einl: [], versuch: 0, zeit: 0 };
+const wsAdresse = pfad => SERVER.replace(/^http/, 'ws') + pfad + '?t=' + encodeURIComponent(KONTO.schlüssel);
+function verbindeLobby() { if (!KONTO || (L.ws && L.ws.readyState <= 1) || !navigator.onLine) return; let ws; try { ws = new WebSocket(wsAdresse('/ws')); } catch { return; } L.ws = ws;
+  ws.onopen = () => { L.versuch = 0; L.gehört = Date.now(); }; ws.onmessage = e => { L.gehört = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } lobbyNachricht(m); };
+  ws.onclose = () => { if (L.ws !== ws) return; L.ws = null; if (KONTO) { clearTimeout(L.zeit); L.zeit = setTimeout(verbindeLobby, Math.min(30000, 1000 * 2 ** L.versuch++)); } }; }
+function trenneLobby() { const ws = L.ws; L.ws = null; L.einl = []; clearTimeout(L.zeit); try { ws && ws.close(); } catch {} }
+const lobbySende = o => { if (L.ws && L.ws.readyState === 1) { L.ws.send(JSON.stringify(o)); return true; } toast(tx(FEHLER.netz)); verbindeLobby(); return false; };
+// Herzschlag: alle 10 s „ping“; kommt 25 s lang nichts zurück, ist die Verbindung tot → neu verbinden
+setInterval(() => { const jetzt = Date.now();
+  for (const [x, neu] of [[L, verbindeLobby], [G, verbindePartie]]) { if (!x || !x.ws || x.ws.readyState !== 1) continue; if (x.gehört && jetzt - x.gehört > 25000) { const alt = x.ws; x.ws = null; x.gehört = 0; try { alt.close(); } catch {} if (x === G) { G.verbunden = false; aktualisiere(); } neu(); continue; } try { x.ws.send('ping'); } catch {} } }, 10000);
+const onlineSichtbar = () => $('online').classList.contains('an') && O.ansicht === 'profil';
+function lobbyNachricht(m) { const ich = KONTO && KONTO.ich ? KONTO.ich.id : -1;
+  if (m.art === 'hallo') { L.einl = m.einladungen || []; for (const e of L.einl) if (e.an === ich) zeigePost(e); }
+  else if (m.art === 'einladung') { L.einl = L.einl.filter(x => x.nr !== m.e.nr).concat([m.e]); ton('schach'); zeigePost(m.e); }
+  else if (m.art === 'eingeladen') { L.einl = L.einl.filter(x => x.nr !== m.e.nr).concat([m.e]); toast(tx('Einladung geschickt')); }
+  else if (m.art === 'abgelehnt') { const e = L.einl.find(x => x.nr === m.nr); L.einl = L.einl.filter(x => x.nr !== m.nr); schließePost(m.nr);
+    if (e && m.von.id !== ich) toast(e.an === ich ? tx('{0} hat die Einladung zurückgezogen.', m.von.name) : tx('{0} hat abgelehnt.', m.von.name)); }
+  else if (m.art === 'anfrage') { toast(tx('{0} möchte dein Freund sein.', m.von.name), 3500); ladeFreunde(); }
+  else if (m.art === 'freund') { toast(tx('Ihr seid jetzt Freunde: {0}', m.von.name), 3500); ladeFreunde(); }
+  else if (m.art === 'partie') { L.einl = L.einl.filter(x => !((x.von.id === m.weiss.id || x.von.id === m.schwarz.id) && (x.an === m.weiss.id || x.an === m.schwarz.id))); schließePost(); starteOnline(m.id); }
+  else if (m.art === 'fehler') toast(m.text === 'nichtDa' ? tx('{0} ist gerade nicht in der App. Die Einladung bleibt – versuch es später.', m.name) : m.text === 'weg' ? tx('Diese Einladung gibt es nicht mehr.') : tx('Das hat nicht geklappt. Versuch es gleich noch einmal.'), 3500);
+  if (onlineSichtbar()) { zeigeEinladungen(); zeigeFreunde(); } }
+// Kleines Fenster oben: Einladung oder Remis-Angebot
+let POST = null;
+function zeigePost(e) { if (onlineLäuft()) { toast(tx('{0} fordert dich heraus', e.von.name)); return; }
+  POST = { nr: e.nr }; $('oPostText').innerHTML = `<b>${tx('{0} fordert dich heraus', esc(e.von.name))}</b><small>${zeitText(e.zeit)} · ${tx('Wertung {0}', e.von.wertung)}</small>`;
+  postKnöpfe([[tx('Annehmen'), 'gold', () => { lobbySende({ art: 'annehmen', nr: e.nr }); schließePost(); }], [tx('Später'), 'wahl', () => schließePost()]]); }
+function postKnöpfe(l) { const k = $('oPostKnöpfe'); k.innerHTML = ''; for (const [t, kl, f, id] of l) { const b = document.createElement('button'); b.className = kl; b.textContent = t; if (id) b.id = id; b.onclick = f; k.appendChild(b); } $('oPost').classList.add('an'); }
+function schließePost(nr) { if (nr && POST && POST.nr !== nr) return; POST = null; $('oPost').classList.remove('an'); }
+function zeigeLaufend() { const el = $('oSpiel'); if (!el) return; const läuft = G && !G.zu && !G.ende && G.gegner && G.ich >= 0;
+  el.innerHTML = läuft ? `<div class="okarte"><h3>${tx('Deine Partie gegen {0} läuft', esc(G.gegner.name))}</h3><p>${tx('Die Uhr läuft weiter, auch wenn du nicht hinschaust.')}</p><button class="gold" id="oZurSpiel">${tx('Weiterspielen')}</button></div>` : '';
+  if (läuft) $('oZurSpiel').onclick = () => starteOnline(G.id); }
+function zeigeEinladungen() { const el = $('oEinl'); if (!el) return; const ich = KONTO.ich ? KONTO.ich.id : -1;
+  el.innerHTML = L.einl.length ? L.einl.map(e => e.an === ich
+    ? `<div class="ofreund"><span class="wer"><b>${esc(e.von.name)}</b><small>${tx('fordert dich heraus')} · ${zeitText(e.zeit)}</small></span><button class="gold" data-an="${e.nr}">${tx('Annehmen')}</button><button class="wahl" data-ab="${e.nr}">${tx('Nein')}</button></div>`
+    : `<div class="ofreund"><span class="wer"><b>${esc((O.freunde || []).find(f => f.id === e.an)?.name || '?')}</b><small>${tx('wartet auf Antwort')} · ${zeitText(e.zeit)}</small></span><button class="wahl" data-zu="${e.nr}">${tx('Zurückziehen')}</button></div>`).join('')
+    : `<p class="oleer">${tx('Keine offenen Einladungen.')}</p>`;
+  el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.an) lobbySende({ art: 'annehmen', nr: b.dataset.an }); if (b.dataset.ab) lobbySende({ art: 'ablehnen', nr: b.dataset.ab }); if (b.dataset.zu) lobbySende({ art: 'zurückziehen', nr: b.dataset.zu }); }; }
+async function ladeFreunde() { if (!KONTO) return; try { const o = await rufe('freunde'); O.freunde = o.liste; O.einlade = o.einlade; if (onlineSichtbar()) { zeigeFreunde(); zeigeEinladungen(); } } catch {} }
+function zuletztText(t) { const d = (Date.now() - t) / 60000; return d < 60 ? tx('vor {0} Min', Math.max(1, Math.round(d))) : d < 1440 ? tx('vor {0} Std', Math.round(d / 60)) : tx('vor {0} Tagen', Math.round(d / 1440)); }
+function zeigeFreunde() { const el = $('oFreunde'); if (!el || !O.freunde) return; const l = O.freunde.slice().sort((a, b) => (b.status === 'anfrage') - (a.status === 'anfrage') || b.da - a.da || b.zuletzt - a.zuletzt);
+  el.innerHTML = l.length ? l.map(f => `<div class="ofreund"><span class="punkt${f.da ? ' da' : ''}"></span><span class="wer"><b>${esc(f.name)}</b><small>${tx('Wertung {0}', f.wertung)} · ${f.status === 'anfrage' ? tx('möchte dein Freund sein') : f.status === 'gefragt' ? tx('Anfrage geschickt') : f.da ? tx('gerade da') : zuletztText(f.zuletzt)}</small></span>` +
+    (f.status === 'anfrage' ? `<button class="gold" data-ja="${f.id}">${tx('Annehmen')}</button><button class="wahl" data-nein="${f.id}">${tx('Nein')}</button>` : f.status === 'ja' ? `<button class="gold" data-fordern="${f.id}">${tx('Herausfordern')}</button>` : '') + '</div>').join('')
+    : `<p class="oleer">${tx('Noch keine Freunde. Füge jemanden hinzu oder schick deinen Einladungslink.')}</p>`;
+  el.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.fordern) { O.gegner = O.freunde.find(f => f.id === +b.dataset.fordern); return zeigeOnline('fordern'); }
+    try { await rufe('freund', { id: +(b.dataset.ja || b.dataset.nein), tun: b.dataset.nein ? 'ablehnen' : '' }); } catch (e) { toast(fehlerText(e)); } ladeFreunde(); }; }
+function zeigeSuche(el) { el.innerHTML = `<div class="okarte"><h3>${tx('Freund hinzufügen')}</h3><p>${tx('Gib den Namen ein, den dein Freund in der App hat.')}</p>
+    <input id="oSuche" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tx('Name')}"><div id="oTreffer"></div><button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>
+    <div class="okarte"><h3>${tx('Oder per Link')}</h3><p>${tx('Schick deinem Freund deinen Einladungslink, z. B. über WhatsApp. Wer ihn öffnet, ist sofort mit dir befreundet.')}</p><button class="gold" id="oLink2">${tx('Einladungslink teilen')}</button></div>`;
+  $('oAbbr').onclick = () => zeigeOnline('profil'); $('oLink2').onclick = teileEinladung; let uhr = 0, nr = 0;
+  $('oSuche').oninput = () => { clearTimeout(uhr); uhr = setTimeout(async () => { const q = $('oSuche').value.trim(), mein = ++nr; if (q.length < 2) return $('oTreffer').innerHTML = '';
+    try { const o = await rufe('suche?name=' + encodeURIComponent(q)); if (mein !== nr) return; const schon = new Set((O.freunde || []).map(f => f.id));
+      $('oTreffer').innerHTML = o.liste.length ? o.liste.map(n => `<div class="ofreund"><span class="wer"><b>${esc(n.name)}</b><small>${tx('Wertung {0}', n.wertung)}</small></span>${schon.has(n.id) ? `<small>${tx('schon dabei')}</small>` : `<button class="gold" data-name="${esc(n.name)}">${tx('Anfrage senden')}</button>`}</div>`).join('') : `<p class="oleer">${tx('Niemand gefunden.')}</p>`; } catch {} }, 300); };
+  $('oTreffer').onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; b.disabled = true;
+    try { const o = await rufe('freund', { name: b.dataset.name }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', o.freund.name) : tx('Anfrage an {0} geschickt', o.freund.name), 3000); ladeFreunde(); b.replaceWith(Object.assign(document.createElement('small'), { textContent: tx(o.status === 'ja' ? 'schon dabei' : 'Anfrage geschickt') })); }
+    catch (e) { b.disabled = false; toast(e.message === 'gesperrt' ? tx('Das geht leider nicht.') : fehlerText(e)); } }; }
+async function teileEinladung() { if (!O.einlade) await ladeFreunde(); if (!O.einlade) return toast(tx(FEHLER.netz));
+  const url = location.origin + location.pathname + '#freund=' + O.einlade, text = '♞ ' + tx('Spiel Schach mit mir! Öffne den Link, dann sind wir Freunde in der App:');
+  if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast(tx('Link kopiert – füge ihn in eine Nachricht ein.'), 3000); } catch { prompt(tx('Einladungslink'), url); } }
+// Einladungslink #freund=CODE: merken, nach dem Anmelden Freundschaft schließen
+{ const m = /#freund=([0-9a-f]+)/.exec(location.hash); if (m) { lager.schreib('freundCode', m[1]); history.replaceState(null, '', location.pathname + location.search); } }
+async function freundPerLink() { const code = lager.lies('freundCode', null); if (!code || !KONTO) return; lager.schreib('freundCode', null);
+  try { const o = await rufe('freund', { code }); toast(tx('Ihr seid jetzt Freunde: {0}', o.freund.name), 3500); ladeFreunde(); } catch (e) { if (e.message === 'unbekannt' || e.message === 'code') toast(tx('Dieser Einladungslink gilt nicht mehr.')); } }
+function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('profil'); O.zeit = O.zeit || '5'; O.farbe = O.farbe ?? -1;
+  el.innerHTML = `<div class="okarte"><h3>${tx('{0} herausfordern', esc(f.name))}</h3><p>${f.da ? tx('{0} ist gerade in der App.', esc(f.name)) : tx('{0} ist gerade nicht da. Die Einladung wartet bis zu einem Tag und erscheint beim nächsten Öffnen.', esc(f.name))}</p>
+    <label>${tx('Bedenkzeit')}</label><div class="oreiter" id="oZeit">${ZEITEN.map(z => `<button class="wahl${O.zeit === z ? ' an' : ''}" data-z="${z}">${zeitKnopf(z)}</button>`).join('')}</div>
+    <label>${tx('Deine Farbe')}</label><div class="oreiter" id="oFarbe">${[[0, 'Weiß'], [-1, 'Zufall'], [1, 'Schwarz']].map(([c, t]) => `<button class="wahl${O.farbe === c ? ' an' : ''}" data-c="${c}">${tx(t)}</button>`).join('')}</div>
+    <button class="gold" id="oLos">${tx('Einladung schicken')}</button><button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>`;
+  $('oZeit').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.zeit = b.dataset.z; zeigeFordern(el); } };
+  $('oFarbe').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.farbe = +b.dataset.c; zeigeFordern(el); } };
+  $('oAbbr').onclick = () => zeigeOnline('profil'); $('oLos').onclick = () => { if (lobbySende({ art: 'einladen', an: f.id, zeit: O.zeit, farbe: O.farbe })) zeigeOnline('profil'); }; }
+
+/* ---------- Online: Live-Partie ---------- */
+// G = die laufende Online-Partie: eigene WebSocket-Verbindung; der Server prüft jeden Zug und führt die Uhr
+let G = null;
+const onlineLäuft = () => P.modus === 'online' && P.aktiv && !P.ende && !!G;
+function starteOnline(id, still) { if (G && G.id === id && G.ws && G.ws.readyState <= 1 && (still || (P.modus === 'online' && P.onlineId === id))) { if (!still) { $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'liste']) $(f).classList.remove('an'); } return; }
+  if (G && G.ws) { G.zu = true; try { G.ws.close(); } catch {} } G = { id, still: !!still, versuch: 0, verbunden: false, weg: 0, remis: -1, revanche: [false, false] }; lager.schreib('online', id); verbindePartie(); }
+function verbindePartie() { const g = G; if (!g || g.zu || !KONTO) return; let ws; try { ws = new WebSocket(wsAdresse('/ws/partie/' + g.id)); } catch { return; } g.ws = ws;
+  ws.onopen = () => { g.verbunden = true; g.versuch = 0; g.gehört = Date.now(); if (P.onlineId === g.id) aktualisiere(); };
+  ws.onmessage = e => { g.gehört = Date.now(); if (G !== g) return; let m; try { m = JSON.parse(e.data); } catch { return; } partieNachricht(m); };
+  ws.onclose = () => { if (G !== g || (g.ws && g.ws !== ws)) return; g.verbunden = false; if (g.zu) return; if (P.onlineId === g.id) aktualisiere(); setTimeout(verbindePartie, Math.min(8000, 700 * 2 ** g.versuch++)); }; }
+const partieSende = o => { if (G && G.ws && G.ws.readyState === 1) { G.ws.send(JSON.stringify(o)); return true; } toast(tx('Keine Verbindung – ich verbinde neu …')); return false; };
+function uhrSetzen(rest) { if (P.uhr && rest) { P.uhr.rest = rest.slice(); P.uhr.seit = performance.now(); zeigeUhr(); } }
+function partieNachricht(m) {
+  if (m.art === 'zustand') { G.ich = m.ich; G.gegner = m.ich ? m.weiss : m.schwarz; G.remis = m.remis; G.revanche = m.revanche || [false, false]; G.ende = m.ende;
+    if (m.ende && (G.still || (P.onlineId === m.id && P.ende))) { if (G.still) { G.zu = true; try { G.ws.close(); } catch {} lager.schreib('online', null); } return; }
+    if (P.modus !== 'online' || P.onlineId !== m.id || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) {
+      P.spieler = [m.weiss, m.schwarz];
+      neuePartie({ modus: 'online', vname: 'normal', seed: 1, farbe: Math.max(0, m.ich), züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.still = false;
+      for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.züge.length) { ton('sieg'); toast(m.ich === 0 ? tx('Los geht’s – du hast Weiß!') : tx('Los geht’s – du hast Schwarz!'), 2500); } }
+    uhrSetzen(m.rest); if (m.ende) return onlineEnde(m.ende, m.rest); zeigeRemis(); aktualisiere(); return; }
+  if (P.onlineId !== G.id || P.modus !== 'online') return;
+  if (m.art === 'zug') { if (m.nr === P.züge.length + 1) { if (A.wahl >= 0) { A.wahl = -1; A.ziele = []; } spiele(m.zug); } else if (m.nr > P.züge.length + 1) { try { G.ws.close(); } catch {} return; }
+    G.remis = G.remis === P.farbe ? G.remis : -1; uhrSetzen(m.rest); zeigeRemis(); return; }
+  if (m.art === 'ende') return onlineEnde(m.ende, m.rest);
+  if (m.art === 'remis') { G.remis = m.von; if (m.von !== P.farbe) { ton('schach'); toast(tx('{0} bietet Remis an', P.spieler[m.von].name), 3000); } else toast(tx('Remis angeboten')); return zeigeRemis(); }
+  if (m.art === 'remisNein') { G.remis = -1; if (m.von !== P.farbe) toast(tx('{0} möchte weiterspielen', P.spieler[m.von].name)); return zeigeRemis(); }
+  if (m.art === 'gegnerWeg') { G.weg = Date.now(); return aktualisiere(); }
+  if (m.art === 'gegnerDa') { G.weg = 0; return aktualisiere(); }
+  if (m.art === 'revanche') { G.revanche[m.von] = true; if (m.von !== P.farbe) toast(tx('{0} möchte eine Revanche', P.spieler[m.von].name), 3000); if ($('ergebnis').classList.contains('an')) onlineErgebnis(P.ende); return; }
+  if (m.art === 'partie') { G.zu = true; try { G.ws.close(); } catch {} starteOnline(m.id); } }
+function onlineKlein() { if (!G) return ''; let k = tx('Online') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5');
+  if (!P.ende && !G.verbunden) k = tx('Verbindung weg – ich verbinde neu …'); else if (!P.ende && G.weg) k = tx('{0} ist weg – noch {1} s, dann hast du gewonnen', P.spieler[P.farbe ^ 1].name, Math.max(0, 60 - Math.round((Date.now() - G.weg) / 1000)));
+  else if (!P.ende && P.züge.length < 2) k += ' · ' + tx('die Uhr startet nach dem ersten Zug'); return k; }
+setInterval(() => { if (onlineLäuft() && (G.weg || !G.verbunden)) aktualisiere(); }, 1000);
+function onlineZug(z) { if (!G || !G.ws || G.ws.readyState !== 1) return toast(tx('Keine Verbindung – ich verbinde neu …'));
+  const nr = P.züge.length; spiele(z); partieSende({ art: 'zug', zug: z, nr }); if (G.remis === (P.farbe ^ 1)) { G.remis = -1; zeigeRemis(); } }
+let aufgebenBald = 0;
+function onlineAufgeben() { if (P.ende) return; if (!aufgebenBald || performance.now() - aufgebenBald > 3000) { aufgebenBald = performance.now(); return toast(tx(P.züge.length < 2 ? 'Nochmal tippen zum Abbrechen' : 'Nochmal tippen zum Aufgeben'), 3000); } aufgebenBald = 0; partieSende({ art: 'aufgeben' }); }
+function zeigeRemis() { const b = $('bRemis'), angebot = G && G.remis === (P.farbe ^ 1) && !P.ende; b.classList.toggle('angebot', angebot); b.disabled = !!P.ende || (G && G.remis === P.farbe);
+  b.querySelector('small').textContent = tx(angebot ? 'Annehmen' : G && G.remis === P.farbe ? 'Angeboten' : 'Remis'); }
+$('bRemis').onclick = () => { if (!onlineLäuft()) return; if (G.remis === (P.farbe ^ 1)) return partieSende({ art: 'remis' }); if (G.remis === P.farbe) return;
+  if (P.züge.length < 2) return toast(tx('Remis geht erst nach dem ersten Zug.')); partieSende({ art: 'remis' }); };
+function onlineEnde(e, rest) { if (P.ende && P.ende.online) return; uhrSetzen(rest); G.ende = e; G.remis = -1; lager.schreib('online', null); P.lauf++; schließePost();
+  if (KONTO && KONTO.ich && e.gewertet) { KONTO.ich.wertung += P.farbe ? e.ds : e.dw; KONTO.ich.partien++; lager.schreib('konto', KONTO); }
+  beende({ sieger: e.sieger, grund: e.grund, online: true, d: P.farbe ? e.ds : e.dw, gewertet: e.gewertet }); zeigeRemis(); }
+function onlineErgebnis(e) { const ich = e.sieger < 0 ? 0 : e.sieger === P.farbe ? 1 : -1, geg = P.spieler[P.farbe ^ 1];
+  $('ergTitel').textContent = tx(ich > 0 ? 'Gewonnen! 🎉' : ich < 0 ? 'Verloren' : 'Unentschieden');
+  $('ergText').textContent = tx(GRUND[e.grund] || e.grund) + '. ' + (e.gewertet ? tx('Deine Wertung: {0} ({1})', KONTO && KONTO.ich ? KONTO.ich.wertung : '–', (e.d > 0 ? '+' : '') + e.d) : tx('Nicht gewertet.'));
+  $('balken').style.display = 'none'; const k = $('ergKnöpfe'); k.innerHTML = '';
+  const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); return b; };
+  const wil = G && G.revanche[P.farbe], er = G && G.revanche[P.farbe ^ 1];
+  const r = knopf(wil ? tx('Warte auf {0} …', geg.name) : er ? tx('Revanche annehmen') : tx('Revanche'), 'gross', () => { if (partieSende({ art: 'revanche' })) { G.revanche[P.farbe] = true; onlineErgebnis(e); } }, 'eRevanche'); r.disabled = !!wil;
+  if (P.züge.length >= 2) knopf(tx('Partie erklären'), 'klein', erkläre, 'eErklär');
+  knopf(tx('Online'), 'klein', () => { zumMenü(); zeigeOnline('profil'); }, 'eOnline'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü');
+  $('ergebnis').classList.add('an'); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !KONTO) return; verbindeLobby(); if (G && !G.zu && (!G.ws || G.ws.readyState > 1)) verbindePartie(); });
+window.addEventListener('online', () => { verbindeLobby(); if (G && !G.zu) verbindePartie(); });
+if (KONTO) { verbindeLobby(); const id = lager.lies('online', null); if (id) starteOnline(id, true); freundPerLink(); }
+else if (lager.lies('freundCode', null)) setTimeout(() => { zeigeOnline('registrieren'); toast(tx('Leg ein Konto an oder melde dich an – dann seid ihr Freunde.'), 4000); }, 300);
+
 $('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => { $('online').classList.remove('an'); if (KONTO) sichere(); };
 window.addEventListener('online', () => { if ($('online').classList.contains('an')) zeigeOnline(); });
 $('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
@@ -2108,7 +2271,7 @@ zeichneMenü(); requestAnimationFrame(schleife);
 zeigeStellung(new Stellung(E.vname, 1), null);
 { const g = liesLink(); if (g) zeigeGeteilt(g); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.SC = { bereit: true, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, SERVER, strecke, online: () => G, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }

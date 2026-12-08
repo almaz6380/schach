@@ -141,7 +141,7 @@ export default {
 
 /* ---------- Lobby: wer ist da, Einladungen, Gegnersuche ---------- */
 export class Lobby {
-  constructor(state, env) { this.state = state; this.env = env; this.einl = null; }
+  constructor(state, env) { this.state = state; this.env = env; this.einl = null; state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   socks(id) { return this.state.getWebSockets('n' + id); }
   sag(id, o) { const t = JSON.stringify(o); for (const ws of this.socks(id)) { try { ws.send(t); } catch {} } }
   da(id) { return this.socks(id).length > 0; }
@@ -167,6 +167,7 @@ export class Lobby {
       this.einl = l.filter(x => !(x.von.id === ich.id && x.an === an)).concat([neu]); await this.merke(); this.sag(an, { art: 'einladung', e: neu }); this.sag(ich.id, { art: 'eingeladen', e: neu }); return; }
     if (m.art === 'annehmen' || m.art === 'ablehnen' || m.art === 'zurückziehen') { const l = await this.einladungen(), e = l.find(x => x.nr === m.nr); if (!e) return ws.send(JSON.stringify({ art: 'fehler', text: 'weg' }));
       if ((m.art === 'zurückziehen' ? e.von.id : e.an) !== ich.id) return;
+      if (m.art === 'annehmen' && !this.da(e.von.id)) return ws.send(JSON.stringify({ art: 'fehler', text: 'nichtDa', name: e.von.name }));
       this.einl = l.filter(x => x !== e); await this.merke();
       if (m.art !== 'annehmen') { this.sag(e.von.id, { art: 'abgelehnt', nr: e.nr, von: ich }); this.sag(e.an, { art: 'abgelehnt', nr: e.nr, von: ich }); return; }
       const frisch = await this.env.DB.prepare('SELECT * FROM nutzer WHERE id = ?').bind(e.von.id).first(); if (!frisch) return;
@@ -202,7 +203,7 @@ export class Lobby {
 /* ---------- Partie: Züge prüfen, Uhr führen, Chat weitergeben, Ergebnis speichern ---------- */
 const AUSZEIT = 60000; // so lange darf man weg sein, wenn man am Zug ist
 export class Partie {
-  constructor(state, env) { this.state = state; this.env = env; this.p = null; }
+  constructor(state, env) { this.state = state; this.env = env; this.p = null; state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async lade() { if (!this.p) this.p = await this.state.storage.get('p'); return this.p; }
   async merke() { await this.state.storage.put('p', this.p); }
   stellung() { const st = new Stellung('normal', 1); for (const z of this.p.züge) st.ziehe(z); return st; }
@@ -219,7 +220,14 @@ export class Partie {
     if (p.züge.length >= 2) zeiten.push(p.seit + p.rest[am]);
     else zeiten.push(p.seit + 120000); // wer den ersten Zug nicht in 2 Minuten macht: Partie fällt aus
     if (p.weg[am]) zeiten.push(p.weg[am] + AUSZEIT);
+    if (!p.weg[0] || !p.weg[1]) zeiten.push(Date.now() + 15000); // Herzschlag prüfen
     await this.state.storage.setAlarm(Math.min(...zeiten)); }
+  // Wer 30 s lang keinen Herzschlag („ping“) geschickt hat, gilt als weg – so merkt der Server auch abgerissene Mobilfunk-Verbindungen
+  async prüfeHerz() { const p = this.p, jetzt = Date.now();
+    for (const f of [0, 1]) { if (p.weg[f]) continue; const socks = this.state.getWebSockets('f' + f);
+      const lebt = socks.filter(ws => { const t = this.state.getWebSocketAutoResponseTimestamp(ws), a = ws.deserializeAttachment() || {}; return Math.max(t ? t.getTime() : 0, a.seit || 0) > jetzt - 30000; });
+      if (lebt.length) continue; for (const ws of socks) { try { ws.close(1000, 'still'); } catch {} }
+      p.weg[f] = jetzt; await this.merke(); this.an(f ^ 1, { art: 'gegnerWeg', seit: jetzt }); } }
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/start') { const o = await req.json(); const [m, plus] = o.zeit.split('+').map(Number);
@@ -227,7 +235,7 @@ export class Partie {
       await this.merke(); await this.stelleWecker(); return Response.json({ ok: true }); }
     await this.lade(); if (!this.p) return new Response('keine Partie', { status: 404 });
     const ich = JSON.parse(req.headers.get('x-nutzer')), farbe = this.farbeVon(ich.id), paar = new WebSocketPair();
-    this.state.acceptWebSocket(paar[1], farbe < 0 ? ['zuschauer'] : ['f' + farbe]); paar[1].serializeAttachment({ ich, farbe });
+    this.state.acceptWebSocket(paar[1], farbe < 0 ? ['zuschauer'] : ['f' + farbe]); paar[1].serializeAttachment({ ich, farbe, seit: Date.now() });
     if (farbe >= 0 && this.p.weg[farbe]) { this.p.weg[farbe] = 0; await this.merke(); await this.stelleWecker(); this.an(farbe ^ 1, { art: 'gegnerDa' }); }
     paar[1].send(JSON.stringify(this.zustand(farbe)));
     return new Response(null, { status: 101, webSocket: paar[0] });
@@ -244,13 +252,13 @@ export class Partie {
     p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2 }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
     this.alle({ art: 'ende', ende: p.ende, rest: p.rest });
   }
-  async alarm() { await this.lade(); const p = this.p; if (!p || p.ende) return; const am = p.züge.length % 2, jetzt = Date.now();
+  async alarm() { await this.lade(); const p = this.p; if (!p || p.ende) return; await this.prüfeHerz(); const am = p.züge.length % 2, jetzt = Date.now();
     if (p.züge.length < 2 && jetzt - p.seit >= 120000) return this.beende(-1, 'abbruch');
     if (p.züge.length >= 2 && this.uhr()[am] <= 0) { return this.beende(this.nurKönig(am ^ 1) ? -1 : am ^ 1, 'zeit'); }
     if (p.weg[am] && jetzt - p.weg[am] >= AUSZEIT) return this.beende(p.züge.length < 2 ? -1 : am ^ 1, p.züge.length < 2 ? 'abbruch' : 'weg');
     await this.stelleWecker(); }
   async webSocketMessage(ws, roh) {
-    let m; try { m = JSON.parse(roh); } catch { return; } await this.lade(); const p = this.p, { ich, farbe } = ws.deserializeAttachment();
+    let m; try { m = JSON.parse(roh); } catch { return; } await this.lade(); const p = this.p, a = ws.deserializeAttachment(), { ich, farbe } = a; a.seit = Date.now(); ws.serializeAttachment(a);
     if (m.art === 'ping') return ws.send('{"art":"pong"}');
     if (farbe < 0) return;
     if (m.art === 'zug') { if (p.ende) return; const am = p.züge.length % 2; if (am !== farbe || m.nr !== p.züge.length) return ws.send(JSON.stringify(this.zustand(farbe)));

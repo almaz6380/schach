@@ -27,7 +27,8 @@ Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:876
 
 ## Online
 Reiter „Online“: Konto mit Name und Passwort (keine E-Mail), Wiederherstellungs-Code, Fortschritt auf jedem Handy.
-Der Server ist selbst geschrieben (`server/`) und läuft kostenlos bei Cloudflare. Freunde, Live-Partien, Rangliste und Chat folgen.
+Freunde per Name oder Einladungslink, herausfordern und live spielen (Uhr, Remis, Aufgeben, Revanche).
+Der Server ist selbst geschrieben (`server/`) und läuft kostenlos bei Cloudflare. Fremde Gegner, Rangliste und Chat folgen.
 
 ## Bedienung
 - Figur antippen, dann Zielfeld antippen. Im flachen Brett geht auch Ziehen mit dem Finger.

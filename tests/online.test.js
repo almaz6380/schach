@@ -48,7 +48,7 @@ let fehler = 0; const ok = (b, t) => { if (b) console.log('  ✓ ' + t); else { 
 async function handys() {
   const { chromium } = require('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const U = APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S), fehlerSeite = [];
-  const neu = async () => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, locale: 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await p.goto(U); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
+  const neu = async (hash) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
   const p = await neu(), name = 'Handy' + Math.floor(Math.random() * 1e6), fehlt = q => q.waitForFunction(() => document.getElementById('oFehler').textContent);
   await p.click('#tOnline'); ok(await p.isVisible('#oRAn'), 'Online-Seite zeigt Anmelden/Registrieren');
   await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
@@ -66,6 +66,55 @@ async function handys() {
   await q.fill('#oAlt', 'drittes3'); await q.click('#oLos'); await q.waitForSelector('#oRNeu'); ok(true, 'Konto gelöscht');
   await p.click('#oZurück'); await p.click('#tOnline'); await p.waitForSelector('#oRNeu', { timeout: 8000 }); ok(true, 'erstes Handy merkt das gelöschte Konto und zeigt wieder Anmelden');
   await q.context().setOffline(true); await q.click('#oZurück'); await q.click('#tOnline'); ok((await q.textContent('#oInhalt')).includes('Internet'), 'ohne Internet: freundlicher Hinweis');
+  await freundePartie(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
+}
+// Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
+async function freundePartie(b, neu) {
+  const F = n => 'abcdefgh'.indexOf(n[0]) + (+n[1] - 1) * 8, r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oWeiter'); await p.click('#oWeiter'); await p.waitForSelector('#oFreunde'); };
+  const zug = async (p, a, c) => { await p.waitForFunction(() => SC.P.aktiv && SC.P.st.am === SC.P.farbe && !SC.A.anim, null, { timeout: 20000 }); await p.evaluate(([a, c]) => { SC.tippe(a); SC.tippe(c); }, [F(a), F(c)]); await p.waitForFunction(() => !SC.A.anim); };
+  const züge = (p, n) => p.waitForFunction(n => SC.P.züge.length === n, n, { timeout: 15000 });
+  const A = await neu(); await reg(A, 'Anna' + r); await A.waitForFunction(() => document.querySelector('#oFreunde .oleer'));
+  const code = await A.evaluate(async () => { const o = await fetch(SC.SERVER + '/api/freunde', { headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel } }).then(r => r.json()); return o.einlade; });
+  // Ben öffnet den Einladungslink, legt ein Konto an -> sofort befreundet
+  const B = await neu('#freund=' + code); await B.waitForSelector('#oRNeu.an', { timeout: 5000 }); ok(true, 'Einladungslink öffnet „Neues Konto“');
+  await B.fill('#oName', 'Ben' + r); await B.fill('#oPw', 'geheim1'); await B.fill('#oPw2', 'geheim1'); await B.click('#oLos'); await B.waitForSelector('#oWeiter'); await B.click('#oWeiter');
+  await B.waitForSelector('[data-fordern]', { timeout: 8000 }); ok(true, 'per Link befreundet');
+  await A.waitForSelector('[data-fordern]', { timeout: 8000 }); ok((await A.textContent('#oFreunde')).includes('gerade da'), 'Freund wird als „gerade da“ gezeigt');
+  // Ben fordert Anna heraus (Ben Schwarz, 5 Min)
+  await B.click('[data-fordern]'); await B.click('#oZeit [data-z="5"]'); await B.click('#oFarbe [data-c="1"]'); await B.screenshot(bild('40-herausfordern')); await B.click('#oLos');
+  await A.waitForSelector('#oPost.an', { timeout: 8000 }); await A.screenshot(bild('41-einladung')); ok((await A.textContent('#oPostText')).includes('Ben' + r), 'Einladung erscheint oben beim Freund');
+  await A.click('#oPostKnöpfe .gold');
+  for (const p of [A, B]) await p.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv, null, { timeout: 10000 });
+  ok(await A.evaluate(() => SC.P.farbe) === 0 && await B.evaluate(() => SC.P.farbe) === 1, 'Partie startet auf beiden Handys mit den gewünschten Farben');
+  await zug(A, 'e2', 'e4'); await züge(B, 1); await zug(B, 'e7', 'e5'); await züge(A, 2); await zug(A, 'f1', 'c4'); await züge(B, 3); await zug(B, 'b8', 'c6'); await züge(A, 4);
+  ok(await A.evaluate(() => SC.P.st.fen()) === await B.evaluate(() => SC.P.st.fen()), 'beide Handys zeigen dieselbe Stellung');
+  ok(!(await B.evaluate(() => { const n = SC.P.züge.length; SC.tippe(12); SC.tippe(28); return SC.P.züge.length !== n; })), 'wer nicht am Zug ist, kann nicht ziehen');
+  await A.click('#bRemis'); await B.waitForFunction(() => document.getElementById('bRemis').classList.contains('angebot'), null, { timeout: 5000 }); ok(true, 'Remis-Angebot kommt an');
+  // Ben geht ins Menü und spielt kurz gegen den Computer – die Online-Partie bleibt
+  await B.click('#bMenü'); await B.click('#tOnline'); await B.waitForSelector('#oZurSpiel', { timeout: 5000 }); await B.screenshot(bild('42-laeuft')); ok(true, 'Online-Seite zeigt die laufende Partie');
+  await zug(A, 'd1', 'h5'); await B.click('#oZurSpiel'); await züge(B, 5); ok(await B.evaluate(() => !document.getElementById('menü').classList.contains('an') && SC.P.modus === 'online'), 'Weiterspielen: zurück im Brett mit dem neuen Zug');
+  await zug(B, 'g8', 'f6');
+  await B.context().setOffline(true); await B.evaluate(() => SC.online().ws.close()); await A.waitForFunction(() => /ist weg/.test(document.getElementById('status').textContent), null, { timeout: 10000 }); await A.screenshot(bild('43-gegner-weg'));
+  ok(true, 'Verbindung weg: Gegner sieht den Countdown'); await B.context().setOffline(false);
+  await zug(A, 'h5', 'f7'); for (const p of [A, B]) await p.waitForSelector('#ergebnis.an', { timeout: 20000 });
+  ok((await A.textContent('#ergText')).includes('+16') && (await B.textContent('#ergText')).includes('-16'), 'Matt: Sieger +16, Verlierer −16'); await A.screenshot(bild('44-gewonnen'));
+  await B.click('#eRevanche'); await A.waitForFunction(() => document.getElementById('eRevanche').textContent.includes('annehmen'), null, { timeout: 5000 }); await A.click('#eRevanche');
+  for (const p of [A, B]) await p.waitForFunction(() => SC.P.aktiv && !SC.P.ende && SC.P.züge.length === 0, null, { timeout: 10000 });
+  ok(await A.evaluate(() => SC.P.farbe) === 1, 'Revanche mit getauschten Farben');
+  await zug(B, 'd2', 'd4'); await züge(A, 1); await zug(A, 'd7', 'd5'); await züge(B, 2);
+  await A.goto(A.url().replace(/&neu/, '')); await A.waitForFunction('window.SC && SC.bereit'); await A.waitForFunction(() => SC.P.modus === 'online' && SC.P.züge.length === 2, null, { timeout: 10000 }); ok(true, 'App neu geöffnet: Partie geht weiter');
+  await B.click('#bRemis'); await A.waitForFunction(() => document.getElementById('bRemis').classList.contains('angebot'), null, { timeout: 5000 }); await A.click('#bRemis');
+  await A.waitForFunction(() => SC.P.ende, null, { timeout: 5000 }); ok(await A.evaluate(() => SC.P.ende.grund) === 'einigung', 'Remis vereinbart');
+  await A.waitForSelector('#eRevanche'); await A.click('#eRevanche'); await B.waitForSelector('#eRevanche:not([disabled])', { timeout: 8000 }); await B.click('#eRevanche');
+  for (const p of [A, B]) await p.waitForFunction(() => SC.P.aktiv && !SC.P.ende && SC.P.züge.length === 0, null, { timeout: 10000 });
+  await zug(A, 'e2', 'e4'); await züge(B, 1); await zug(B, 'e7', 'e5'); await züge(A, 2);
+  await A.click('#bAufgeben'); ok(!(await A.evaluate(() => SC.P.ende)), 'Aufgeben braucht zweimal Tippen'); await A.click('#bAufgeben');
+  await B.waitForFunction(() => SC.P.ende, null, { timeout: 5000 }); ok(await B.evaluate(() => SC.P.ende.grund === 'aufgabe' && SC.P.ende.sieger === 1), 'Aufgeben: der andere gewinnt');
+  await A.waitForSelector('#eOnline'); await A.click('#eOnline'); await A.waitForTimeout(500); await A.screenshot(bild('45-online-profil'));
+  ok((await A.textContent('#oInhalt')).includes('3 Online-Partien'), 'Profil zählt die Online-Partien');
+  // Testkonten wieder löschen
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
 }
 function ende() { console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung'); process.exit(fehler ? 1 : 0); }
