@@ -605,6 +605,11 @@ SPRACHEN.zh = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "我们会给这个邮箱发一个验证码，确认它是你的。",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "邮件太多了。等一小时后再试。",
   "Zurück zum Anmelden": "返回登录",
+  "Als Gast spielen": "以游客身份玩",
+  "Gast": "游客",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "和朋友在线对弈，并在每部手机上保存你的进度。",
+  "Online spielen": "在线对弈",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "点这里注册账号或登录。",
   lektionen: [
     { titel: "车", text: "车走直线：向前、向后或向侧面，想走多远都行，但不能越过其他棋子。用车吃掉黑兵。", tipp: "a1 上的车可以沿整条 a 线向上走。", fertig: "就是这样！吃子就是走到对方棋子所在的格子上。" },
     { titel: "象", text: "象斜着走，想走多远都行，而且始终待在同一种颜色的格子上。吃掉 h6 上的兵。", tipp: "从 c1 沿斜线向右上方走。", fertig: "很好！每位棋手都有一个走白格的象和一个走黑格的象。" },

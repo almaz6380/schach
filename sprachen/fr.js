@@ -605,6 +605,11 @@ SPRACHEN.fr = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "On t'envoie un code à cette adresse pour vérifier qu'elle est bien à toi.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Trop d'e-mails. Attends une heure, puis réessaie.",
   "Zurück zum Anmelden": "Retour à la connexion",
+  "Als Gast spielen": "Jouer en invité",
+  "Gast": "Invité",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Joue en ligne avec tes amis et garde ta progression sur chaque téléphone.",
+  "Online spielen": "Jouer en ligne",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Touche ici pour créer un compte ou te connecter.",
   lektionen: [
     { titel: "La tour", text: "La tour se déplace en ligne droite : en avant, en arrière ou sur le côté – aussi loin qu'elle veut, mais elle ne saute pas par-dessus les pièces. Prends le pion noir avec la tour.", tipp: "La tour en a1 peut monter toute la colonne a.", fertig: "Exactement ! Prendre, c'est aller sur la case d'une pièce adverse." },
     { titel: "Le fou", text: "Le fou se déplace en diagonale, aussi loin qu'il veut. Il reste toujours sur les cases de sa couleur. Prends le pion en h6.", tipp: "Suis la diagonale de c1 vers le haut à droite.", fertig: "Super ! Chaque joueur a un fou pour les cases claires et un pour les cases foncées." },

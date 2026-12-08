@@ -605,6 +605,11 @@ SPRACHEN.ja = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "このメールアドレスがあなたのものか確かめるため、コードを送るよ。",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "メールが多すぎるよ。1時間待ってからもう一度ためしてね。",
   "Zurück zum Anmelden": "ログインにもどる",
+  "Als Gast spielen": "ゲストで遊ぶ",
+  "Gast": "ゲスト",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "友だちとオンラインで対局して、どのスマホでも進み具合を引き継ごう。",
+  "Online spielen": "オンラインで対局",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "ここをタップしてアカウントを作るか、ログインしてね。",
   lektionen: [
     { titel: "ルーク", text: "ルークはまっすぐ進む：前、後ろ、横へ好きなだけ。でも駒を飛び越えることはできない。ルークで黒のポーンを取ろう。", tipp: "a1のルークはaファイルをずっと上まで進める。", fertig: "その通り！駒を取るとは、相手の駒のマスに移動することだよ。" },
     { titel: "ビショップ", text: "ビショップは斜めに好きなだけ進む。いつも同じ色のマスにいるよ。h6のポーンを取ろう。", tipp: "c1から右上への斜めのラインをたどろう。", fertig: "いいね！どちらのプレイヤーも、白マス用と黒マス用のビショップを1つずつ持っている。" },

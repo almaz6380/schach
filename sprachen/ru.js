@@ -605,6 +605,11 @@ SPRACHEN.ru = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Мы отправим код на этот e-mail, чтобы убедиться, что он твой.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Слишком много писем. Подожди час и попробуй ещё раз.",
   "Zurück zum Anmelden": "Назад ко входу",
+  "Als Gast spielen": "Играть как гость",
+  "Gast": "Гость",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Играй онлайн с друзьями и сохраняй прогресс на любом телефоне.",
+  "Online spielen": "Играть онлайн",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Нажми здесь, чтобы создать аккаунт или войти.",
   lektionen: [
     { titel: "Ладья", text: "Ладья ходит по прямой: вперёд, назад или в сторону – на сколько угодно полей, но не перепрыгивает через фигуры. Побей ладьёй чёрную пешку.", tipp: "Ладья с a1 может пройти вверх по всей вертикали a.", fertig: "Именно так! Бить – значит встать на поле чужой фигуры." },
     { titel: "Слон", text: "Слон ходит по диагонали на сколько угодно полей. При этом он всегда остаётся на полях своего цвета. Побей пешку на h6.", tipp: "Иди по диагонали от c1 вправо вверх.", fertig: "Отлично! У каждого игрока есть слон для светлых и слон для тёмных полей." },

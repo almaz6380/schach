@@ -605,6 +605,11 @@ SPRACHEN.es = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Te enviaremos un código a este correo para saber que es tuyo.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Demasiados correos. Espera una hora y vuelve a intentarlo.",
   "Zurück zum Anmelden": "Volver a iniciar sesión",
+  "Als Gast spielen": "Jugar como invitado",
+  "Gast": "Invitado",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Juega en línea con amigos y guarda tu progreso en cualquier móvil.",
+  "Online spielen": "Jugar en línea",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Toca aquí para crear una cuenta o iniciar sesión.",
   lektionen: [
     { titel: "La torre", text: "La torre se mueve en línea recta: hacia delante, atrás o a los lados – tan lejos como quiera, pero no salta sobre piezas. Captura el peón negro con la torre.", tipp: "La torre de a1 puede subir por toda la columna a.", fertig: "¡Eso es! Capturar significa moverse a la casilla de una pieza rival." },
     { titel: "El alfil", text: "El alfil se mueve en diagonal, tan lejos como quiera. Siempre se queda en casillas de su color. Captura el peón de h6.", tipp: "Sigue la diagonal desde c1 hacia arriba a la derecha.", fertig: "¡Genial! Cada jugador tiene un alfil para casillas claras y otro para oscuras." },

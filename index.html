@@ -221,6 +221,11 @@
   .rang canvas.oFigur { cursor: pointer; }
   .weisheit { padding: 11px 13px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); font-size: 14px; line-height: 1.45; color: #efe2c8; text-align: start; }
   .weisheit.heute { box-shadow: inset 0 0 0 1.5px var(--gold); } .weisheit small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
+  /* Konto-Karte oben auf der Startseite */
+  #kKonto { margin-top: 8px; } #kKonto .kreihe { margin-top: 0; text-align: start; } #kKonto .ksym { width: 56px; height: 56px; } #kKonto .ksym svg.ik { width: 30px; height: 30px; }
+  #kKonto canvas { width: 56px; height: 56px; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 2px rgba(227,189,111,.55); }
+  #kKonto .kkonto { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, rgba(74,47,27,.96), rgba(32,19,10,.96)); box-shadow: 0 10px 26px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(227,189,111,.5); }
+  #kKonto .kkopf { display: flex; align-items: center; gap: 12px; } #kKonto .kkopf small { margin-bottom: 0; } #kKonto .ozwei { align-items: stretch; } #kKonto .ozwei .gold, #kKonto .ozwei .holz { margin: 0; padding: 10px 6px; font-size: 16px; } #kKonto .ozwei .holz { padding: 0 4px; display: flex; align-items: center; justify-content: center; }
   #kWeisText { font-size: 14px; color: #efe2c8; font-style: italic; } .kkarte.weis .ksym { width: 84px; height: 84px; } .kkarte.weis .ksym svg.ik { width: 42px; height: 42px; }
   .eröff { text-align: start; padding: 10px 12px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); }
   .eröff b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: var(--gold); } .eröff p { font-size: 12.5px; line-height: 1.35; margin: 3px 0 8px; color: var(--leise); }
@@ -290,6 +295,7 @@
   <symbol id="iRätsel" viewBox="0 0 24 24"><path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4V8z"/></symbol>
   <symbol id="iHut" viewBox="0 0 24 24"><path d="m2.5 9.5 9.5-5 9.5 5-9.5 5-9.5-5z"/><path d="M6.5 11.6V16c1.6 1.6 3.4 2.3 5.5 2.3s3.9-.7 5.5-2.3v-4.4M21.5 9.5V15"/></symbol>
   <symbol id="iMehr" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+  <symbol id="iPerson" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></symbol>
   <symbol id="iWelt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5M12 3.5C9.6 5.9 8.6 8.8 8.6 12s1 6.1 3.4 8.5"/></symbol>
   <symbol id="iChat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.3h5"/></symbol>
   <symbol id="iZwei" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.4 2.7-5.2 5.5-5.2s4.9 1.8 5.5 5.2M14.6 14.2c.6-.3 1.2-.4 1.9-.4 2.3 0 4 1.5 4.5 4.7"/></symbol>
@@ -340,6 +346,7 @@
     <button class="kbtn" id="sErfolge"><svg class="ik"><use href="#iPokal"/></svg><b id="kErfolgZahl">0</b></button>
     <button class="kbtn" id="sEinst"><svg class="ik"><use href="#iZahnrad"/></svg></button>
   </div>
+  <div id="kKonto"></div>
   <div id="karten">
     <div class="kkarte" id="kTag"><canvas class="mini" id="miniTag" width="240" height="240"></canvas>
       <div class="ktext"><b data-t>Tages-Aufgabe</b><small id="mTagText"></small><button class="gold" id="mTag" data-t>Lösen</button></div></div>
@@ -1646,6 +1653,7 @@ function zeichneStartseite() {
   if (WEIS.length) $('kWeisText').textContent = '„' + weisheitT(weisheitIndex(datumHeute())) + '“'; else $('kWeis').style.display = 'none';
   const lek = lager.lies('lektionen', []); $('kSchuleText').textContent = lek.length >= LEKT.length ? tx('Alles geschafft!') : tx('{0} von {1} Lektionen', lek.length, LEKT.length);
   $('kSchuleBalken').style.width = (LEKT.length ? lek.length / LEKT.length * 100 : 0) + '%';
+  try { zeichneKonto(); } catch {} // erst da, wenn der Online-Teil geladen ist
   const alt = lager.lies('partie', null), weiter = !!(alt && alt.züge && alt.züge.length) || onlineLäuft(); $('weiter').style.display = weiter ? 'flex' : 'none';
   if (onlineLäuft()) { miniBrett($('miniWeiter'), P.st, P.farbe === 1); $('weiterText').textContent = tx('Online gegen {0}', P.spieler[P.farbe ^ 1].name) + ' · ' + tx('{0} Züge', Math.ceil(P.züge.length / 2)); }
   else if (weiter) { try { const st = baueStellung(alt); miniBrett($('miniWeiter'), st, alt.modus === 'computer' && alt.farbe === 1);
@@ -1922,7 +1930,8 @@ async function sichere() { if (!KONTO) return false; const d = {}; for (const k 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && KONTO) sichere(); });
 function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich, email: o.email }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); verbindeLobby(); freundPerLink(); }
 
-function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt');
+function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt'); zeichneKonto();
+  $('online').querySelector('h1').textContent = KONTO ? tx('ONLINE') : tx('Dein Konto').toUpperCase();
   if (!navigator.onLine) { el.innerHTML = `<div class="okarte"><h3>${tx('Online braucht Internet')}</h3><p>${tx('Gerade hat dein Handy keine Verbindung. Alles andere in der App geht trotzdem.')}</p><button class="gold" id="oNochmal">${tx('Nochmal versuchen')}</button></div>`;
     $('oNochmal').onclick = () => zeigeOnline(); return; }
   if (O.ansicht === 'code' && O.warte) return zeigeCode(el);
@@ -1955,7 +1964,7 @@ function zeigeAnmelden(el) { const a = ['anmelden', 'registrieren', 'vergessen']
     ${a === 'registrieren' ? `<p class="oklein" style="margin-top:10px">${DATENSCHUTZ()}</p>` : ''}`;
   if ($('oRAn')) { $('oRAn').onclick = () => zeigeOnline('anmelden'); $('oRNeu').onclick = () => zeigeOnline('registrieren'); }
   if ($('oVergessen')) $('oVergessen').onclick = () => zeigeOnline('vergessen'); if ($('oZurAn')) $('oZurAn').onclick = () => zeigeOnline('anmelden');
-  $('oGast').onclick = () => $('oZurück').click();
+  $('oGast').onclick = () => { lager.schreib('gast', true); $('oZurück').click(); };
   const zeig = t => { $('oFehler').textContent = t; };
   $('oLos').onclick = () => { const name = $('oName').value.trim(), pw = $('oPw') ? $('oPw').value : '';
     if (a === 'registrieren') { const email = $('oEmail').value.trim();
@@ -1996,6 +2005,18 @@ function zeigeEmailForm(el) {
   const zeig = t => { $('oFehler').textContent = t; }; $('oAbbr').onclick = () => zeigeOnline('profil');
   $('oLos').onclick = () => { const email = $('oEmail').value.trim(); if (!EMAIL.test(email)) return zeig(tx(FEHLER.email));
     mitKnopf($('oLos'), zeig, async () => { const d = { email, geheim: await strecke($('oAlt').value), sprache: SPR }; await rufe('email', d); O.warte = { art: 'aendern', email, d }; zeigeOnline('code'); }, tx('Das Passwort stimmt nicht.')); }; }
+// Konto-Karte auf der Startseite: angemeldet → Name und Wertung; sonst Konto anlegen / Anmelden / Gast
+function zeichneKonto() { const el = $('kKonto'), pfeil = '<svg class="ik"><use href="#iRechts"/></svg>';
+  if (KONTO) { const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, figur: 2 };
+    el.innerHTML = `<button class="kreihe" id="kKontoIch"><canvas id="kKontoBild" width="112" height="112"></canvas><span class="ktext"><small>${tx('Angemeldet als')}</small><b>${esc(ich.name)}</b><small>${tx('Wertung {0}', ich.wertung)} · ${tx('Online spielen')}</small></span>${pfeil}</button>`;
+    try { $('kKontoBild').getContext('2d').drawImage(figurBild(ich.figur || 2, 90), 11, 8, 90, 90); } catch {}
+    $('kKontoIch').onclick = () => zeigeOnline('profil'); return; }
+  if (lager.lies('gast', false)) { el.innerHTML = `<button class="kreihe" id="kKontoGast"><span class="ksym"><svg class="ik"><use href="#iPerson"/></svg></span><span class="ktext"><b>${tx('Gast')}</b><small>${tx('Tippe hier, um ein Konto anzulegen oder dich anzumelden.')}</small></span>${pfeil}</button>`;
+    $('kKontoGast').onclick = () => zeigeOnline('anmelden'); return; }
+  el.innerHTML = `<div class="kkonto"><div class="kkopf"><span class="ksym"><svg class="ik"><use href="#iPerson"/></svg></span><span class="ktext"><b>${tx('Dein Konto')}</b><small>${tx('Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.')}</small></span></div>
+    <div class="ozwei"><button class="gold" id="kKontoNeu">${tx('Konto anlegen')}</button><button class="holz klein" id="kKontoAn">${tx('Anmelden')}</button></div><button class="olink" id="kKontoGastLos">${tx('Als Gast spielen')}</button></div>`;
+  $('kKontoNeu').onclick = () => zeigeOnline('registrieren'); $('kKontoAn').onclick = () => zeigeOnline('anmelden');
+  $('kKontoGastLos').onclick = () => { lager.schreib('gast', true); zeichneKonto(); }; }
 const verdeckt = e => { const [a, b] = String(e || '').split('@'); return b ? a.slice(0, 2) + '…@' + b : '–'; };
 function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, partien: 0, figur: 2 };
   const ges = KONTO.gesichert ? new Date(KONTO.gesichert).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' }) : '–';
@@ -2248,7 +2269,7 @@ window.addEventListener('online', () => { verbindeLobby(); if (G && !G.zu) verbi
 if (KONTO) { verbindeLobby(); const id = lager.lies('online', null); if (id) starteOnline(id, true); freundPerLink(); }
 else if (lager.lies('freundCode', null)) setTimeout(() => { zeigeOnline('registrieren'); toast(tx('Leg ein Konto an oder melde dich an – dann seid ihr Freunde.'), 4000); }, 300);
 
-$('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => { $('online').classList.remove('an'); if (KONTO) sichere(); };
+$('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => { $('online').classList.remove('an'); zeichneKonto(); if (KONTO) sichere(); };
 window.addEventListener('online', () => { if ($('online').classList.contains('an')) zeigeOnline(); });
 $('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
 $('listeZurück').onclick = () => { $('liste').classList.remove('an'); if (P.listeHeim && $('menü').classList.contains('an')) return; if ($('listeTitel').textContent === tx('Erfolge') && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else { const akademie = ['schule', 'eröffnung', 'taktik'].includes(P.modus) || übung(); zumMenü(); if (akademie) zeigeLernen(); } };

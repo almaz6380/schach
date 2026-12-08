@@ -605,6 +605,11 @@ SPRACHEN.hi = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "हम इस ईमेल पर एक कोड भेजेंगे, ताकि पता चले कि यह तुम्हारा है।",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "बहुत ज़्यादा मेल। एक घंटा रुको, फिर से कोशिश करो।",
   "Zurück zum Anmelden": "लॉग इन पर वापस जाओ",
+  "Als Gast spielen": "मेहमान के रूप में खेलें",
+  "Gast": "मेहमान",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "दोस्तों के साथ ऑनलाइन खेलो और अपनी प्रगति हर फ़ोन पर सहेजो।",
+  "Online spielen": "ऑनलाइन खेलें",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "अकाउंट बनाने या लॉग इन करने के लिए यहाँ टैप करो।",
   lektionen: [
     { titel: "हाथी", text: "हाथी सीधा चलता है: आगे, पीछे या बगल में – जितनी दूर चाहे, लेकिन मोहरों के ऊपर से नहीं कूदता। हाथी से काले प्यादे को मारो।", tipp: "a1 वाला हाथी पूरी a-फ़ाइल पर ऊपर तक जा सकता है।", fertig: "बिल्कुल ऐसे ही! मारने का मतलब है: विरोधी मोहरे वाले ख़ाने पर जाना।" },
     { titel: "ऊँट", text: "ऊँट तिरछा चलता है, जितनी दूर चाहे। वह हमेशा अपने रंग के ख़ानों पर ही रहता है। h6 वाले प्यादे को मारो।", tipp: "c1 से दाईं ओर ऊपर जाती तिरछी रेखा पर चलो।", fertig: "बढ़िया! हर खिलाड़ी के पास एक ऊँट हल्के ख़ानों के लिए और एक गहरे ख़ानों के लिए होता है।" },

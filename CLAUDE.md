@@ -84,6 +84,7 @@ Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBret
 | `ERFOLGE`, `erfolg(id)` | 22 Abzeichen (`sc_erfolge`), Einblendung oben |
 | `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
 | `KONTO`, `rufe`, `strecke`, `sichere`/`übernimm` | Online-Konto (`sc_konto` = Name + Anmelde-Schlüssel, nie das Passwort), Aufruf der Schnittstelle, Passwort-Streckung (PBKDF2) auf dem Handy, Fortschritt sichern/vereinen |
+| `zeichneKonto` | Karte `#kKonto` oben auf der Startseite: angemeldet → Name/Wertung (öffnet Profil); sonst „Konto anlegen“/„Anmelden“/„Als Gast spielen“ (`sc_gast` → kleine Gast-Zeile) |
 | `zeigeOnline`, `O` | Online-Seite `#online` (Ansichten anmelden/registrieren/vergessen/code/profil/suche/fordern/passwort/email/löschen). `O.warte` = worauf die Code-Seite wartet (neu/reset/aendern) |
 | `L`, `verbindeLobby`, `lobbyNachricht` | Lobby-Verbindung: Einladungen (`#oPost`), Freundschaften, Gegnersuche (`L.sucht`), Herzschlag „ping“ alle 10 s |
 | `G`, `starteOnline`, `partieNachricht`, `onlineZug` | Live-Partie (Modus `online`, `sc_online` = laufende Partie): Server prüft Züge und führt die Uhr; Remis, Revanche, `onlineErgebnis`. Modus `ansicht` = alte Online-Partie ansehen |

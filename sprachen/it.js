@@ -605,6 +605,11 @@ SPRACHEN.it = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Ti mandiamo un codice a questa e-mail, così sappiamo che è tua.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Troppe e-mail. Aspetta un'ora e poi riprova.",
   "Zurück zum Anmelden": "Torna all'accesso",
+  "Als Gast spielen": "Gioca come ospite",
+  "Gast": "Ospite",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Gioca online con gli amici e salva i tuoi progressi su ogni telefono.",
+  "Online spielen": "Gioca online",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Tocca qui per creare un account o accedere.",
   lektionen: [
     { titel: "La torre", text: "La torre muove in linea retta: avanti, indietro o di lato – quanto vuole, ma non salta i pezzi. Cattura il pedone nero con la torre.", tipp: "La torre in a1 può salire lungo tutta la colonna a.", fertig: "Esatto! Catturare significa muovere sulla casa del pezzo avversario." },
     { titel: "L'alfiere", text: "L'alfiere muove in diagonale, quanto vuole. Resta sempre sulle case del suo colore. Cattura il pedone in h6.", tipp: "Segui la diagonale da c1 verso l'alto a destra.", fertig: "Ottimo! Ogni giocatore ha un alfiere per le case chiare e uno per le scure." },

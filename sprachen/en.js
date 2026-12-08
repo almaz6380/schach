@@ -605,6 +605,11 @@ SPRACHEN.en = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "We'll send a code to this email so we know it's yours.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Too many emails. Wait an hour and then try again.",
   "Zurück zum Anmelden": "Back to log in",
+  "Als Gast spielen": "Play as guest",
+  "Gast": "Guest",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Play online with friends and keep your progress on every phone.",
+  "Online spielen": "Play online",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Tap here to create an account or log in.",
   lektionen: [
     { titel: "The rook", text: "The rook moves in straight lines: forward, back or sideways – as far as it likes, but it can't jump over pieces. Capture the black pawn with the rook.", tipp: "The rook on a1 can move all the way up the a-file.", fertig: "Exactly! Capturing means moving onto the square of an enemy piece." },
     { titel: "The bishop", text: "The bishop moves diagonally, as far as it likes. It always stays on squares of the same color. Capture the pawn on h6.", tipp: "Follow the diagonal from c1 up to the right.", fertig: "Great! Each player has one bishop for light squares and one for dark squares." },

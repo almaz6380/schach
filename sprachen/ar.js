@@ -605,6 +605,11 @@ SPRACHEN.ar = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "سنرسل رمزًا إلى هذا البريد الإلكتروني لنتأكد أنه لك.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "رسائل كثيرة جدًا. انتظر ساعة ثم حاول مرة أخرى.",
   "Zurück zum Anmelden": "العودة إلى تسجيل الدخول",
+  "Als Gast spielen": "العب كضيف",
+  "Gast": "ضيف",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "العب أونلاين مع أصدقائك واحفظ تقدّمك على كل هاتف.",
+  "Online spielen": "العب أونلاين",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "اضغط هنا لإنشاء حساب أو تسجيل الدخول.",
   lektionen: [
     { titel: "الرخ", text: "يتحرك الرخ في خط مستقيم: إلى الأمام أو الخلف أو الجانب – بقدر ما يشاء، لكنه لا يقفز فوق القطع. خذ البيدق الأسود بالرخ.", tipp: "يستطيع الرخ في a1 أن يصعد على طول العمود a كله.", fertig: "تمامًا! الأسر يعني: أن تنتقل إلى مربع قطعة الخصم." },
     { titel: "الفيل", text: "يتحرك الفيل قُطريًا بقدر ما يشاء، ويبقى دائمًا على مربعات لونه. خذ البيدق في h6.", tipp: "اتبع القُطر من c1 نحو الأعلى يمينًا.", fertig: "رائع! لكل لاعب فيل للمربعات الفاتحة وآخر للمربعات الداكنة." },

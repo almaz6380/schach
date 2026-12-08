@@ -605,6 +605,11 @@ SPRACHEN.uk = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Ми надішлемо код на цей e-mail, щоб переконатися, що він твій.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Забагато листів. Зачекай годину й спробуй ще раз.",
   "Zurück zum Anmelden": "Назад до входу",
+  "Als Gast spielen": "Грати як гість",
+  "Gast": "Гість",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Грай онлайн з друзями та зберігай прогрес на будь-якому телефоні.",
+  "Online spielen": "Грати онлайн",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Торкнися тут, щоб створити акаунт або увійти.",
   lektionen: [
     { titel: "Тура", text: "Тура ходить по прямій: уперед, назад або вбік – на скільки завгодно полів, але не перестрибує через фігури. Побий турою чорного пішака.", tipp: "Тура з a1 може пройти вгору всією вертикаллю a.", fertig: "Саме так! Бити – це стати на поле чужої фігури." },
     { titel: "Слон", text: "Слон ходить по діагоналі на скільки завгодно полів. При цьому він завжди лишається на полях свого кольору. Побий пішака на h6.", tipp: "Іди діагоналлю від c1 праворуч угору.", fertig: "Чудово! Кожен гравець має слона для світлих і слона для темних полів." },

@@ -73,7 +73,7 @@ mit Chatverlauf; ansehen z. B. mit `npx wrangler d1 execute schach --remote --co
 Chat wird nicht gespeichert. **Damit ist „Online spielen“ komplett.**
 **E-Mail (08.12., Wunsch des Users wie in seinen anderen Apps):** Registrieren mit Name, E-Mail, Passwort → 6-stelliger Code per Mail → Konto.
 Anmelden mit Name oder E-Mail. „Passwort vergessen?“ → Code per Mail → neues Passwort (alte Anmeldungen enden). E-Mail im Profil änderbar (Passwort + Code).
-Der Wiederherstellungs-Code ist weggefallen. Codes: 15 Min gültig, 5 Versuche, höchstens 3 Mails je Adresse und Stunde (Tabelle `mailcode`).
+Der Wiederherstellungs-Code ist weggefallen. Konto anlegen/anmelden geht direkt von der Startseite (Karte „Dein Konto“ ganz oben; „Als Gast spielen“ macht sie klein). Codes: 15 Min gültig, 5 Versuche, höchstens 3 Mails je Adresse und Stunde (Tabelle `mailcode`).
 Mails schickt der Server über **Resend**, Absender `Schach <chess@wellapps.app>` (`[vars] ABSENDER` in `server/wrangler.toml`).
 Der Schlüssel ist das Secret `RESEND_API_KEY`: im Cloudflare-Dashboard → Workers & Pages → schach → Settings → Variables and Secrets (nie ins Repo).
 Die Domain `wellapps.app` muss in Resend bestätigt sein. Ohne Schlüssel antwortet der Server „mail“ (503), die App sagt „Mail konnte nicht verschickt werden“.

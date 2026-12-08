@@ -74,13 +74,16 @@ async function handys() {
   const U = APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S), fehlerSeite = [];
   const neu = async (hash, loc) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: loc || 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await mitCodes(p); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
   const p = await neu(), name = 'Handy' + Math.floor(Math.random() * 1e6), fehlt = q => q.waitForFunction(() => document.getElementById('oFehler').textContent);
-  await p.click('#tOnline'); ok(await p.isVisible('#oRAn'), 'Online-Seite zeigt Anmelden/Registrieren');
+  ok(await p.isVisible('#kKontoNeu') && await p.isVisible('#kKontoAn'), 'Startseite: Karte „Dein Konto“ mit Konto anlegen / Anmelden');
+  await p.click('#kKontoGastLos'); ok(await p.isVisible('#kKontoGast'), '„Als Gast spielen“: kleine Gast-Zeile bleibt auf der Startseite');
+  await p.click('#kKontoGast'); ok(await p.isVisible('#oRAn'), 'Gast-Zeile öffnet Anmelden/Registrieren'); await p.click('#oZurück'); await p.click('#tOnline');
   await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
   await p.fill('#oEmail', 'keine-mail'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('E-Mail'), 'falsche E-Mail wird bemerkt');
   await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oCode'); await bildVon(p, '50-code');
   ok((await p.textContent('#oInhalt')).includes(mailVon(name)), 'Code-Seite nennt die E-Mail');
   await p.fill('#oCode', '000000'); await p.click('#oLos'); await fehlt(p); ok((await p.textContent('#oFehler')).includes('stimmt nicht'), 'falscher Code wird bemerkt');
   await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); await p.waitForSelector('#oBild'); ok((await p.textContent('#oInhalt')).includes(name), 'Profil zeigt den Namen');
+  await p.click('#oZurück'); ok((await p.textContent('#kKonto')).includes(name), 'Startseite zeigt danach „Angemeldet als“ mit Namen'); await p.click('#kKontoIch'); await p.waitForSelector('#oBild');
   await p.evaluate(() => { SC.lager.schreib('lektionen', [0, 1, 2]); SC.lager.schreib('rekord', 7); }); await p.click('#oSichern'); await p.waitForTimeout(800);
   const q = await neu(); await q.evaluate(() => SC.lager.schreib('lektionen', [5])); await q.click('#tOnline'); await q.fill('#oName', mailVon(name)); await q.fill('#oPw', 'falsch1'); await q.click('#oLos'); await fehlt(q);
   ok((await q.textContent('#oFehler')).includes('stimmt nicht'), 'zweites Handy: falsches Passwort abgelehnt');

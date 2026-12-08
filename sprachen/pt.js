@@ -605,6 +605,11 @@ SPRACHEN.pt = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Vamos enviar um código para este e-mail para saber que ele é seu.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "E-mails demais. Espere uma hora e tente de novo.",
   "Zurück zum Anmelden": "Voltar para o login",
+  "Als Gast spielen": "Jogar como convidado",
+  "Gast": "Convidado",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Jogue online com amigos e guarde seu progresso em qualquer celular.",
+  "Online spielen": "Jogar online",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Toque aqui para criar uma conta ou entrar.",
   lektionen: [
     { titel: "A torre", text: "A torre anda em linha reta: para frente, para trás ou para o lado – quantas casas quiser, mas não pula peças. Capture o peão preto com a torre.", tipp: "A torre em a1 pode subir por toda a coluna a.", fertig: "Isso mesmo! Capturar é ir para a casa da peça adversária." },
     { titel: "O bispo", text: "O bispo anda na diagonal, quantas casas quiser. Ele fica sempre na cor da sua casa. Capture o peão em h6.", tipp: "Siga a diagonal de c1 para cima, à direita.", fertig: "Ótimo! Cada jogador tem um bispo das casas claras e um das escuras." },

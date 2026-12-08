@@ -605,6 +605,11 @@ SPRACHEN.pl = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Wyślemy kod na ten e-mail, żeby sprawdzić, że należy do ciebie.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Za dużo maili. Odczekaj godzinę i spróbuj ponownie.",
   "Zurück zum Anmelden": "Wróć do logowania",
+  "Als Gast spielen": "Graj jako gość",
+  "Gast": "Gość",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Graj online ze znajomymi i zachowaj postępy na każdym telefonie.",
+  "Online spielen": "Graj online",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Dotknij tutaj, aby założyć konto lub się zalogować.",
   lektionen: [
     { titel: "Wieża", text: "Wieża porusza się prosto: do przodu, do tyłu albo w bok – tak daleko, jak chce, ale nie przeskakuje bierek. Zbij wieżą czarnego piona.", tipp: "Wieża z a1 może iść w górę całej kolumny a.", fertig: "Właśnie tak! Bicie oznacza: wejść na pole bierki przeciwnika." },
     { titel: "Goniec", text: "Goniec porusza się po skosie, tak daleko, jak chce. Zawsze zostaje przy tym na polach swojego koloru. Zbij piona na h6.", tipp: "Idź po skosie od c1 w prawo do góry.", fertig: "Super! Każdy gracz ma jednego gońca na jasne i jednego na ciemne pola." },

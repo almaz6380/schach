@@ -605,6 +605,11 @@ SPRACHEN.tr = {
   "Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.": "Bu e-postanın sana ait olduğunu bilmemiz için bu adrese bir kod göndereceğiz.",
   "Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.": "Çok fazla e-posta. Bir saat bekle, sonra tekrar dene.",
   "Zurück zum Anmelden": "Girişe geri dön",
+  "Als Gast spielen": "Misafir olarak oyna",
+  "Gast": "Misafir",
+  "Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.": "Arkadaşlarınla çevrimiçi oyna ve ilerlemeni her telefonda sakla.",
+  "Online spielen": "Çevrimiçi oyna",
+  "Tippe hier, um ein Konto anzulegen oder dich anzumelden.": "Hesap oluşturmak veya giriş yapmak için buraya dokun.",
   lektionen: [
     { titel: "Kale", text: "Kale düz gider: ileri, geri ya da yana – istediği kadar, ama taşların üzerinden atlayamaz. Siyah piyonu kaleyle al.", tipp: "a1'deki kale bütün a hattı boyunca yukarı çıkabilir.", fertig: "Aynen böyle! Almak, rakip taşın karesine gitmek demektir." },
     { titel: "Fil", text: "Fil çapraz gider, istediği kadar. Hep kendi renkteki karelerde kalır. h6'daki piyonu al.", tipp: "c1'den sağ yukarı doğru çaprazı izle.", fertig: "Harika! Her oyuncunun açık kareler için bir, koyu kareler için bir fili vardır." },
