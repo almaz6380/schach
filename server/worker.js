@@ -19,7 +19,8 @@ async function streck(geheim, salz) { const k = await crypto.subtle.importKey('r
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salz), iterations: 2000 }, k, 256)); }
 const gleich = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const NAME = /^[A-Za-z0-9ÄÖÜäöüß_\-.]{3,16}$/;
-const wiederCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(12)); let s = ''; for (let i = 0; i < 12; i++) { s += z[b[i] % z.length]; if (i % 4 === 3 && i < 11) s += '-'; } return s; };
+const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[a-z]{2,}$/i;
+const sechs = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
 export function elo(a, b, ergebnisA, k = 32) { const e = 1 / (1 + Math.pow(10, (b - a) / 400)); return Math.round(k * (ergebnisA - e)); }
 // Schimpfwort-Filter (einfach): Wörter werden durch Sternchen ersetzt
 const SCHIMPF = ['arschloch', 'wichser', 'hurensohn', 'fotze', 'missgeburt', 'spast', 'schlampe', 'fuck', 'fucking', 'motherfucker', 'bitch', 'cunt', 'asshole', 'nigger', 'nigga', 'faggot', 'retard', 'whore', 'puta', 'puto', 'pendejo', 'cabrón', 'merde', 'connard', 'salope', 'putain', 'cazzo', 'stronzo', 'vaffanculo', 'caralho', 'porra', 'orospu', 'siktir', 'kurwa', 'chuj', 'блять', 'сука', 'хуй', 'пизда', 'нахуй'];
@@ -28,12 +29,13 @@ export function filtere(t) { let s = String(t).slice(0, 200).replace(/[\u0000-\u
 
 /* ---------- Datenbank ---------- */
 const TABELLEN = [
-  `CREATE TABLE IF NOT EXISTS nutzer (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, klein TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salz TEXT NOT NULL, code TEXT NOT NULL, einlade TEXT NOT NULL UNIQUE, wertung INTEGER NOT NULL DEFAULT 1200, partien INTEGER NOT NULL DEFAULT 0, figur INTEGER NOT NULL DEFAULT 2, erstellt INTEGER NOT NULL, zuletzt INTEGER NOT NULL, sicherung TEXT)`,
+  `CREATE TABLE IF NOT EXISTS nutzer (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, klein TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salz TEXT NOT NULL, einlade TEXT NOT NULL UNIQUE, wertung INTEGER NOT NULL DEFAULT 1200, partien INTEGER NOT NULL DEFAULT 0, figur INTEGER NOT NULL DEFAULT 2, erstellt INTEGER NOT NULL, zuletzt INTEGER NOT NULL, sicherung TEXT)`,
   `CREATE TABLE IF NOT EXISTS sitzung (schluessel TEXT PRIMARY KEY, nutzer INTEGER NOT NULL, erstellt INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS freund (a INTEGER NOT NULL, b INTEGER NOT NULL, status TEXT NOT NULL, erstellt INTEGER NOT NULL, PRIMARY KEY (a, b))`,
   `CREATE TABLE IF NOT EXISTS sperre (von INTEGER NOT NULL, an INTEGER NOT NULL, PRIMARY KEY (von, an))`,
   `CREATE TABLE IF NOT EXISTS partie (id TEXT PRIMARY KEY, weiss INTEGER NOT NULL, schwarz INTEGER NOT NULL, sieger INTEGER NOT NULL, grund TEXT NOT NULL, zuege TEXT NOT NULL, zeit TEXT NOT NULL, dw INTEGER NOT NULL, ds INTEGER NOT NULL, ende INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS meldung (id INTEGER PRIMARY KEY AUTOINCREMENT, von INTEGER NOT NULL, an INTEGER NOT NULL, partie TEXT, text TEXT, zeit INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS mailcode (email TEXT NOT NULL, zweck TEXT NOT NULL, hash TEXT NOT NULL, bis INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0, daten TEXT, fenster INTEGER NOT NULL, anzahl INTEGER NOT NULL, PRIMARY KEY (email, zweck))`,
   `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
 ];
 let tabellenDa = false;
@@ -44,6 +46,36 @@ async function wer(req, env) { const t = (req.headers.get('authorization') || ''
 async function neueSitzung(env, id) { const t = zufall(24); await env.DB.prepare('INSERT INTO sitzung VALUES (?, ?, ?)').bind(await sha(t), id, Date.now()).run(); return t; }
 async function befreundet(env, a, b) { const r = await env.DB.prepare(`SELECT 1 FROM freund WHERE a = ? AND b = ? AND status = 'ja'`).bind(Math.min(a, b), Math.max(a, b)).first(); return !!r; }
 async function gesperrt(env, a, b) { return !!(await env.DB.prepare('SELECT 1 FROM sperre WHERE (von = ? AND an = ?) OR (von = ? AND an = ?)').bind(a, b, b, a).first()); }
+
+/* ---------- E-Mail (Resend) ---------- */
+// Codes: 6 Ziffern, 15 Minuten gültig, 5 Versuche, höchstens 3 Mails je Adresse und Stunde. Gespeichert wird nur ein Hash.
+const MAILTEXT = {
+  de: { neu: 'Dein Code für die Schach-App', reset: 'Neues Passwort für die Schach-App', aendern: 'Neue E-Mail für die Schach-App', code: 'Dein Code:', gilt: 'Er gilt 15 Minuten. Gib ihn in der App ein.', nicht: 'Das warst nicht du? Dann ignoriere diese Mail einfach.' },
+  en: { neu: 'Your code for the Chess app', reset: 'New password for the Chess app', aendern: 'New e-mail for the Chess app', code: 'Your code:', gilt: 'It is valid for 15 minutes. Enter it in the app.', nicht: 'Not you? Just ignore this e-mail.' } };
+async function sendeMail(env, an, zweck, code, sprache) {
+  const t = MAILTEXT[sprache] || MAILTEXT.en, betreff = `${code} – ${t[zweck]}`;
+  const text = `${t[zweck]}\n\n${t.code} ${code}\n\n${t.gilt}\n\n${t.nicht}`;
+  const html = `<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:20px;color:#2b1d10"><h2 style="margin:0 0 12px">♞ ${t[zweck]}</h2><p>${t.code}</p>
+    <p style="font-size:34px;font-weight:bold;letter-spacing:6px;background:#f3e6cc;border-radius:12px;padding:14px;text-align:center;margin:8px 0">${code}</p><p>${t.gilt}</p><p style="color:#8a7660;font-size:13px">${t.nicht}</p></div>`;
+  if (!env.RESEND_API_KEY) return false;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: env.ABSENDER || 'Schach <chess@wellapps.app>', to: [an], subject: betreff, text, html }) });
+  return r.ok; }
+// legt einen Code an und schickt ihn. Antwort: 'ok' | 'zuoft' | 'mail' (Mail ging nicht) – im Testmodus zusätzlich der Code
+async function neuerCode(env, body, email, zweck, daten) { const db = env.DB, jetzt = Date.now(), alt = await db.prepare('SELECT * FROM mailcode WHERE email = ? AND zweck = ?').bind(email, zweck).first();
+  const neuesFenster = !alt || jetzt - alt.fenster > 3600000; if (!neuesFenster && alt.anzahl >= 3) return { st: 'zuoft' };
+  const code = sechs();
+  await db.prepare('INSERT OR REPLACE INTO mailcode VALUES (?, ?, ?, ?, 0, ?, ?, ?)').bind(email, zweck, await sha(email + ':' + code), jetzt + 900000, daten ? JSON.stringify(daten) : null, neuesFenster ? jetzt : alt.fenster, neuesFenster ? 1 : alt.anzahl + 1).run();
+  if (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL)) return { st: 'ok', test: code };
+  return { st: (await sendeMail(env, email, zweck, code, String(body.sprache || 'de'))) ? 'ok' : 'mail' }; }
+// prüft einen Code. Antwort: die gespeicherte Zeile oder ein Fehlerwort
+async function prüfeCode(env, email, zweck, code) { const db = env.DB, z = await db.prepare('SELECT * FROM mailcode WHERE email = ? AND zweck = ?').bind(email, zweck).first();
+  if (!z) return 'code'; if (z.bis < Date.now() || z.versuche >= 5) return 'abgelaufen';
+  if (!gleich(await sha(email + ':' + String(code || '').replace(/\D/g, '')), z.hash)) { await db.prepare('UPDATE mailcode SET versuche = versuche + 1 WHERE email = ? AND zweck = ?').bind(email, zweck).run(); return z.versuche + 1 >= 5 ? 'abgelaufen' : 'code'; }
+  await db.prepare(`UPDATE mailcode SET hash = '', bis = 0 WHERE email = ? AND zweck = ?`).bind(email, zweck).run(); return z; } // Zeile bleibt für die Mail-Zählung
+const codeAntwort = r => r.st === 'zuoft' ? fehler('zuoft', 429) : r.st === 'mail' ? fehler('mail', 503) : antwort({ ok: true, ...(r.test ? { test: r.test } : {}) });
+const suchNutzer = (db, wer) => { wer = String(wer || '').trim().toLowerCase(); return db.prepare(wer.includes('@') ? 'SELECT * FROM nutzer WHERE email = ?' : 'SELECT * FROM nutzer WHERE klein = ?').bind(wer).first(); };
+const anmeldeAntwort = async (env, n) => antwort({ schlüssel: await neueSitzung(env, n.id), ich: öffentlich(n), email: n.email, sicherung: n.sicherung ? JSON.parse(n.sicherung) : null });
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
 
@@ -52,21 +84,31 @@ async function api(req, env, pfad) {
   const db = env.DB; await tabellen(db); const jetzt = Date.now(); let body = {};
   if (req.method !== 'GET') { try { const t = await req.text(); if (t.length > 300000) return fehler('zu groß', 413); body = t ? JSON.parse(t) : {}; } catch { return fehler('kaputt'); } }
 
-  if (pfad === 'registrieren') { const name = String(body.name || '').trim(), geheim = String(body.geheim || '');
-    if (!NAME.test(name)) return fehler('name'); if (geheim.length < 32) return fehler('geheim');
+  // Neues Konto in 2 Schritten: registrieren (schickt Code an die E-Mail) → bestaetigen (legt das Konto an)
+  if (pfad === 'registrieren') { const name = String(body.name || '').trim(), email = String(body.email || '').trim().toLowerCase(), geheim = String(body.geheim || '');
+    if (!NAME.test(name)) return fehler('name'); if (!EMAIL.test(email) || email.length > 120) return fehler('email'); if (geheim.length < 32) return fehler('geheim');
     if (await db.prepare('SELECT 1 FROM nutzer WHERE klein = ?').bind(name.toLowerCase()).first()) return fehler('vergeben', 409);
-    const salz = zufall(16), code = wiederCode();
-    const r = await db.prepare('INSERT INTO nutzer (name, klein, hash, salz, code, einlade, wertung, figur, erstellt, zuletzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(name, name.toLowerCase(), await streck(geheim, salz), salz, await streck(code.replace(/-/g, ''), salz), zufall(6), START, [1, 2, 3, 4, 5, 6].includes(body.figur) ? body.figur : 2, jetzt, jetzt).run();
-    const id = r.meta.last_row_id; return antwort({ schlüssel: await neueSitzung(env, id), code, ich: öffentlich(await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(id).first()) }); }
-
-  if (pfad === 'anmelden' || pfad === 'wiederherstellen') { const n = await db.prepare('SELECT * FROM nutzer WHERE klein = ?').bind(String(body.name || '').trim().toLowerCase()).first();
-    if (!n) return fehler('falsch', 401);
-    if (pfad === 'anmelden') { if (!gleich(await streck(String(body.geheim || ''), n.salz), n.hash)) return fehler('falsch', 401); }
-    else { if (!gleich(await streck(String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), n.salz), n.code)) return fehler('falsch', 401);
-      if (String(body.geheim || '').length < 32) return fehler('geheim'); await db.prepare('UPDATE nutzer SET hash = ? WHERE id = ?').bind(await streck(body.geheim, n.salz), n.id).run(); }
-    await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, n.id).run();
-    return antwort({ schlüssel: await neueSitzung(env, n.id), ich: öffentlich(n), sicherung: n.sicherung ? JSON.parse(n.sicherung) : null }); }
+    if (await db.prepare('SELECT 1 FROM nutzer WHERE email = ?').bind(email).first()) return fehler('emailvergeben', 409);
+    const salz = zufall(16);
+    return codeAntwort(await neuerCode(env, body, email, 'neu', { name, salz, hash: await streck(geheim, salz), figur: [1, 2, 3, 4, 5, 6].includes(body.figur) ? body.figur : 2 })); }
+  if (pfad === 'bestaetigen') { const email = String(body.email || '').trim().toLowerCase(), z = await prüfeCode(env, email, 'neu', body.code);
+    if (typeof z === 'string') return fehler(z, 401); const d = JSON.parse(z.daten);
+    if (await db.prepare('SELECT 1 FROM nutzer WHERE klein = ?').bind(d.name.toLowerCase()).first()) return fehler('vergeben', 409);
+    if (await db.prepare('SELECT 1 FROM nutzer WHERE email = ?').bind(email).first()) return fehler('emailvergeben', 409);
+    const r = await db.prepare('INSERT INTO nutzer (name, klein, email, hash, salz, einlade, wertung, figur, erstellt, zuletzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(d.name, d.name.toLowerCase(), email, d.hash, d.salz, zufall(6), START, d.figur, jetzt, jetzt).run();
+    return anmeldeAntwort(env, await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(r.meta.last_row_id).first()); }
+  // Anmelden mit Name oder E-Mail
+  if (pfad === 'anmelden') { const n = await suchNutzer(db, body.wer || body.name);
+    if (!n) { await streck('x', 'y'); return fehler('falsch', 401); } if (!gleich(await streck(String(body.geheim || ''), n.salz), n.hash)) return fehler('falsch', 401);
+    await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, n.id).run(); return anmeldeAntwort(env, n); }
+  // Passwort vergessen: Antwort ist immer gleich – so kann niemand ausprobieren, welche Konten es gibt
+  if (pfad === 'vergessen') { const n = await suchNutzer(db, body.wer); let r = { st: 'ok' }; if (n) r = await neuerCode(env, body, n.email, 'reset');
+    return r.st === 'mail' ? fehler('mail', 503) : antwort({ ok: true, ...(r.test ? { test: r.test } : {}) }); }
+  if (pfad === 'zuruecksetzen') { const n = await suchNutzer(db, body.wer); if (!n) return fehler('code', 401); if (String(body.geheim || '').length < 32) return fehler('geheim');
+    const z = await prüfeCode(env, n.email, 'reset', body.code); if (typeof z === 'string') return fehler(z, 401);
+    await db.batch([db.prepare('UPDATE nutzer SET hash = ?, zuletzt = ? WHERE id = ?').bind(await streck(body.geheim, n.salz), jetzt, n.id), db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(n.id)]);
+    return anmeldeAntwort(env, n); }
 
   if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
     const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE partien > 0 ORDER BY wertung DESC, partien DESC LIMIT 100').all(); return antwort({ liste: l.results }); }
@@ -75,14 +117,22 @@ async function api(req, env, pfad) {
   const ich = await wer(req, env); if (!ich) return fehler('anmelden', 401);
   if (jetzt - ich.zuletzt > 60000) await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, ich.id).run();
 
-  if (pfad === 'ich') return antwort({ ich: öffentlich(ich), einlade: ich.einlade });
+  if (pfad === 'ich') return antwort({ ich: öffentlich(ich), einlade: ich.einlade, email: ich.email });
+  // E-Mail ändern: Passwort + Code an die neue Adresse
+  if (pfad === 'email') { const email = String(body.email || '').trim().toLowerCase(); if (!EMAIL.test(email) || email.length > 120) return fehler('email');
+    if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
+    if (await db.prepare('SELECT 1 FROM nutzer WHERE email = ?').bind(email).first()) return fehler('emailvergeben', 409);
+    return codeAntwort(await neuerCode(env, body, email, 'aendern', { id: ich.id })); }
+  if (pfad === 'emailok') { const email = String(body.email || '').trim().toLowerCase(), z = await prüfeCode(env, email, 'aendern', body.code); if (typeof z === 'string') return fehler(z, 401);
+    if (JSON.parse(z.daten).id !== ich.id) return fehler('code', 401); if (await db.prepare('SELECT 1 FROM nutzer WHERE email = ?').bind(email).first()) return fehler('emailvergeben', 409);
+    await db.prepare('UPDATE nutzer SET email = ? WHERE id = ?').bind(email, ich.id).run(); return antwort({ ok: true, email }); }
   if (pfad === 'abmelden') { await db.prepare('DELETE FROM sitzung WHERE schluessel = ?').bind(await sha((req.headers.get('authorization') || '').replace(/^Bearer /, ''))).run(); return antwort({ ok: true }); }
   if (pfad === 'passwort') { if (!gleich(await streck(String(body.alt || ''), ich.salz), ich.hash)) return fehler('falsch', 401); if (String(body.geheim || '').length < 32) return fehler('geheim');
     await db.prepare('UPDATE nutzer SET hash = ? WHERE id = ?').bind(await streck(body.geheim, ich.salz), ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
     await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
-      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
+      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
     await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
   if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }

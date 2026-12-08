@@ -71,6 +71,13 @@ freier Text bis 200 Zeichen – unter Freunden sofort, bei Fremden erst wenn bei
 Stummschalten (nur am eigenen Handy), Blockieren (`/api/sperren`: keine Anfragen, Einladungen, gemeinsame Gegnersuche), Melden (Tabelle `meldung`
 mit Chatverlauf; ansehen z. B. mit `npx wrangler d1 execute schach --remote --command "SELECT * FROM meldung"` im Ordner `server/`).
 Chat wird nicht gespeichert. **Damit ist „Online spielen“ komplett.**
+**E-Mail (08.12., Wunsch des Users wie in seinen anderen Apps):** Registrieren mit Name, E-Mail, Passwort → 6-stelliger Code per Mail → Konto.
+Anmelden mit Name oder E-Mail. „Passwort vergessen?“ → Code per Mail → neues Passwort (alte Anmeldungen enden). E-Mail im Profil änderbar (Passwort + Code).
+Der Wiederherstellungs-Code ist weggefallen. Codes: 15 Min gültig, 5 Versuche, höchstens 3 Mails je Adresse und Stunde (Tabelle `mailcode`).
+Mails schickt der Server über **Resend**, Absender `Schach <chess@wellapps.app>` (`[vars] ABSENDER` in `server/wrangler.toml`).
+Der Schlüssel ist das Secret `RESEND_API_KEY`: im Cloudflare-Dashboard → Workers & Pages → schach → Settings → Variables and Secrets (nie ins Repo).
+Die Domain `wellapps.app` muss in Resend bestätigt sein. Ohne Schlüssel antwortet der Server „mail“ (503), die App sagt „Mail konnte nicht verschickt werden“.
+Tests: lokal `--var MAIL_TEST:1`; gegen den echten Server ein Secret `TEST_SCHLUESSEL` setzen und als Umgebungsvariable mitgeben, danach wieder löschen.
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 
 ## 9. Offen / nächste Schritte

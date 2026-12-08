@@ -17,3 +17,8 @@ bindings = [
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Lobby", "Partie"]
+
+# Absender der Mails (Resend). Der Schlüssel RESEND_API_KEY ist ein Secret: im Cloudflare-Dashboard eintragen
+# (Workers & Pages → schach → Settings → Variables and Secrets), nie hier hinein.
+[vars]
+ABSENDER = "Schach <chess@wellapps.app>"

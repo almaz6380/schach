@@ -7,7 +7,8 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 
 ## Feste Regeln
 - Kein Build-Tool: alles in `index.html`. three.js liegt fest in `lib/` (r170). Nichts von fremden Servern –
-  einzige Ausnahme: der **eigene** Online-Server in `server/` (Cloudflare, Gratis-Tarif). Alles außer „Online“ läuft ohne Internet.
+  einzige Ausnahme: der **eigene** Online-Server in `server/` (Cloudflare, Gratis-Tarif); er selbst schickt Mails über Resend
+  (`api.resend.com`, Absender `chess@wellapps.app`). Alles außer „Online“ läuft ohne Internet.
 - **Wiederholbar:** Zwischen `/* SIM-START */` und `/* SIM-END */` kein `Math.random()`, kein `Date`, kein DOM.
   Nur `mulberry32`. Dieser Block läuft auch im Hintergrund-Arbeiter (als Blob) und in den Tests. Marker stehen lassen.
 - Keine Kosten, keine Schlüssel, kein fremdes Schachprogramm. Herkunft in `LIZENZEN.md`.
@@ -28,14 +29,14 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `eroeffnungstraining.js` | 12 Eröffnungen `{farbe, linien: ['e4 e5 …'], de: {n, i, l: [Liniennamen]}}`, Übersetzung unter `training` |
 | `taktik.js` | 114 Taktik-Aufgaben `{f, l: Lösung als Zugzahlen, m: Motiv, g: gewonnene Figuren}`, vom Werkzeug erzeugt |
 | `werkzeug/baue-taktik.mjs` | `node werkzeug/baue-taktik.mjs 60 1 ziel.js` – sammelt Stellungen, in denen genau ein Zug Material gewinnt |
-| `server/worker.js` | Online-Server: Schnittstelle `/api/…` (Konto, Freunde, Rangliste, Bilanz), Datenbank D1, `Lobby` (wer ist da, Einladungen, Gegnersuche), `Partie` (Züge prüfen, Uhr, Chat, Elo). Adresse `https://schach.j-gallab.workers.dev`, in der App mit `?server=…` änderbar |
+| `server/worker.js` | Online-Server: Schnittstelle `/api/…` (Konto mit E-Mail-Code, Passwort vergessen, Freunde, Rangliste, Bilanz), Datenbank D1, `Lobby` (wer ist da, Einladungen, Gegnersuche), `Partie` (Züge prüfen, Uhr, Chat, Elo). Adresse `https://schach.j-gallab.workers.dev`, in der App mit `?server=…` änderbar |
 | `server/regeln.js` | **Erzeugt** aus dem SIM-Block: nach jeder Regeländerung `node werkzeug/server-hochladen.mjs` (mit `hoch` auch hochladen) |
 | `sw.js` | Hilfsprogramm für den Betrieb ohne Internet (speichert alle Dateien, lädt im Hintergrund nach) |
 | `aufgaben.js` | Tages-Aufgaben (`f` Stellung, `n` Matt in n, `l` Lösung als Zugzahlen), vom Werkzeug erzeugt |
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
 | `tests/regeln.test.js` | Regeln (Zählprobe), Varianten, Stufen, Erklär-Modus, Aufgaben – ohne Browser |
 | `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgaben, Uhr, Lernen, Erfolge, Flugmodus, Teilen, Sprachen |
-| `tests/online.test.js` | Server-Schnittstelle; zwei simulierte Handys: Konto, Freunde, Live-Partie, Gegnersuche, Rangliste, Chat, Blockieren. Lokal: in `server/` `npx wrangler dev`, dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev` |
+| `tests/online.test.js` | Server-Schnittstelle; zwei simulierte Handys: Konto, Freunde, Live-Partie, Gegnersuche, Rangliste, Chat, Blockieren. Lokal: in `server/` `npx wrangler dev --var MAIL_TEST:1` (keine Mails, Code steht in der Antwort), dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev TEST_SCHLUESSEL=…` (vorher als Secret setzen, danach löschen) |
 | `tests/sprachen.test.js` | Sucht alle Texte in `index.html` und prüft, dass jede Sprachdatei sie (mit denselben Platzhaltern) und alle Lektionen hat |
 | `bilder/` | Startseite, Tisch, Brett (8×8 und 6×6), Logo, Holzknopf, 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
@@ -83,7 +84,7 @@ Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBret
 | `ERFOLGE`, `erfolg(id)` | 22 Abzeichen (`sc_erfolge`), Einblendung oben |
 | `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
 | `KONTO`, `rufe`, `strecke`, `sichere`/`übernimm` | Online-Konto (`sc_konto` = Name + Anmelde-Schlüssel, nie das Passwort), Aufruf der Schnittstelle, Passwort-Streckung (PBKDF2) auf dem Handy, Fortschritt sichern/vereinen |
-| `zeigeOnline`, `O` | Online-Seite `#online` (Ansichten anmelden/registrieren/vergessen/code/profil/suche/fordern/passwort/löschen) |
+| `zeigeOnline`, `O` | Online-Seite `#online` (Ansichten anmelden/registrieren/vergessen/code/profil/suche/fordern/passwort/email/löschen). `O.warte` = worauf die Code-Seite wartet (neu/reset/aendern) |
 | `L`, `verbindeLobby`, `lobbyNachricht` | Lobby-Verbindung: Einladungen (`#oPost`), Freundschaften, Gegnersuche (`L.sucht`), Herzschlag „ping“ alle 10 s |
 | `G`, `starteOnline`, `partieNachricht`, `onlineZug` | Live-Partie (Modus `online`, `sc_online` = laufende Partie): Server prüft Züge und führt die Uhr; Remis, Revanche, `onlineErgebnis`. Modus `ansicht` = alte Online-Partie ansehen |
 | `STICKER`, `zeigeChat`, `chatNachricht` | Chat `#chat`: Sticker per Nummer, Text (Fremde: `G.textAn` beide), Stumm/Blockieren/Melden |

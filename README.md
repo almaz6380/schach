@@ -26,7 +26,8 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:8766/` öffnen.
 
 ## Online
-Reiter „Online“: Konto mit Name und Passwort (keine E-Mail), Wiederherstellungs-Code, Fortschritt auf jedem Handy.
+Reiter „Online“: Konto mit Name, E-Mail und Passwort. Die E-Mail wird mit einem 6-stelligen Code bestätigt; „Passwort vergessen?“ schickt einen Code per Mail (über Resend).
+Ohne Konto spielt man als Gast (alles außer Online). Fortschritt auf jedem Handy.
 Freunde per Name oder Einladungslink, herausfordern und live spielen (Uhr, Remis, Aufgeben, Revanche).
 „Gegner suchen“ findet Fremde mit ähnlicher Wertung (Elo, Start 1200). Rangliste, Bilanz gegen jeden Freund, letzte Partien mit Erklär-Modus.
 Chat in der Partie mit Stickern (in jeder Sprache) und Text – bei Fremden erst, wenn beide ihn erlauben; Stummschalten, Blockieren, Melden.

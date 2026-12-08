@@ -1,24 +1,48 @@
 // Prüft den Online-Server (server/worker.js) und die Online-Seite der App.
 // 1. server/regeln.js passt zum SIM-Block von index.html (sonst: node werkzeug/server-hochladen.mjs)
 // 2. Schnittstelle und Live-Partie gegen einen laufenden Server: SCHACH_SERVER (Vorgabe http://localhost:8787, lokal mit „npx wrangler dev“ in server/)
-// 3. mit SCHACH_URL (Adresse der App) zusätzlich zwei simulierte Handys: registrieren, Code, anmelden, Sicherung, Passwort vergessen/ändern, löschen
+// 3. mit SCHACH_URL (Adresse der App) zusätzlich zwei simulierte Handys: registrieren mit E-Mail-Code, anmelden, Sicherung, Passwort vergessen/ändern, E-Mail ändern, löschen
+// Mail-Codes: lokal „npx wrangler dev --var MAIL_TEST:1“ (Server schickt keine Mail, sondern gibt den Code zurück);
+// gegen den echten Server TEST_SCHLUESSEL = Secret des Servers (dann ebenso keine Mail, Code in der Antwort).
 // Aufruf: node tests/online.test.js
 const fs = require('fs'), path = require('path'), wurzel = path.join(__dirname, '..');
 const S = (process.env.SCHACH_SERVER || 'http://localhost:8787').replace(/\/$/, ''), APP = process.env.SCHACH_URL;
-let fehler = 0; const ok = (b, t) => { if (b) console.log('  ✓ ' + t); else { fehler++; console.log('  ✗ ' + t); } };
+const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) => { if (b) console.log('  ✓ ' + t); else { fehler++; console.log('  ✗ ' + t); } };
 (async () => {
   const { regelnCode } = await import(path.join(wurzel, 'werkzeug', 'server-hochladen.mjs'));
   ok(fs.readFileSync(path.join(wurzel, 'server', 'regeln.js'), 'utf8') === regelnCode(fs.readFileSync(path.join(wurzel, 'index.html'), 'utf8')), 'server/regeln.js passt zu den Regeln in index.html');
   try { await fetch(S + '/'); } catch { console.log(`  – Server ${S} nicht erreichbar: Server-Prüfungen übersprungen`); return ende(); }
   console.log('Server: ' + S);
   const g = 'x'.repeat(64), n = 'T' + Math.floor(Math.random() * 1e6);
-  const api = async (p, o, t, m) => { const r = await fetch(S + '/api/' + p, { method: m || (o ? 'POST' : 'GET'), headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined }); const x = await r.text(); try { return [r.status, JSON.parse(x)]; } catch { return [r.status, {}]; } };
-  const [s1, a] = await api('registrieren', { name: n + 'a', geheim: g }), [, b] = await api('registrieren', { name: n + 'b', geheim: g });
-  ok(s1 === 200 && a.ich.wertung === 1200 && /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(a.code), 'registrieren: Startwertung 1200 und Wiederherstellungs-Code');
-  ok((await api('registrieren', { name: n.toLowerCase() + 'A', geheim: g }))[0] === 409, 'derselbe Name (andere Groß-/Kleinschreibung) geht nicht zweimal');
-  ok((await api('registrieren', { name: 'ab', geheim: g }))[0] === 400, 'zu kurzer Name wird abgelehnt');
-  ok((await api('anmelden', { name: n + 'a', geheim: 'y'.repeat(64) }))[0] === 401 && (await api('anmelden', { name: n + 'a', geheim: g }))[0] === 200, 'anmelden: falsches Passwort nein, richtiges ja');
-  ok((await api('wiederherstellen', { name: n + 'a', code: 'AAAA-BBBB-CCCC', geheim: g }))[0] === 401 && (await api('wiederherstellen', { name: n + 'a', code: a.code.toLowerCase(), geheim: g }))[0] === 200, 'Wiederherstellungs-Code: falsch nein, richtig ja');
+  const api = async (p, o, t, m) => { if (o && TK) o.test = TK; const r = await fetch(S + '/api/' + p, { method: m || (o ? 'POST' : 'GET'), headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined }); const x = await r.text(); try { return [r.status, JSON.parse(x)]; } catch { return [r.status, {}]; } };
+  const mail = x => x.toLowerCase() + '@example.com', neuKonto = async name => { const [, r] = await api('registrieren', { name, email: mail(name), geheim: g }); return (await api('bestaetigen', { email: mail(name), code: r.test }))[1]; };
+  const [s0, r0] = await api('registrieren', { name: n + 'a', email: mail(n + 'a'), geheim: g });
+  ok(s0 === 200 && /^\d{6}$/.test(r0.test || ''), 'registrieren: Code geht an die E-Mail (Testmodus: Code in der Antwort)');
+  ok((await api('registrieren', { name: n + 'z', email: 'keine-mail', geheim: g }))[0] === 400, 'ohne richtige E-Mail kein Konto');
+  ok((await api('anmelden', { wer: n + 'a', geheim: g }))[0] === 401, 'vor dem Bestätigen kann man sich nicht anmelden');
+  const falsch = String((+r0.test + 1) % 1000000).padStart(6, '0');
+  ok((await api('bestaetigen', { email: mail(n + 'a'), code: falsch }))[0] === 401, 'falscher Code wird abgelehnt');
+  const [s1, a] = await api('bestaetigen', { email: mail(n + 'a'), code: r0.test }), b = await neuKonto(n + 'b');
+  ok(s1 === 200 && a.ich.wertung === 1200 && a.email === mail(n + 'a') && b.schlüssel, 'Code richtig: Konto angelegt, Startwertung 1200');
+  ok((await api('bestaetigen', { email: mail(n + 'a'), code: r0.test }))[0] === 401, 'ein Code gilt nur einmal');
+  ok((await api('registrieren', { name: n.toLowerCase() + 'A', email: mail(n + 'q'), geheim: g }))[0] === 409, 'derselbe Name (andere Groß-/Kleinschreibung) geht nicht zweimal');
+  ok((await api('registrieren', { name: n + 'q', email: mail(n + 'a').toUpperCase(), geheim: g }))[0] === 409, 'dieselbe E-Mail geht nicht zweimal');
+  ok((await api('registrieren', { name: 'ab', email: mail('ab'), geheim: g }))[0] === 400, 'zu kurzer Name wird abgelehnt');
+  ok((await api('anmelden', { wer: n + 'a', geheim: 'y'.repeat(64) }))[0] === 401 && (await api('anmelden', { wer: n + 'a', geheim: g }))[0] === 200 && (await api('anmelden', { wer: mail(n + 'a'), geheim: g }))[0] === 200, 'anmelden mit Name oder E-Mail: falsches Passwort nein, richtiges ja');
+  const [v1, v1o] = await api('vergessen', { wer: 'gibtsnicht' + n }), [v2, v2o] = await api('vergessen', { wer: mail(n + 'a') });
+  ok(v1 === 200 && v2 === 200 && v1o.ok && v2o.ok, 'Passwort vergessen: gleiche Antwort, ob es das Konto gibt oder nicht');
+  const g2 = 'z'.repeat(64);
+  for (let i = 0; i < 5; i++) await api('zuruecksetzen', { wer: n + 'a', code: falsch, geheim: g2 });
+  const [z5] = await api('zuruecksetzen', { wer: n + 'a', code: v2o.test, geheim: g2 });
+  ok(z5 === 401, 'nach 5 falschen Versuchen gilt auch der richtige Code nicht mehr');
+  const [, v3o] = await api('vergessen', { wer: n + 'a' }), [z6, z6o] = await api('zuruecksetzen', { wer: n + 'a', code: v3o.test, geheim: g2 });
+  ok(z6 === 200 && z6o.schlüssel && (await api('ich', null, a.schlüssel))[0] === 401 && (await api('anmelden', { wer: n + 'a', geheim: g }))[0] === 401 && (await api('anmelden', { wer: n + 'a', geheim: g2 }))[0] === 200,
+    'neuer Code: neues Passwort gilt, altes nicht mehr, alte Anmeldungen sind abgemeldet');
+  a.schlüssel = z6o.schlüssel; await api('vergessen', { wer: n + 'a' });
+  ok((await api('vergessen', { wer: n + 'a' }))[0] === 200 && !(await api('vergessen', { wer: n + 'a' }))[1].test, 'höchstens 3 Mails pro Stunde');
+  const [e1] = await api('email', { email: mail(n + 'neu'), geheim: 'y'.repeat(64) }, a.schlüssel), [, e2] = await api('email', { email: mail(n + 'neu'), geheim: g2 }, a.schlüssel);
+  const [e3, e3o] = await api('emailok', { email: mail(n + 'neu'), code: e2.test }, a.schlüssel);
+  ok(e1 === 401 && e3 === 200 && e3o.email === mail(n + 'neu') && (await api('anmelden', { wer: mail(n + 'neu'), geheim: g2 }))[0] === 200, 'E-Mail ändern: nur mit Passwort und Code an die neue Adresse');
   await api('sicherung', { daten: { lektionen: [1, 2] } }, a.schlüssel, 'PUT'); ok(JSON.stringify((await api('sicherung', null, a.schlüssel))[1].sicherung) === '{"lektionen":[1,2]}', 'Fortschritt sichern und zurückholen');
   ok((await api('ich', null, 'falsch'.repeat(5)))[0] === 401, 'ohne gültige Anmeldung kein Zugriff');
   ok((await api('freund', { name: n + 'b' }, a.schlüssel))[1].status === 'offen' && (await api('freunde', null, b.schlüssel))[1].liste[0].status === 'anfrage' && (await api('freund', { name: n + 'a' }, b.schlüssel))[1].status === 'ja', 'Freundschaftsanfrage und Annehmen');
@@ -40,7 +64,7 @@ let fehler = 0; const ok = (b, t) => { if (b) console.log('  ✓ ' + t); else { 
     for (const w of [la, lb, A, B]) w.close();
   } catch (x) { ok(false, 'Live-Partie: ' + x.message); }
   ok((await api('konto', { geheim: 'y'.repeat(64) }, b.schlüssel, 'DELETE'))[0] === 401, 'Konto löschen nur mit richtigem Passwort');
-  for (const k of [a, b]) await api('konto', { geheim: g }, k.schlüssel, 'DELETE');
+  await api('konto', { geheim: g2 }, a.schlüssel, 'DELETE'); await api('konto', { geheim: g }, b.schlüssel, 'DELETE');
   ok((await api('ich', null, a.schlüssel))[0] === 401, 'Konto gelöscht: Anmeldung ungültig');
   if (APP) await handys();
   ende();
@@ -48,22 +72,29 @@ let fehler = 0; const ok = (b, t) => { if (b) console.log('  ✓ ' + t); else { 
 async function handys() {
   const { chromium } = require('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const U = APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S), fehlerSeite = [];
-  const neu = async (hash, loc) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: loc || 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
+  const neu = async (hash, loc) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: loc || 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await mitCodes(p); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
   const p = await neu(), name = 'Handy' + Math.floor(Math.random() * 1e6), fehlt = q => q.waitForFunction(() => document.getElementById('oFehler').textContent);
   await p.click('#tOnline'); ok(await p.isVisible('#oRAn'), 'Online-Seite zeigt Anmelden/Registrieren');
-  await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
-  await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oCodeText'); const code = await p.textContent('#oCodeText'); ok(/^\w{4}-\w{4}-\w{4}$/.test(code), 'Wiederherstellungs-Code wird gezeigt');
-  await p.click('#oWeiter'); await p.waitForSelector('#oBild'); ok((await p.textContent('#oInhalt')).includes(name), 'Profil zeigt den Namen');
+  await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
+  await p.fill('#oEmail', 'keine-mail'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('E-Mail'), 'falsche E-Mail wird bemerkt');
+  await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oCode'); await bildVon(p, '50-code');
+  ok((await p.textContent('#oInhalt')).includes(mailVon(name)), 'Code-Seite nennt die E-Mail');
+  await p.fill('#oCode', '000000'); await p.click('#oLos'); await fehlt(p); ok((await p.textContent('#oFehler')).includes('stimmt nicht'), 'falscher Code wird bemerkt');
+  await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); await p.waitForSelector('#oBild'); ok((await p.textContent('#oInhalt')).includes(name), 'Profil zeigt den Namen');
   await p.evaluate(() => { SC.lager.schreib('lektionen', [0, 1, 2]); SC.lager.schreib('rekord', 7); }); await p.click('#oSichern'); await p.waitForTimeout(800);
-  const q = await neu(); await q.evaluate(() => SC.lager.schreib('lektionen', [5])); await q.click('#tOnline'); await q.fill('#oName', name); await q.fill('#oPw', 'falsch1'); await q.click('#oLos'); await fehlt(q);
+  const q = await neu(); await q.evaluate(() => SC.lager.schreib('lektionen', [5])); await q.click('#tOnline'); await q.fill('#oName', mailVon(name)); await q.fill('#oPw', 'falsch1'); await q.click('#oLos'); await fehlt(q);
   ok((await q.textContent('#oFehler')).includes('stimmt nicht'), 'zweites Handy: falsches Passwort abgelehnt');
   await q.fill('#oPw', 'geheim1'); await q.click('#oLos'); await q.waitForSelector('#oBild'); await q.waitForTimeout(300);
   ok(JSON.stringify(await q.evaluate(() => [SC.lager.lies('lektionen'), SC.lager.lies('rekord')])) === '[[5,0,1,2],7]', 'zweites Handy: Fortschritt übernommen und mit dem eigenen vereint');
-  await q.click('#oAbmelden'); await q.waitForSelector('#oVergessen'); await q.click('#oVergessen'); await q.fill('#oName', name); await q.fill('#oCode', code.toLowerCase()); await q.fill('#oPw', 'neues12'); await q.fill('#oPw2', 'neues12'); await q.click('#oLos');
-  await q.waitForSelector('#oBild'); ok(true, 'Passwort vergessen: mit dem Code neues Passwort gesetzt');
+  await q.click('#oAbmelden'); await q.waitForSelector('#oVergessen'); await q.click('#oVergessen'); await q.fill('#oName', name); await q.click('#oLos'); await q.waitForSelector('#oCode'); await bildVon(q, '51-vergessen');
+  await q.fill('#oCode', await letzterCode(q)); await q.fill('#oPw', 'neues12'); await q.fill('#oPw2', 'neues12'); await q.click('#oLos');
+  await q.waitForSelector('#oBild'); ok(true, 'Passwort vergessen: Code aus der Mail, neues Passwort gesetzt');
+  await q.click('#oEmailNeu'); await q.fill('#oEmail', mailVon(name + 'x')); await q.fill('#oAlt', 'neues12'); await q.click('#oLos'); await q.waitForSelector('#oCode'); await q.fill('#oCode', await letzterCode(q)); await q.click('#oLos');
+  await q.waitForSelector('#oBild'); ok((await q.textContent('#oInhalt')).includes('@example.com') && (await q.evaluate(() => SC.lager.lies('konto').email)) === mailVon(name + 'x'), 'E-Mail geändert'); await bildVon(q, '52-profil');
   await q.click('#oPasswort'); await q.fill('#oAlt', 'neues12'); await q.fill('#oNeu', 'drittes3'); await q.fill('#oNeu2', 'drittes3'); await q.click('#oLos'); await q.waitForSelector('#oBild'); ok(true, 'Passwort geändert');
   await q.click('#oLöschen'); await q.fill('#oAlt', 'falsch'); await q.click('#oLos'); await fehlt(q); ok((await q.textContent('#oFehler')).includes('stimmt nicht'), 'Löschen mit falschem Passwort abgelehnt');
   await q.fill('#oAlt', 'drittes3'); await q.click('#oLos'); await q.waitForSelector('#oRNeu'); ok(true, 'Konto gelöscht');
+  await q.click('#oGast'); ok(!(await q.isVisible('#online')) || !(await q.evaluate(() => document.getElementById('online').classList.contains('an'))), '„Ohne Konto weiterspielen (Gast)“ schließt die Online-Seite'); await q.click('#tOnline');
   await p.click('#oZurück'); await p.click('#tOnline'); await p.waitForSelector('#oRNeu', { timeout: 8000 }); ok(true, 'erstes Handy merkt das gelöschte Konto und zeigt wieder Anmelden');
   await q.context().setOffline(true); await q.click('#oZurück'); await q.click('#tOnline'); ok((await q.textContent('#oInhalt')).includes('Internet'), 'ohne Internet: freundlicher Hinweis');
   await freundePartie(b, neu);
@@ -74,14 +105,14 @@ async function handys() {
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
 async function freundePartie(b, neu) {
   const F = n => 'abcdefgh'.indexOf(n[0]) + (+n[1] - 1) * 8, r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
-  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oWeiter'); await p.click('#oWeiter'); await p.waitForSelector('#oFreunde'); };
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oFreunde'); };
   const zug = async (p, a, c) => { await p.waitForFunction(() => SC.P.aktiv && SC.P.st.am === SC.P.farbe && !SC.A.anim, null, { timeout: 20000 }); await p.evaluate(([a, c]) => { SC.tippe(a); SC.tippe(c); }, [F(a), F(c)]); await p.waitForFunction(() => !SC.A.anim); };
   const züge = (p, n) => p.waitForFunction(n => SC.P.züge.length === n, n, { timeout: 15000 });
   const A = await neu(); await reg(A, 'Anna' + r); await A.waitForFunction(() => document.querySelector('#oFreunde .oleer'));
   const code = await A.evaluate(async () => { const o = await fetch(SC.SERVER + '/api/freunde', { headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel } }).then(r => r.json()); return o.einlade; });
   // Ben öffnet den Einladungslink, legt ein Konto an -> sofort befreundet
   const B = await neu('#freund=' + code); await B.waitForSelector('#oRNeu.an', { timeout: 5000 }); ok(true, 'Einladungslink öffnet „Neues Konto“');
-  await B.fill('#oName', 'Ben' + r); await B.fill('#oPw', 'geheim1'); await B.fill('#oPw2', 'geheim1'); await B.click('#oLos'); await B.waitForSelector('#oWeiter'); await B.click('#oWeiter');
+  await regForm(B, 'Ben' + r);
   await B.waitForSelector('[data-fordern]', { timeout: 8000 }); ok(true, 'per Link befreundet');
   await A.waitForSelector('[data-fordern]', { timeout: 8000 }); ok((await A.textContent('#oFreunde')).includes('gerade da'), 'Freund wird als „gerade da“ gezeigt');
   // Ben fordert Anna heraus (Ben Schwarz, 5 Min)
@@ -117,12 +148,12 @@ async function freundePartie(b, neu) {
   await A.waitForSelector('#eOnline'); await A.click('#eOnline'); await A.waitForTimeout(500); await A.screenshot(bild('45-online-profil'));
   ok((await A.textContent('#oInhalt')).includes('3 Online-Partien'), 'Profil zählt die Online-Partien');
   // Testkonten wieder löschen
-  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
 // Etappe 3: Gegner suchen (Fremde), Rangliste, Bilanz, letzte Partien ansehen und erklären
 async function fremdePartie(b, neu) {
   const F = n => 'abcdefgh'.indexOf(n[0]) + (+n[1] - 1) * 8, r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
-  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oWeiter'); await p.click('#oWeiter'); await p.waitForSelector('#oSuchen'); };
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oSuchen'); };
   const zug = async (p, a, c) => { await p.waitForFunction(() => SC.P.aktiv && SC.P.st.am === SC.P.farbe && !SC.A.anim, null, { timeout: 20000 }); await p.evaluate(([a, c]) => { SC.tippe(a); SC.tippe(c); }, [F(a), F(c)]); await p.waitForFunction(() => !SC.A.anim); };
   const A = await neu(), B = await neu(); await reg(A, 'Cleo' + r); await reg(B, 'Dino' + r);
   await A.click('#oSuchen'); await A.waitForSelector('#oSuchAbbr'); await A.screenshot(bild('46-sucht')); ok((await A.textContent('#oGegner')).includes('Suche'), 'Gegner suchen: Suchkarte mit Uhr');
@@ -144,12 +175,12 @@ async function fremdePartie(b, neu) {
   await w.click('.opartie'); await w.waitForSelector('#ergebnis.an'); ok(await w.evaluate(() => SC.P.modus === 'ansicht' && SC.P.züge.length === 4), 'Partie öffnet sich zum Ansehen');
   await w.click('#eErklär'); await w.waitForFunction(() => document.body.classList.contains('rück'), null, { timeout: 60000 }); await w.screenshot(bild('48-erklaert')); ok(true, '„Partie erklären“ läuft');
   ok(await w.evaluate(() => SC.lager.lies('statistik', null) === null), 'Online-Partien zählen nicht in die Statistik gegen den Computer');
-  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
 // Etappe 4: Chat – Sticker übersetzt, Text bei Fremden erst nach beidseitigem Erlauben, Filter, Stumm, Melden, Blockieren
 async function chatPartie(b, neu) {
   const r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
-  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oWeiter'); await p.click('#oWeiter'); await p.waitForSelector('#oSuchen'); };
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oSuchen'); };
   const A = await neu(), B = await neu('', 'en-US'); await reg(A, 'Emil' + r); await reg(B, 'Fina' + r);
   await A.click('#oSuchen'); await B.click('#oSuchen'); for (const p of [A, B]) await p.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv && SC.online() && SC.online().gegner, null, { timeout: 15000 });
   await A.click('#bChat'); await A.waitForSelector('#chat.an'); ok(!(await A.$('#chatEingabe')), 'Fremde: zuerst nur Sticker, kein Textfeld');
@@ -172,6 +203,13 @@ async function chatPartie(b, neu) {
   await A.click('#oSuchAbbr'); await B.click('#oSuchAbbr');
   const fr = await A.evaluate(async n => { const k = SC.lager.lies('konto'); const r = await fetch(SC.SERVER + '/api/freund', { method: 'POST', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ name: n }) }); return r.status; }, 'Fina' + r);
   ok(fr === 403, 'nach dem Blockieren keine Freundschaftsanfrage möglich');
-  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
+// Mail-Codes: Anfragen bekommen den Test-Schlüssel, Antworten mit Code werden gemerkt (statt in ein Postfach zu schauen)
+const mailVon = name => name.toLowerCase() + '@example.com', bildVon = (p, n) => process.env.BILDER ? p.screenshot({ path: path.join(process.env.BILDER, n + '.png') }) : null;
+async function mitCodes(p) { p.codes = [];
+  await p.route(/\/api\/(registrieren|vergessen|email)$/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (TK) d.test = TK; const a = await r.fetch({ postData: JSON.stringify(d) }); const o = await a.json().catch(() => ({})); if (o.test) p.codes.push(o.test); await r.fulfill({ response: a, json: o }); }); }
+async function letzterCode(p) { for (let i = 0; i < 100 && !p.codes.length; i++) await new Promise(r => setTimeout(r, 50)); return p.codes.pop() || 'kein Code'; }
+async function regForm(p, name) { await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos');
+  await p.waitForSelector('#oCode'); await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); }
 function ende() { console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung'); process.exit(fehler ? 1 : 0); }
