@@ -6,7 +6,7 @@ const a = html.indexOf('/* SIM-START */'), b = html.indexOf('/* SIM-END */');
 if (a < 0 || b < 0) { console.error('SIM-Marker fehlen'); process.exit(1); }
 const code = html.slice(a, b);
 for (const verboten of ['Math.random', 'Date', 'document', 'window']) if (new RegExp('\\b' + verboten.replace('.', '\\.') + '\\b').test(code)) { console.error('Im SIM-Block verboten: ' + verboten); process.exit(1); }
-const S = new Function(code + '; return { VARIANTEN, Stellung, Rechner, zähle, bewerte, mulberry32, analysiere, prüfeMatt, auftrag, reihe960, MATT, mattIn, zVon, zNach, zArt, zUmw, STUFEN };')();
+const S = new Function(code + '; return { folgeAuswerten, VARIANTEN, Stellung, Rechner, zähle, bewerte, mulberry32, analysiere, prüfeMatt, auftrag, reihe960, MATT, mattIn, zVon, zNach, zArt, zUmw, STUFEN };')();
 const { VARIANTEN, Stellung, Rechner, zähle, mulberry32, analysiere, prüfeMatt, reihe960, MATT, mattIn } = S;
 let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
 const zug = (st, text) => { const z = st.züge().find(z => st.notation(z).replace(/[+#]/g, '') === text); if (!z) throw new Error('Zug nicht gefunden: ' + text + ' in ' + st.fen()); st.ziehe(z); return z; };
@@ -129,5 +129,19 @@ console.log('Tages-Aufgaben');
   const probe = AUFGABEN.filter((_, i) => i % Math.ceil(AUFGABEN.length / (process.env.SCHNELL ? 4 : 12)) === 0); let eindeutig = 0;
   for (const a of probe) { const st = Stellung.ausFEN(a.f); if (st.züge().filter(z => prüfeMatt(st, z, a.n, r).ok).length === 1) eindeutig++; }
   ok(eindeutig === probe.length, `Stichprobe: ${eindeutig} von ${probe.length} Aufgaben haben genau einen Lösungszug`); }
+
+console.log('Taktik und Endspiele');
+{ const T = new Function('window', fs.readFileSync(path.join(__dirname, '..', 'taktik.js'), 'utf8') + '; return window.TAKTIK;')({}), r = new Rechner(17); let gut = 0;
+  for (const a of T) { const st = Stellung.ausFEN(a.f); let ok1 = !st.ergebnis(); for (const z of a.l) { if (!st.züge().includes(z)) { ok1 = false; break; } st.ziehe(z); }
+    if (ok1 && S.folgeAuswerten(Stellung.ausFEN(a.f), a.l, r).mat >= 200 && a.g.length && ['gabel', 'abzug', 'ungedeckt', 'schach', 'material'].includes(a.m)) gut++; }
+  ok(T.length >= 100 && gut === T.length, `${T.length} Taktik-Aufgaben: Lösung gültig und gewinnt Material (${gut})`);
+  const probe = T.filter((_, i) => i % Math.ceil(T.length / (process.env.SCHNELL ? 3 : 8)) === 0); let eindeutig = 0;
+  for (const a of probe) { const st = Stellung.ausFEN(a.f), best = r.suche(st, { tiefe: 6, knoten: 50000 }); let zweit = -1e9;
+    for (const z of st.züge()) if (z !== a.l[0]) { st.ziehe(z); const w = -r.suche(st, { tiefe: 5, knoten: 15000 }).wert; st.zurück(); zweit = Math.max(zweit, w); }
+    if (best.zug === a.l[0] && zweit <= best.wert - 150) eindeutig++; }
+  ok(eindeutig === probe.length, `Stichprobe: ${eindeutig} von ${probe.length} Taktik-Aufgaben haben genau einen guten Zug`);
+  const ES = [...html.matchAll(/\{ fen: '([^']+)', ziel: '(matt|dame)'/g)].map(m => [m[1], m[2]]);
+  ok(ES.length >= 5 && ES.every(([f, z]) => { const st = Stellung.ausFEN(f); return !st.ergebnis() && st.züge().length > 0 && st.am === 0 && Stellung.ausFEN(st.fen()).fen() === st.fen(); }), ES.length + ' Endspiele: gültige Stellungen, Weiß am Zug');
+  ok(ES.filter(([, z]) => z === 'matt').every(([f]) => r.suche(Stellung.ausFEN(f), { tiefe: 7, knoten: 80000 }).wert > 500), 'Endspiele mit Matt-Ziel sind für Weiß klar gewonnen'); }
 
 if (fehler) { console.error(`\n${fehler} Prüfung(en) fehlgeschlagen`); process.exit(1); } else console.log('\nAlles in Ordnung');

@@ -202,6 +202,20 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await ruhe(page); await zieh(page, 'c7', 'c5'); ok(await warte(page, () => SC.info().züge === 3, null, 20000), 'Sizilianisch: c5 wird angenommen');
   await page.evaluate(() => SC.zumMenü());
 
+  console.log('Taktik und Endspiele');
+  const zug = async z => { for (const f of [z & 63, (z >> 6) & 63]) await tipp(page, f); };
+  await page.click('#mLernen'); await page.click('#lTaktik'); ok((await page.$$('#listeInhalt .raster button')).length === await page.evaluate(() => SC.TAKTIK.length) && (await page.textContent('#listeInhalt')).includes('Gabel'), 'Taktik-Liste nach Motiven (Gabel …)'); await bild(page, '37-taktik-liste');
+  await page.click('#listeInhalt [data-nr="0"]'); { const t = await page.evaluate(() => SC.P.taktik.a); ok((await info(page)).modus === 'taktik' && (await page.textContent('#status')).includes('gewinnt Material'), 'Taktik-Aufgabe 1 startet'); await bild(page, '38-taktik');
+    await zug(await page.evaluate(l0 => SC.P.legal.find(z => z !== l0 && (z & 63) !== (l0 & 63)), t.l[0])); ok((await info(page)).züge === 0, 'falscher Zug wird nicht ausgeführt');
+    await zug(t.l[0]); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 30000) && await page.evaluate(() => SC.lager.lies('taktik', []).includes(0)), 'richtiger Zug: die Folge läuft ab, Aufgabe gelöst: ' + await page.textContent('#ergText')); }
+  await page.click('#eListe'); await page.click('#listeZurück'); ok(await page.isVisible('#lernen'), '„Zurück“ aus der Liste führt in die Akademie');
+  await page.click('#lEnd'); ok((await page.$$('#listeInhalt button')).length >= 5, 'Endspiele zur Auswahl'); await page.click('#listeInhalt [data-nr="1"]');
+  ok(await page.isVisible('#trainer') && (await page.textContent('#trainer')).includes('Zwei Türme'), 'Endspiel „Zwei Türme“ startet mit Ziel'); await bild(page, '39-endspiel');
+  for (let n = 0; n < 20 && !(await page.evaluate(() => !!SC.P.ende)); n++) { await ruhe(page); const z = await page.evaluate(async () => (await SC.frage({ art: 'tipp', vname: 'normal', fen: SC.P.fen, züge: SC.P.züge.slice() })).zug); await zug(z); await warte(page, k => SC.P.ende || (SC.info().züge > k && !SC.P.denkt), n * 2 + 1, 60000); }
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 30000) && (await page.textContent('#ergTitel')).includes('Geschafft') && await page.evaluate(() => SC.lager.lies('endspiel', {})[1] >= 1), 'mit den Tipps ist der König matt: ' + await page.textContent('#ergText'));
+  ok(!(await page.evaluate(() => SC.lager.lies('statistik', null))), 'Endspiele zählen nicht in der Statistik');
+  await page.evaluate(() => SC.zumMenü());
+
   console.log('Brett dreht sich zu zweit');
   page = await neu('neu&ansicht=2d', page);
   await page.click('#mZwei'); ok(await page.isVisible('#hDreh') && await page.evaluate(() => document.getElementById('hDreh').classList.contains('an')), 'Schalter „Brett dreht sich mit“ ist da und an'); await bild(page, '30-schalter-drehen');

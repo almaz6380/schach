@@ -23,6 +23,10 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `sprachen/xx.js` | Texte für 13 Sprachen (en es fr it pt tr pl ru uk zh ja ar hi): `SPRACHEN.xx = { "deutscher Text": "…", lektionen: [...] }`. Maschinell übersetzt |
 | `eroeffnungen.js` | 119 Eröffnungen `[deutscher Name, englischer Name, Züge in englischer Kurzschrift]` |
 | `lektionen.js` | 14 Lektionen der Schachschule `{fen, z: 'Zug Zug|Alternative', de: {titel, text, tipp, fertig}}` |
+| `weisheiten.js`, `quiz.js` | 48 Weisheiten; 40 Quizfragen `{f, a: [richtige zuerst, …], e}`. Übersetzungen in `sprachen/xx.js` unter `weisheiten`, `quiz` |
+| `eroeffnungstraining.js` | 12 Eröffnungen `{farbe, linien: ['e4 e5 …'], de: {n, i, l: [Liniennamen]}}`, Übersetzung unter `training` |
+| `taktik.js` | 114 Taktik-Aufgaben `{f, l: Lösung als Zugzahlen, m: Motiv, g: gewonnene Figuren}`, vom Werkzeug erzeugt |
+| `werkzeug/baue-taktik.mjs` | `node werkzeug/baue-taktik.mjs 60 1 ziel.js` – sammelt Stellungen, in denen genau ein Zug Material gewinnt |
 | `sw.js` | Hilfsprogramm für den Betrieb ohne Internet (speichert alle Dateien, lädt im Hintergrund nach) |
 | `aufgaben.js` | Tages-Aufgaben (`f` Stellung, `n` Matt in n, `l` Lösung als Zugzahlen), vom Werkzeug erzeugt |
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
@@ -67,7 +71,12 @@ Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBret
 | `merkeStatistik`, `ERÖFF`/`eröffnung` | Statistik (`sc_statistik`), Name der Eröffnung |
 | `starteLektion`, `zeigeArchiv`, `starteZeit`, `gefahren` | Schachschule (`sc_lektionen`), Archiv, auf Zeit (`sc_rekord`), Gefahren-Hilfe |
 | `dreheBrett`, `passeDrehung` | Brett sichtbar herumdrehen (3D: `drehStart`, 2D: Web-Animation am Canvas); zu zweit automatisch zum Spieler am Zug, Schalter `E.autoDreh`. Während der Drehung sind Tipps gesperrt (`A.drehLauf`, `A.drehBald`) |
-| `ERFOLGE`, `erfolg(id)` | 21 Abzeichen (`sc_erfolge`), Einblendung oben |
+| `zeigeLernen`, `akademiePunkte`, `RÄNGE` | Akademie-Seite `#lernen` (ganze Seite) mit Kacheln `#aKacheln` |
+| `starteQuiz`, `antworte`, `quizEnde` | Quiz im Fenster `#quiz` (`sc_quiz`); `weisheitIndex`, `zeigeWeisheiten` |
+| `trainingZug`, `empfehlung`, `trainer` | Trainingspartie (`P.training`): Auftrag `bewerte` (→ `bewerteZug`) nach jedem Zug, `empfehlung` (→ `empfehle`, drei beste Züge mit Grund); bei Fehler `P.halt` |
+| `starteLinie`, `eröffnungZug` | Eröffnungstraining (Modus `eröffnung`, nutzt das Schachschul-Feld), Sterne in `sc_eroeffnung` |
+| `starteTaktik`, `taktikZug`, `ENDSPIELE`, `starteEndspiel` | Taktik (Modus `taktik`, `sc_taktik`), Endspiele (Computer Stufe 10, `P.endspiel`, `sc_endspiel`). Training und Endspiele zählen nicht in Statistik/Erfolgen (`übung()`) |
+| `ERFOLGE`, `erfolg(id)` | 22 Abzeichen (`sc_erfolge`), Einblendung oben |
 | `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
 | `window.SC` | Für Tests: `info()`, `tippe`, `feldPunkt`, `neuePartie`, … |
 

@@ -50,7 +50,13 @@ Der User hat aus allen Vorschlägen **alles** gewählt. Gebaut und jeweils im si
 Danach: **neue Startseite** nach einem Bildschirmfoto seiner gewohnten Schach-App („mehr in diese Richtung“):
 Karten, Kacheln mit Zahlen, letzte Partien, großer Knopf „Neue Partie“, Leiste unten – im eigenen Stil, ohne fremde Bilder/Namen.
 
-## 7. Offen / nächste Schritte
+## 7. Lernakademie (07./08.12.)
+Wunsch: „Schach Lernakademie mit empfohlenen Zügen, zurücknehmen, puzzles, quizzes, Weisheiten, Eröffnungstrainings etc.“ – alle vier Vorschläge gewählt.
+Die Leiste „Lernen“ öffnet jetzt eine ganze Seite mit Rang (Bauer → König) und Kacheln: Trainingspartie (Trainer mit drei Empfehlungen,
+Warnung bei Fehlern, Zurücknehmen), Eröffnungen (12 Eröffnungen, 24 Linien, Sterne), Taktik (114 erzeugte Aufgaben), Endspiele (6),
+Schachschule, Quiz (40 Fragen + Stellungsfragen), Archiv, Auf Zeit, Weisheiten (48, eine täglich auf der Startseite). Alles in 13 Sprachen (maschinell).
+
+## 8. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).

@@ -9,9 +9,14 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 - **Acht Varianten mit einem Tipp:** Normal, Schach 960, Königshügel, Drei-Schach, Mini 6×6, Atomschach, Räuberschach, Horde.
 - **2D oder 3D**, jederzeit umschaltbar (Knopf oben rechts). In 3D: mit einem Finger drehen, mit zwei Fingern zoomen;
   Figuren gleiten, geschlagene fallen, beim Matt kippt der König.
-- **Lernen:** Schachschule (14 Lektionen zum Mitmachen), Aufgaben-Archiv (156 Matt-Aufgaben), Aufgaben auf Zeit (3 Minuten),
+- **Lernakademie** (Leiste „Lernen“) mit Rang von Bauer bis König:
+  - **Trainingspartie:** der Trainer zeigt die drei besten Züge als Pfeile, warnt bei Fehlern („Das kostet die Dame“) und lässt beliebig zurücknehmen.
+  - **Eröffnungstraining:** 12 Eröffnungen, 24 Linien, mit Sternen und Wiederholung.
+  - **Taktik:** 114 Aufgaben (Gabel, ungedeckte Figur …). **Endspiele:** 6 Grundendspiele gegen die stärkste Stufe.
+  - **Quiz:** 40 Wissensfragen und Stellungsfragen. **Weisheiten:** 48 Merksätze, eine davon täglich auf der Startseite.
+- **Außerdem:** Schachschule (14 Lektionen zum Mitmachen), Aufgaben-Archiv (156 Matt-Aufgaben), Aufgaben auf Zeit (3 Minuten),
   Tages-Aufgabe mit Serie. Auf Wunsch zeigt die Gefahren-Hilfe bedrohte Figuren rot.
-- **Schachuhr** (3+2, 5, 10 Minuten), **Statistik** je Stufe und Variante, **Eröffnungsnamen** während der Partie, **21 Erfolge**.
+- **Schachuhr** (3+2, 5, 10 Minuten), **Statistik** je Stufe und Variante, **Eröffnungsnamen** während der Partie, **22 Erfolge**.
 - **Drei Bretter:** Holz & Gold, Marmor, Ebenholz. Vibration (nicht auf dem iPhone) und Klänge.
 - **Teilen:** Partie als Link (der Empfänger spielt weiter oder sieht zu), Clip als Video im Hochformat (720×1280).
 
