@@ -7,7 +7,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 
 ## Feste Regeln
 - Kein Build-Tool: alles in `index.html`. three.js liegt fest in `lib/` (r170). Nichts von fremden Servern –
-  einzige Ausnahme: der **eigene** Online-Server in `server/` (Cloudflare, Gratis-Tarif); er selbst schickt Mails über Resend
+  einzige Ausnahme: der **eigene** Online-Server in `server/` (Cloudflare, Gratis-Tarif); er selbst schickt Mails über Resend und Benachrichtigungen über den Push-Dienst des Handys (Apple/Google/Mozilla)
   (`api.resend.com`, Absender `chess@wellapps.app`). Alles außer „Online“ läuft ohne Internet.
 - **Wiederholbar:** Zwischen `/* SIM-START */` und `/* SIM-END */` kein `Math.random()`, kein `Date`, kein DOM.
   Nur `mulberry32`. Dieser Block läuft auch im Hintergrund-Arbeiter (als Blob) und in den Tests. Marker stehen lassen.
@@ -36,7 +36,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
 | `tests/regeln.test.js` | Regeln (Zählprobe), Varianten, Stufen, Erklär-Modus, Aufgaben – ohne Browser |
 | `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgaben, Uhr, Lernen, Erfolge, Flugmodus, Teilen, Sprachen |
-| `tests/online.test.js` | Server-Schnittstelle; zwei simulierte Handys: Konto, Freunde, Live-Partie, Gegnersuche, Rangliste, Chat, Blockieren. Lokal: in `server/` `npx wrangler dev --var MAIL_TEST:1` (keine Mails, Code steht in der Antwort), dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev TEST_SCHLUESSEL=…` (vorher als Secret setzen, danach löschen) |
+| `tests/online.test.js` | Server-Schnittstelle; zwei simulierte Handys: Konto, Freunde, Live-Partie, Gegnersuche, Rangliste, Chat, Blockieren. Lokal: in `server/` `npx wrangler dev --var MAIL_TEST:1` (keine Mails, Code steht in der Antwort), dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev TEST_SCHLUESSEL=…` (vorher als Secret setzen, danach löschen) Benachrichtigungen: zusätzlich `--var PUSH_TEST:1`. Testdaten auf dem echten Server löschen: `werkzeug/testdaten-loeschen.sql` |
 | `tests/sprachen.test.js` | Sucht alle Texte in `index.html` und prüft, dass jede Sprachdatei sie (mit denselben Platzhaltern) und alle Lektionen hat |
 | `bilder/` | Startseite, Tisch, Brett (8×8 und 6×6), Logo, Holzknopf, 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
@@ -85,6 +85,7 @@ Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBret
 | `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
 | `KONTO`, `rufe`, `strecke`, `sichere`/`übernimm` | Online-Konto (`sc_konto` = Name + Anmelde-Schlüssel, nie das Passwort), Aufruf der Schnittstelle, Passwort-Streckung (PBKDF2) auf dem Handy, Fortschritt sichern/vereinen |
 | `zeigeAdmin` | Ansicht `admin` (nur `ich.admin`): Meldungen, Sperren/Entsperren über `/api/admin/…`. Test-Endpunkt `/api/test/admin` nur mit `MAIL_TEST` oder Test-Schlüssel |
+| `pushAn`, `pushAus`, `zeigePush` | Benachrichtigungen (Web Push): Schalter im Profil (`#oPush`, `sc_push`), Abo an `/api/push`; iPhone nur vom Home-Bildschirm. Server: `sendePush` (RFC 8291 + VAPID, Texte `PUSHTEXT` im Worker, nur wenn der Empfänger nicht in der App ist). `sw.js` zeigt sie an |
 | `zeichneKonto` | Karte `#kKonto` oben auf der Startseite: angemeldet → Name/Wertung (öffnet Profil); sonst „Konto anlegen“/„Anmelden“/„Als Gast spielen“ (`sc_gast` → kleine Gast-Zeile) |
 | `zeigeOnline`, `O` | Online-Seite `#online` (Ansichten anmelden/registrieren/vergessen/code/profil/suche/fordern/passwort/email/löschen). `O.warte` = worauf die Code-Seite wartet (neu/reset/aendern) |
 | `L`, `verbindeLobby`, `lobbyNachricht` | Lobby-Verbindung: Einladungen (`#oPost`), Freundschaften, Gegnersuche (`L.sucht`), Herzschlag „ping“ alle 10 s |

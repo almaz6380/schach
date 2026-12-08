@@ -63,6 +63,37 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok((await api('partien', null, a.schlüssel))[1].liste[0].grund === 'matt' && (await api('bilanz', null, a.schlüssel))[1].liste[0].niederlage === 1, 'Partie gespeichert, Bilanz stimmt');
     for (const w of [la, lb, A, B]) w.close();
   } catch (x) { ok(false, 'Live-Partie: ' + x.message); }
+  // Benachrichtigungen: Abo anmelden, Server verschlüsselt (RFC 8291), Test entschlüsselt; kein Push, solange man in der App ist
+  if ((await api('test/push'))[0] === 200) {
+    const c = await neuKonto(n + 'c'), { subtle } = globalThis.crypto, b64 = x => Buffer.from(x).toString('base64url');
+    const schl = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), auth = crypto.getRandomValues(new Uint8Array(16));
+    const ua = new Uint8Array(await subtle.exportKey('raw', schl.publicKey)), ep = 'https://push.example.com/abo/' + n;
+    ok((await api('push', { abo: { endpoint: ep, keys: { p256dh: b64(ua), auth: 'kurz' } }, sprache: 'de' }, b.schlüssel))[0] === 400 && (await api('push', { abo: { endpoint: ep, keys: { p256dh: b64(ua), auth: b64(auth) } }, sprache: 'de' }, b.schlüssel))[0] === 200, 'Benachrichtigungen: Abo wird geprüft und gespeichert');
+    const hk = async (k, d) => new Uint8Array(await subtle.sign('HMAC', await subtle.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), d)), T = t => new TextEncoder().encode(t), V = (...l) => Uint8Array.from(l.flatMap(x => [...x]));
+    const entschlüssele = async b64body => { const body = new Uint8Array(Buffer.from(b64body, 'base64url')), salz = body.slice(0, 16), asPub = body.slice(21, 86);
+      const geteilt = new Uint8Array(await subtle.deriveBits({ name: 'ECDH', public: await subtle.importKey('raw', asPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, schl.privateKey, 256));
+      const ikm = await hk(await hk(auth, geteilt), V(T('WebPush: info\0'), ua, asPub, [1])), prk = await hk(salz, ikm);
+      const cek = (await hk(prk, V(T('Content-Encoding: aes128gcm\0'), [1]))).slice(0, 16), iv = (await hk(prk, V(T('Content-Encoding: nonce\0'), [1]))).slice(0, 12);
+      const klar = new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv }, await subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), body.slice(86)));
+      return JSON.parse(new TextDecoder().decode(klar.slice(0, klar.lastIndexOf(2)))); };
+    await api('test/push'); await api('freund', { name: n + 'b' }, c.schlüssel);
+    const l1 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m1 = l1.length === 1 && await entschlüssele(l1[0].body).catch(() => null);
+    ok(m1 && m1.text === n + 'c möchte dein Freund sein' && m1.url === './#online', 'Freundschaftsanfrage: verschlüsselte Benachrichtigung, entschlüsselt richtig (Deutsch, mit Name)');
+    let vapidOk = false; try { const [, t] = /t=([^,]+)/.exec(l1[0].vapid), [k, i, sg] = t.split('.'), pub = /VAPID_OEFFENTLICH = "([^"]+)"/.exec(fs.readFileSync(path.join(wurzel, 'server', 'wrangler.toml'), 'utf8'))[1];
+      vapidOk = JSON.parse(Buffer.from(i, 'base64url')).aud === 'https://push.example.com' && await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await subtle.importKey('raw', Buffer.from(pub, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']), Buffer.from(sg, 'base64url'), T(k + '.' + i)); } catch {}
+    ok(vapidOk, 'VAPID-Ausweis ist mit dem öffentlichen Schlüssel gültig');
+    await api('push', { abo: { endpoint: ep, keys: { p256dh: b64(ua), auth: b64(auth) } }, sprache: 'fr' }, b.schlüssel);
+    const lc = await ws('/ws', c.schlüssel); await warte(lc, 'hallo'); await api('freund', { name: n + 'c' }, b.schlüssel);
+    const la = await ws('/ws', a.schlüssel); await warte(la, 'hallo'); la.send(JSON.stringify({ art: 'einladen', an: b.ich.id, zeit: '5', farbe: 0 })); await warte(la, 'eingeladen');
+    const l2 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m2 = l2.length === 1 && await entschlüssele(l2[0].body).catch(() => null);
+    ok(m2 && m2.text === n + 'a te défie pour une partie', 'Einladung: Benachrichtigung in der Sprache des Empfängers (Französisch)');
+    const lb = await ws('/ws', b.schlüssel); await warte(lb, 'hallo'); la.send(JSON.stringify({ art: 'einladen', an: b.ich.id, zeit: '3+2', farbe: 0 })); await warte(lb, 'einladung');
+    ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'kein Push, solange der Empfänger in der App ist');
+    for (const w of [la, lb, lc]) w.close();
+    ok((await api('push', { endpoint: ep }, b.schlüssel, 'DELETE'))[0] === 200, 'Benachrichtigungen ausschalten'); await api('test/push'); await api('freund', { name: n + 'b' }, (await neuKonto(n + 'd')).schlüssel);
+    ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
+    await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
+  } else console.log('  – Benachrichtigungen: Server ohne PUSH_TEST, Prüfung übersprungen');
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -116,6 +147,7 @@ async function handys() {
   await freundePartie(b, neu);
   await fremdePartie(b, neu);
   await chatPartie(b, neu);
+  await pushHandy(b);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -231,6 +263,28 @@ async function chatPartie(b, neu) {
   await A.click('#oLos'); await A.waitForSelector('#oBild', { timeout: 8000 }); ok(true, 'entsperrt: Emil kommt wieder rein');
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
+// Benachrichtigungen in der App: Schalter im Profil. Ein simuliertes Handy hat keinen echten Push-Dienst –
+// (und Chromium ohne Fenster sagt bei der Erlaubnis immer Nein) – darum liefert ein Ersatz Erlaubnis und Abo (mit echtem Schlüssel), der Rest (Erlaubnis, Server-Anmeldung, Ausschalten) läuft wie auf dem Handy.
+async function pushHandy(b) {
+  const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), p256dh = Buffer.from(await crypto.subtle.exportKey('raw', k.publicKey)).toString('base64url');
+  const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: 'de-DE' });
+  await ctx.addInitScript(([p256dh]) => { let abo = null; const mach = () => ({ endpoint: 'https://push.example.com/handy/' + p256dh.slice(0, 12), toJSON() { return { endpoint: this.endpoint, keys: { p256dh, auth: 'QUJDREVGR0hJSktMTU5PUA' } }; }, unsubscribe: async () => { abo = null; return true; } });
+    let erlaubt = 'default'; Object.defineProperty(Notification, 'permission', { get: () => erlaubt }); Notification.requestPermission = async () => (erlaubt = 'granted');
+    if (window.PushManager) { PushManager.prototype.subscribe = async function () { return abo = abo || mach(); }; PushManager.prototype.getSubscription = async () => abo; } }, [p256dh]);
+  const p = await ctx.newPage(), fehl = []; p.on('pageerror', e => fehl.push(e.message)); await mitCodes(p);
+  await p.goto(APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S)); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
+  await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, 'Gerd' + Math.floor(Math.random() * 1e6)); await p.waitForSelector('#oPushKnopf');
+  ok((await p.textContent('#oPush')).includes('auch wenn die App zu ist'), 'Profil: Karte „Benachrichtigungen“ mit Erklärung');
+  const [an] = await Promise.all([p.waitForResponse(r => /\/api\/push$/.test(r.url()) && r.request().method() === 'POST'), p.click('#oPushKnopf')]);
+  await p.waitForFunction(() => document.getElementById('oPush').textContent.includes('sind an'));
+  ok(an.status() === 200 && await p.evaluate(() => SC.lager.lies('push')), 'einschalten: Erlaubnis, Abo beim Server angemeldet'); await p.locator('#oPush').scrollIntoViewIfNeeded(); await bildVon(p, '53-benachrichtigungen');
+  const [aus] = await Promise.all([p.waitForResponse(r => /\/api\/push$/.test(r.url()) && r.request().method() === 'DELETE'), p.click('#oPushKnopf')]);
+  ok(aus.status() === 200 && !(await p.evaluate(() => SC.lager.lies('push'))), 'ausschalten: Abo beim Server abgemeldet');
+  const q = await (await b.newContext({ viewport: { width: 390, height: 780 }, locale: 'de-DE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' })).newPage();
+  await q.addInitScript(() => { delete window.PushManager; }); await mitCodes(q); await q.goto(APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S)); await q.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
+  await q.click('#tOnline'); await q.click('#oRNeu'); await regForm(q, 'Hela' + Math.floor(Math.random() * 1e6)); await q.waitForSelector('#oPush p');
+  ok((await q.textContent('#oPush')).includes('Home-Bildschirm'), 'iPhone im Browser: Anleitung „Zum Home-Bildschirm“'); await q.locator('#oPush').scrollIntoViewIfNeeded(); await bildVon(q, '54-iphone-hinweis');
+  ok(!fehl.length, 'Benachrichtigungen: keine Fehler in der Seite ' + fehl.join(' | ')); }
 // Mail-Codes: Anfragen bekommen den Test-Schlüssel, Antworten mit Code werden gemerkt (statt in ein Postfach zu schauen)
 const mailVon = name => name.toLowerCase() + '@example.com', bildVon = (p, n) => process.env.BILDER ? p.screenshot({ path: path.join(process.env.BILDER, n + '.png') }) : null;
 async function mitCodes(p) { p.codes = [];

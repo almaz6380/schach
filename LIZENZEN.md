@@ -12,6 +12,7 @@
 | Quiz, Weisheiten, Eröffnungslinien, Endspiele | selbst geschrieben (Weisheiten ohne Zitate von Personen; alte Volksweisheiten wie „Springer am Rand …“) | eigen |
 | Taktik-Aufgaben | vom eigenen Rechner aus Computer-Partien erzeugt (`werkzeug/baue-taktik.mjs`) | eigen |
 | Online-Server (`server/`) | selbst geschrieben; läuft bei Cloudflare (Workers, D1, Durable Objects) im kostenlosen Tarif | eigen |
+| Benachrichtigungen | Web Push über den Push-Dienst des Handys (Apple, Google oder Mozilla), Inhalt verschlüsselt (RFC 8291), eigener Code | Dienst des Handys |
 | Mails (Code, Passwort vergessen) | verschickt über Resend (Plus Five Five, Inc., USA; EU-Standardvertragsklauseln), Konto des Users | Dienst |
 | Töne | im Code erzeugt (WebAudio) | eigen |
 

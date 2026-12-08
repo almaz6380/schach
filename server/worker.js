@@ -36,6 +36,8 @@ const TABELLEN = [
   `CREATE TABLE IF NOT EXISTS partie (id TEXT PRIMARY KEY, weiss INTEGER NOT NULL, schwarz INTEGER NOT NULL, sieger INTEGER NOT NULL, grund TEXT NOT NULL, zuege TEXT NOT NULL, zeit TEXT NOT NULL, dw INTEGER NOT NULL, ds INTEGER NOT NULL, ende INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS meldung (id INTEGER PRIMARY KEY AUTOINCREMENT, von INTEGER NOT NULL, an INTEGER NOT NULL, partie TEXT, text TEXT, zeit INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mailcode (email TEXT NOT NULL, zweck TEXT NOT NULL, hash TEXT NOT NULL, bis INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0, daten TEXT, fenster INTEGER NOT NULL, anzahl INTEGER NOT NULL, PRIMARY KEY (email, zweck))`,
+  `CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, nutzer INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, sprache TEXT NOT NULL, erstellt INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS push_n ON push (nutzer)`,
   `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
 ];
 let tabellenDa = false;
@@ -83,6 +85,55 @@ async function prüfeCode(env, email, zweck, code) { const db = env.DB, z = awai
 const codeAntwort = r => r.st === 'zuoft' ? fehler('zuoft', 429) : r.st === 'mail' ? fehler('mail', 503) : antwort({ ok: true, ...(r.test ? { test: r.test } : {}) });
 const suchNutzer = (db, wer) => { wer = String(wer || '').trim().toLowerCase(); return db.prepare(wer.includes('@') ? 'SELECT * FROM nutzer WHERE email = ?' : 'SELECT * FROM nutzer WHERE klein = ?').bind(wer).first(); };
 const anmeldeAntwort = async (env, n) => antwort({ schlüssel: await neueSitzung(env, n.id), ich: meins(n), email: n.email, sicherung: n.sicherung ? JSON.parse(n.sicherung) : null });
+/* ---------- Benachrichtigungen (Web Push, RFC 8291 + VAPID) ---------- */
+// Der Server verschlüsselt die Nachricht für das Handy und schickt sie an dessen Push-Dienst (Apple, Google, Mozilla).
+const PUSHTEXT = {
+  de: { einladung: '{0} fordert dich zu einer Partie heraus', anfrage: '{0} möchte dein Freund sein', dran: 'Du bist am Zug gegen {0}', frist: 'Nur noch 12 Stunden für deinen Zug gegen {0}', fern: '{0} lädt dich zu Fernschach ein', turnier: 'Turnier „{0}“ beginnt – deine Partien warten', turnierEinl: '{0} lädt dich zu einem Turnier ein' },
+  en: { einladung: '{0} challenges you to a game', anfrage: '{0} wants to be your friend', dran: "It's your move against {0}", frist: 'Only 12 hours left for your move against {0}', fern: '{0} invites you to correspondence chess', turnier: 'Tournament “{0}” has started – your games are waiting', turnierEinl: '{0} invites you to a tournament' },
+  es: { einladung: '{0} te desafía a una partida', anfrage: '{0} quiere ser tu amigo', dran: 'Te toca mover contra {0}', frist: 'Solo quedan 12 horas para tu jugada contra {0}', fern: '{0} te invita a ajedrez por correspondencia', turnier: 'El torneo «{0}» ha empezado: tus partidas te esperan', turnierEinl: '{0} te invita a un torneo' },
+  fr: { einladung: '{0} te défie pour une partie', anfrage: '{0} veut être ton ami', dran: 'À toi de jouer contre {0}', frist: 'Plus que 12 heures pour jouer contre {0}', fern: '{0} t’invite à une partie par correspondance', turnier: 'Le tournoi « {0} » a commencé – tes parties t’attendent', turnierEinl: '{0} t’invite à un tournoi' },
+  it: { einladung: '{0} ti sfida a una partita', anfrage: '{0} vuole essere tuo amico', dran: 'Tocca a te contro {0}', frist: 'Restano solo 12 ore per la tua mossa contro {0}', fern: '{0} ti invita a una partita per corrispondenza', turnier: 'Il torneo «{0}» è iniziato: le tue partite ti aspettano', turnierEinl: '{0} ti invita a un torneo' },
+  pt: { einladung: '{0} desafia você para uma partida', anfrage: '{0} quer ser seu amigo', dran: 'É sua vez contra {0}', frist: 'Só restam 12 horas para sua jogada contra {0}', fern: '{0} convida você para xadrez por correspondência', turnier: 'O torneio “{0}” começou – suas partidas esperam', turnierEinl: '{0} convida você para um torneio' },
+  tr: { einladung: '{0} seni bir oyuna davet ediyor', anfrage: '{0} arkadaşın olmak istiyor', dran: '{0} karşısında sıra sende', frist: '{0} karşısındaki hamlen için sadece 12 saat kaldı', fern: '{0} seni yazışmalı satranca davet ediyor', turnier: '“{0}” turnuvası başladı – oyunların seni bekliyor', turnierEinl: '{0} seni bir turnuvaya davet ediyor' },
+  pl: { einladung: '{0} wyzywa cię na partię', anfrage: '{0} chce być twoim znajomym', dran: 'Twój ruch w partii z {0}', frist: 'Zostało tylko 12 godzin na ruch w partii z {0}', fern: '{0} zaprasza cię na partię korespondencyjną', turnier: 'Turniej „{0}” się zaczął – twoje partie czekają', turnierEinl: '{0} zaprasza cię na turniej' },
+  ru: { einladung: '{0} вызывает тебя на партию', anfrage: '{0} хочет добавить тебя в друзья', dran: 'Твой ход в партии с {0}', frist: 'Осталось всего 12 часов на ход в партии с {0}', fern: '{0} приглашает тебя в шахматы по переписке', turnier: 'Турнир «{0}» начался — твои партии ждут', turnierEinl: '{0} приглашает тебя на турнир' },
+  uk: { einladung: '{0} викликає тебе на партію', anfrage: '{0} хоче додати тебе в друзі', dran: 'Твій хід у партії з {0}', frist: 'Лишилося лише 12 годин на хід у партії з {0}', fern: '{0} запрошує тебе в шахи листуванням', turnier: 'Турнір «{0}» почався — твої партії чекають', turnierEinl: '{0} запрошує тебе на турнір' },
+  zh: { einladung: '{0} 向你发起对局挑战', anfrage: '{0} 想加你为好友', dran: '轮到你对 {0} 走棋了', frist: '你对 {0} 的这步棋只剩 12 小时', fern: '{0} 邀请你下通讯棋', turnier: '比赛“{0}”开始了——你的对局在等你', turnierEinl: '{0} 邀请你参加比赛' },
+  ja: { einladung: '{0}さんが対局を申し込んでいるよ', anfrage: '{0}さんが友だちになりたいって', dran: '{0}さんとの対局、きみの番だよ', frist: '{0}さんとの対局、あと12時間で指してね', fern: '{0}さんが通信チェスに招待しているよ', turnier: '大会「{0}」が始まったよ。対局が待ってるよ', turnierEinl: '{0}さんが大会に招待しているよ' },
+  ar: { einladung: '{0} يتحدّاك في مباراة', anfrage: '{0} يريد أن يكون صديقك', dran: 'دورك في اللعب ضد {0}', frist: 'بقيت 12 ساعة فقط لنقلتك ضد {0}', fern: '{0} يدعوك إلى الشطرنج بالمراسلة', turnier: 'بدأت بطولة «{0}» – مبارياتك بانتظارك', turnierEinl: '{0} يدعوك إلى بطولة' },
+  hi: { einladung: '{0} ने तुम्हें एक बाज़ी के लिए चुनौती दी है', anfrage: '{0} तुम्हारा दोस्त बनना चाहता है', dran: '{0} के ख़िलाफ़ तुम्हारी चाल है', frist: '{0} के ख़िलाफ़ तुम्हारी चाल के लिए सिर्फ़ 12 घंटे बचे हैं', fern: '{0} ने तुम्हें पत्राचार शतरंज के लिए बुलाया है', turnier: 'टूर्नामेंट “{0}” शुरू हो गया – तुम्हारी बाज़ियाँ इंतज़ार कर रही हैं', turnierEinl: '{0} ने तुम्हें एक टूर्नामेंट में बुलाया है' } };
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ub64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
+const verbinde = (...l) => { const n = l.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let i = 0; for (const x of l) { o.set(x, i); i += x.length; } return o; };
+async function hmac(schlüssel, daten) { const k = await crypto.subtle.importKey('raw', schlüssel, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return new Uint8Array(await crypto.subtle.sign('HMAC', k, daten)); }
+const txt = t => new TextEncoder().encode(t);
+// RFC 8291: Nachricht für genau dieses Abo verschlüsseln (aes128gcm)
+export async function verschlüssele(p256dh, auth, nachricht) {
+  const ua = ub64(p256dh), geheim = ub64(auth), eigen = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eigen.publicKey)), uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const geteilt = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eigen.privateKey, 256));
+  const ikm = await hmac(await hmac(geheim, geteilt), verbinde(txt('WebPush: info\0'), ua, asPub, new Uint8Array([1])));
+  const salz = crypto.getRandomValues(new Uint8Array(16)), prk = await hmac(salz, ikm);
+  const cek = (await hmac(prk, verbinde(txt('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16), nonce = (await hmac(prk, verbinde(txt('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+  const k = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const inhalt = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, verbinde(txt(nachricht), new Uint8Array([2]))));
+  return verbinde(salz, new Uint8Array([0, 0, 16, 0, 65]), asPub, inhalt); }
+// VAPID: kurzer Ausweis (JWT, ES256), damit der Push-Dienst weiß, dass die Nachricht von unserem Server kommt
+async function vapid(env, endpoint) { const p = JSON.parse(env.VAPID_PRIVAT), k = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: p.d, x: p.x, y: p.y, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const kopf = b64u(txt(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), inhalt = b64u(txt(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:chess@wellapps.app' })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, txt(kopf + '.' + inhalt)); return `vapid t=${kopf}.${inhalt}.${b64u(sig)}, k=${env.VAPID_OEFFENTLICH}`; }
+// an alle Handys eines Spielers; art = Schlüssel in PUSHTEXT, name füllt {0}; url öffnet die App an der richtigen Stelle
+async function sendePush(env, nutzer, art, name, url, tag) {
+  if (!env.VAPID_PRIVAT && !env.PUSH_TEST) return 0; let n = 0;
+  const abos = (await env.DB.prepare('SELECT * FROM push WHERE nutzer = ?').bind(nutzer).all()).results;
+  for (const a of abos) { const t = PUSHTEXT[a.sprache] || PUSHTEXT.en, nachricht = JSON.stringify({ titel: '♞ Schach', text: (t[art] || PUSHTEXT.en[art]).replace('{0}', name), url: url || './', tag: tag || art });
+    try { const body = await verschlüssele(a.p256dh, a.auth, nachricht);
+      // Testmodus: nicht senden, sondern in der Datenbank ablegen (Lobby und Worker teilen sich keinen Speicher)
+      if (env.PUSH_TEST) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS pushtest (endpoint TEXT, body TEXT, vapid TEXT)').run(); await env.DB.prepare('INSERT INTO pushtest VALUES (?, ?, ?)').bind(a.endpoint, b64u(body), env.VAPID_PRIVAT ? await vapid(env, a.endpoint) : '').run(); n++; continue; }
+      const r = await fetch(a.endpoint, { method: 'POST', headers: { authorization: await vapid(env, a.endpoint), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' }, body });
+      if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM push WHERE endpoint = ?').bind(a.endpoint).run(); else if (r.ok) n++; } catch {} }
+  return n; }
+const istDa = async (env, id) => (await (await lobby(env).fetch('https://lobby/da?ids=' + id)).json()).includes(id);
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
 
@@ -118,6 +169,7 @@ async function api(req, env, pfad) {
     await db.batch([db.prepare('UPDATE nutzer SET hash = ?, zuletzt = ? WHERE id = ?').bind(await streck(body.geheim, n.salz), jetzt, n.id), db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(n.id)]);
     return anmeldeAntwort(env, n); }
 
+  if (pfad === 'test/push' && env.PUSH_TEST) { await db.prepare('CREATE TABLE IF NOT EXISTS pushtest (endpoint TEXT, body TEXT, vapid TEXT)').run(); const l = (await db.prepare('SELECT * FROM pushtest').all()).results; await db.prepare('DELETE FROM pushtest').run(); return antwort({ liste: l }); }
   // nur für Prüfungen (lokal mit MAIL_TEST oder mit dem Test-Schlüssel): Konto zum Admin machen
   if (pfad === 'test/admin' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { await db.prepare('UPDATE nutzer SET admin = ? WHERE id = ?').bind(body.an === false ? 0 : 1, +body.id || 0).run(); return antwort({ ok: true }); }
   if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
@@ -136,13 +188,20 @@ async function api(req, env, pfad) {
   if (pfad === 'emailok') { const email = String(body.email || '').trim().toLowerCase(), z = await prüfeCode(env, email, 'aendern', body.code); if (typeof z === 'string') return fehler(z, 401);
     if (JSON.parse(z.daten).id !== ich.id) return fehler('code', 401); if (await db.prepare('SELECT 1 FROM nutzer WHERE email = ?').bind(email).first()) return fehler('emailvergeben', 409);
     await db.prepare('UPDATE nutzer SET email = ? WHERE id = ?').bind(email, ich.id).run(); return antwort({ ok: true, email }); }
-  if (pfad === 'abmelden') { await db.prepare('DELETE FROM sitzung WHERE schluessel = ?').bind(await sha((req.headers.get('authorization') || '').replace(/^Bearer /, ''))).run(); return antwort({ ok: true }); }
+  if (pfad === 'abmelden') { if (body.endpoint) await db.prepare('DELETE FROM push WHERE endpoint = ? AND nutzer = ?').bind(String(body.endpoint), ich.id).run(); await db.prepare('DELETE FROM sitzung WHERE schluessel = ?').bind(await sha((req.headers.get('authorization') || '').replace(/^Bearer /, ''))).run(); return antwort({ ok: true }); }
   if (pfad === 'passwort') { if (!gleich(await streck(String(body.alt || ''), ich.salz), ich.hash)) return fehler('falsch', 401); if (String(body.geheim || '').length < 32) return fehler('geheim');
     await db.prepare('UPDATE nutzer SET hash = ? WHERE id = ?').bind(await streck(body.geheim, ich.salz), ich.id).run(); return antwort({ ok: true }); }
+  if (pfad === 'push') { const abo = body.abo || {}, ep = String(abo.endpoint || body.endpoint || '');
+    if (req.method === 'DELETE') { await db.prepare('DELETE FROM push WHERE endpoint = ? AND nutzer = ?').bind(ep, ich.id).run(); return antwort({ ok: true }); }
+    if (!/^https:\/\/[^\s]{10,500}$/.test(ep) || !abo.keys || !/^[\w-]{80,100}$/.test(abo.keys.p256dh || '') || !/^[\w-]{16,30}$/.test(abo.keys.auth || '')) return fehler('abo');
+    const sprache = PUSHTEXT[body.sprache] ? body.sprache : 'en';
+    await db.batch([db.prepare('INSERT OR REPLACE INTO push VALUES (?, ?, ?, ?, ?, ?)').bind(ep, ich.id, abo.keys.p256dh, abo.keys.auth, sprache, jetzt),
+      db.prepare('DELETE FROM push WHERE nutzer = ? AND endpoint NOT IN (SELECT endpoint FROM push WHERE nutzer = ? ORDER BY erstellt DESC LIMIT 5)').bind(ich.id, ich.id)]);
+    return antwort({ ok: true }); }
   if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
     await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
-      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
+      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
     await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
   if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
@@ -166,6 +225,7 @@ async function api(req, env, pfad) {
     const ja = body.code || (alt && alt.status === String(an.id)) || (alt && alt.status === 'ja');
     await db.prepare('INSERT OR REPLACE INTO freund VALUES (?, ?, ?, ?)').bind(a, b, ja ? 'ja' : String(ich.id), jetzt).run();
     await anLobby(env, '/sag', { an: an.id, nachricht: { art: ja ? 'freund' : 'anfrage', von: öffentlich(ich) } });
+    if (!ja && !(await istDa(env, an.id))) await sendePush(env, an.id, 'anfrage', ich.name, './#online', 'anfrage' + ich.id);
     return antwort({ ok: true, freund: öffentlich(an), status: ja ? 'ja' : 'offen' }); }
   if (pfad === 'sperren') { const an = +body.id; if (!an || an === ich.id) return fehler('unbekannt');
     await db.batch([db.prepare('INSERT OR IGNORE INTO sperre VALUES (?, ?)').bind(ich.id, an), db.prepare('DELETE FROM freund WHERE a = ? AND b = ?').bind(Math.min(ich.id, an), Math.max(ich.id, an))]); return antwort({ ok: true }); }
@@ -240,7 +300,8 @@ export class Lobby {
     if (m.art === 'einladen') { const an = +m.an; if (!ZEITEN.includes(m.zeit) || !an || an === ich.id) return;
       if (!(await befreundet(env, ich.id, an)) || (await gesperrt(env, ich.id, an))) return ws.send(JSON.stringify({ art: 'fehler', text: 'keinFreund' }));
       const l = await this.einladungen(), neu = { nr: zufall(6), von: ich, an, zeit: m.zeit, farbe: [0, 1].includes(m.farbe) ? m.farbe : -1, seit: Date.now() };
-      this.einl = l.filter(x => !(x.von.id === ich.id && x.an === an)).concat([neu]); await this.merke(); this.sag(an, { art: 'einladung', e: neu }); this.sag(ich.id, { art: 'eingeladen', e: neu }); return; }
+      this.einl = l.filter(x => !(x.von.id === ich.id && x.an === an)).concat([neu]); await this.merke(); this.sag(an, { art: 'einladung', e: neu });
+      if (!this.da(an)) await sendePush(env, an, 'einladung', ich.name, './#online', 'einladung' + ich.id); this.sag(ich.id, { art: 'eingeladen', e: neu }); return; }
     if (m.art === 'annehmen' || m.art === 'ablehnen' || m.art === 'zurückziehen') { const l = await this.einladungen(), e = l.find(x => x.nr === m.nr); if (!e) return ws.send(JSON.stringify({ art: 'fehler', text: 'weg' }));
       if ((m.art === 'zurückziehen' ? e.von.id : e.an) !== ich.id) return;
       if (m.art === 'annehmen' && !this.da(e.von.id)) return ws.send(JSON.stringify({ art: 'fehler', text: 'nichtDa', name: e.von.name }));

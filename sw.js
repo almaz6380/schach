@@ -1,7 +1,7 @@
 // Hilfsprogramm für den Betrieb ohne Internet: legt alle Dateien der App im Speicher des Handys ab.
 // Geöffnet wird immer die gespeicherte Fassung (schnell, auch im Flugmodus); im Hintergrund wird nachgeladen,
 // was sich geändert hat – das zeigt sich beim nächsten Öffnen. Bei neuen Dateien die VERSION erhöhen.
-const VERSION = 'schach-9';
+const VERSION = 'schach-10';
 const DATEIEN = ['./', 'index.html', 'aufgaben.js', 'eroeffnungen.js', 'lektionen.js', 'weisheiten.js', 'quiz.js', 'eroeffnungstraining.js', 'taktik.js', 'manifest.webmanifest',
   'lib/three.module.min.js', 'modelle/figuren.json', 'modelle/figuren.bin', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['en', 'es', 'fr', 'it', 'pt', 'tr', 'pl', 'ru', 'uk', 'zh', 'ja', 'ar', 'hi'].map(n => 'sprachen/' + n + '.js'),
@@ -19,3 +19,10 @@ self.addEventListener('fetch', e => {
     return (await neu) || new Response('Ohne Internet nicht verfügbar', { status: 503 });
   }));
 });
+
+// Benachrichtigungen vom eigenen Server (z. B. „Anna fordert dich heraus“), auch wenn die App zu ist
+self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch { d = { text: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titel || '♞ Schach', { body: d.text || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag, renotify: !!d.tag, data: { url: d.url || './' } })); });
+self.addEventListener('notificationclick', e => { e.notification.close(); const ziel = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { const f = l.find(c => c.url.startsWith(self.registration.scope));
+    if (f) { f.postMessage({ art: 'push', url: ziel }); return f.focus(); } return self.clients.openWindow(ziel); })); });

@@ -22,3 +22,5 @@ new_sqlite_classes = ["Lobby", "Partie"]
 # (Workers & Pages → schach → Settings → Variables and Secrets), nie hier hinein.
 [vars]
 ABSENDER = "Schach <chess@wellapps.app>"
+# Benachrichtigungen (Web Push): öffentlicher Schlüssel; der private ist das Secret VAPID_PRIVAT
+VAPID_OEFFENTLICH = "BEzB-zS80qg-emQj8n4l2xbVt5VyJ9WclFs3SB0xwJbRZCKI4Ob0SB1QRk8c2MESyw-2hIAneX-vWfhdzFDvBQA"
