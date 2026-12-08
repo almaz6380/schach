@@ -35,7 +35,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
 | `tests/regeln.test.js` | Regeln (Zählprobe), Varianten, Stufen, Erklär-Modus, Aufgaben – ohne Browser |
 | `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgaben, Uhr, Lernen, Erfolge, Flugmodus, Teilen, Sprachen |
-| `tests/online.test.js` | Server-Schnittstelle, Live-Partie, Konto im simulierten Handy. Lokal: in `server/` `npx wrangler dev`, dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev` |
+| `tests/online.test.js` | Server-Schnittstelle; zwei simulierte Handys: Konto, Freunde, Live-Partie, Gegnersuche, Rangliste, Chat, Blockieren. Lokal: in `server/` `npx wrangler dev`, dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev` |
 | `tests/sprachen.test.js` | Sucht alle Texte in `index.html` und prüft, dass jede Sprachdatei sie (mit denselben Platzhaltern) und alle Lektionen hat |
 | `bilder/` | Startseite, Tisch, Brett (8×8 und 6×6), Logo, Holzknopf, 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
@@ -82,12 +82,18 @@ Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBret
 | `starteTaktik`, `taktikZug`, `ENDSPIELE`, `starteEndspiel` | Taktik (Modus `taktik`, `sc_taktik`), Endspiele (Computer Stufe 10, `P.endspiel`, `sc_endspiel`). Training und Endspiele zählen nicht in Statistik/Erfolgen (`übung()`) |
 | `ERFOLGE`, `erfolg(id)` | 22 Abzeichen (`sc_erfolge`), Einblendung oben |
 | `partieLink`, `liesLink` | Partie teilen: `#p=<Variante>.<Seed>.<Züge zur Basis 36 mit ->[.<Stellung>]` |
+| `KONTO`, `rufe`, `strecke`, `sichere`/`übernimm` | Online-Konto (`sc_konto` = Name + Anmelde-Schlüssel, nie das Passwort), Aufruf der Schnittstelle, Passwort-Streckung (PBKDF2) auf dem Handy, Fortschritt sichern/vereinen |
+| `zeigeOnline`, `O` | Online-Seite `#online` (Ansichten anmelden/registrieren/vergessen/code/profil/suche/fordern/passwort/löschen) |
+| `L`, `verbindeLobby`, `lobbyNachricht` | Lobby-Verbindung: Einladungen (`#oPost`), Freundschaften, Gegnersuche (`L.sucht`), Herzschlag „ping“ alle 10 s |
+| `G`, `starteOnline`, `partieNachricht`, `onlineZug` | Live-Partie (Modus `online`, `sc_online` = laufende Partie): Server prüft Züge und führt die Uhr; Remis, Revanche, `onlineErgebnis`. Modus `ansicht` = alte Online-Partie ansehen |
+| `STICKER`, `zeigeChat`, `chatNachricht` | Chat `#chat`: Sticker per Nummer, Text (Fremde: `G.textAn` beide), Stumm/Blockieren/Melden |
 | `window.SC` | Für Tests: `info()`, `tippe`, `feldPunkt`, `neuePartie`, … |
 
 Schalter: `?start`, `?auto` (Computer spielt auch für dich), `?tempo=`, `?variante=normal|s960|huegel|drei|mini`,
 `?stufe=`, `?spielerStufe=`, `?seed=`, `?farbe=weiss|schwarz`, `?modus=computer|zwei`, `?ansicht=2d|3d`,
 `?tag=2026-12-07` (Datum der Aufgabe), `?analyse=` (Stellungen je Zug im Erklär-Modus), `?neu` (Speicher leeren),
-`?zeit=3+2|5|10` (Bedenkzeit), `?sprache=en` (Sprache), `?ohneSpeicher` (ohne Offline-Hilfsprogramm), Link `#p=…` (geteilte Partie).
+`?zeit=3+2|5|10` (Bedenkzeit), `?sprache=en` (Sprache), `?ohneSpeicher` (ohne Offline-Hilfsprogramm), Link `#p=…` (geteilte Partie),
+`?server=http://localhost:8787` (anderer Online-Server, z. B. lokal mit `wrangler dev`), Link `#freund=<Code>` (Einladungslink).
 Varianten-Namen für `?variante=` zusätzlich: `atom`, `raeuber`, `horde`.
 
 ## Arbeitsweise

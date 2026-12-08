@@ -206,6 +206,18 @@
   .opartie .wer { flex: 1; min-width: 0; } .opartie small { display: block; font-size: 12px; color: var(--leise); } .opartie .erg { font-weight: 700; } .erg.s { color: #7ee08f; } .erg.n { color: #ff9a7a; } .erg.r { color: var(--gold); }
   .osuche { font-family: var(--serif); font-size: 22px; text-align: center; color: #fbe7b0; } .osuche small { display: block; font-family: var(--sans); font-size: 13px; color: var(--leise); }
   body.ansicht #bRemis { display: none; }
+  #bChat { display: none; position: relative; } body.online:not(.ansicht) #bChat { display: block; }
+  #bChat .zähler { display: none; position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #d9534f; color: #fff; font: 700 11px/18px var(--sans); } #bChat.neu .zähler { display: block; }
+  #chat { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: none; flex-direction: column; gap: 8px; max-width: 560px; max-height: 82vh; margin: 0 auto; box-sizing: border-box;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: linear-gradient(170deg, rgba(60,38,22,.99), rgba(24,14,8,.99)); box-shadow: 0 -10px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(227,189,111,.5); }
+  #chat.an { display: flex; } .ckopf { display: flex; align-items: center; justify-content: space-between; } .ckopf b { font-family: var(--serif); font-weight: 400; font-size: 18px; color: var(--gold); } .ckopf .kbtn { padding: 6px 10px; color: var(--gold); }
+  #chatListe { display: flex; flex-direction: column; gap: 5px; min-height: 70px; max-height: 28vh; overflow-y: auto; padding: 4px 2px; }
+  .cnach { align-self: flex-start; max-width: 82%; padding: 6px 11px; border-radius: 14px 14px 14px 4px; background: rgba(0,0,0,.42); font-size: 14px; line-height: 1.35; color: #efe2c8; text-align: start; overflow-wrap: anywhere; }
+  .cnach.ich { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: rgba(227,189,111,.24); } .cnach.st { font-size: 16px; } .cleer { font-size: 13px; color: var(--leise); text-align: center; margin: auto 0; }
+  #chatSticker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } #chatSticker button { padding: 7px 3px; font-family: var(--sans); font-size: 13px; }
+  #chatText { display: flex; flex-direction: column; gap: 6px; } .czeile { display: flex; gap: 6px; } .czeile input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; outline: none; font: inherit; font-size: 16px; color: #fbe7b0; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35); }
+  .czeile button.gold { margin: 0; padding: 8px 14px; } #chatText p { margin: 0; font-size: 12.5px; color: var(--leise); text-align: start; } #chatText .wahl { flex: none; }
+  .cschutz { display: flex; gap: 5px; } .cschutz .wahl { font-family: var(--sans); font-size: 12px; padding: 7px 4px; } #chatSperren.achtung { background: #8b2e22; color: #fff; }
   .rang canvas.oFigur { cursor: pointer; }
   .weisheit { padding: 11px 13px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); font-size: 14px; line-height: 1.45; color: #efe2c8; text-align: start; }
   .weisheit.heute { box-shadow: inset 0 0 0 1.5px var(--gold); } .weisheit small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
@@ -279,6 +291,7 @@
   <symbol id="iHut" viewBox="0 0 24 24"><path d="m2.5 9.5 9.5-5 9.5 5-9.5 5-9.5-5z"/><path d="M6.5 11.6V16c1.6 1.6 3.4 2.3 5.5 2.3s3.9-.7 5.5-2.3v-4.4M21.5 9.5V15"/></symbol>
   <symbol id="iMehr" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
   <symbol id="iWelt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5M12 3.5C9.6 5.9 8.6 8.8 8.6 12s1 6.1 3.4 8.5"/></symbol>
+  <symbol id="iChat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.3h5"/></symbol>
   <symbol id="iZwei" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.4 2.7-5.2 5.5-5.2s4.9 1.8 5.5 5.2M14.6 14.2c.6-.3 1.2-.4 1.9-.4 2.3 0 4 1.5 4.5 4.7"/></symbol>
   <symbol id="iUhr" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2M10 2.8h4M12 2.8v2.7"/></symbol>
   <symbol id="iBuch" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></symbol>
@@ -298,6 +311,7 @@
     <button class="holz" id="bDreh"><svg class="ik"><use href="#iDreh"/></svg><small data-t>Drehen</small></button>
     <button class="holz" id="bTeilen"><svg class="ik"><use href="#iTeilen"/></svg><small data-t>Teilen</small></button>
     <button class="holz" id="bRemis"><b class="halb">½</b><small data-t>Remis</small></button>
+    <button class="holz" id="bChat"><svg class="ik"><use href="#iChat"/></svg><small data-t>Chat</small><b class="zähler"></b></button>
     <button class="holz" id="bAufgeben"></button>
   </div>
   <div id="schule">
@@ -442,6 +456,13 @@
   <button class="holz klein" id="statZurück" data-t>Zurück</button>
 </div></div>
 <div id="toast"></div>
+<div id="chat">
+  <div class="ckopf"><b id="chatTitel"></b><button class="kbtn" id="chatZu" aria-label="Schließen">✕</button></div>
+  <div id="chatListe"></div>
+  <div id="chatSticker"></div>
+  <div id="chatText"></div>
+  <div class="cschutz"><button class="wahl" id="chatStumm"></button><button class="wahl" id="chatSperren"></button><button class="wahl" id="chatMelden"></button></div>
+</div>
 <div id="oPost"><div id="oPostText"></div><div id="oPostKnöpfe"></div></div>
 <div id="aufnahme"><span data-t>● Aufnahme läuft …</span></div>
 
@@ -1608,7 +1629,7 @@ $('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'online')
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
 
 /* ---------- Menü ---------- */
-function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz', 'online']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz', 'online', 'chat']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
 /* ---------- Startseite ---------- */
 // Kleines Brett für Karten der Startseite; dreh = von Schwarz aus gesehen
 function miniBrett(cv, st, dreh) { const w = st.v.w, h = st.v.h, c = cv.getContext('2d'), q = cv.width / w; c.clearRect(0, 0, cv.width, cv.height);
@@ -2088,6 +2109,43 @@ function zeigeOnlinePartie(p) { const ich = meineId(), farbe = p.weiss === ich ?
   for (const f of ['online', 'lernen', 'liste']) $(f).classList.remove('an');
   neuePartie({ modus: 'ansicht', vname: 'normal', seed: 1, farbe, züge: p.züge }); P.ende = { sieger: p.sieger, grund: p.grund, gewertet: true, d: farbe ? p.ds : p.dw, ansicht: true }; aktualisiere(); zeigeErgebnis(); }
 
+/* ---------- Online: Chat in der Partie ---------- */
+// Sticker: gesendet wird nur die Nummer, jedes Handy zeigt sie in seiner Sprache. Freier Text: unter Freunden sofort, bei Fremden erst, wenn beide ihn erlauben.
+const STICKER = [['🍀', tx('Viel Glück!')], ['👍', tx('Guter Zug!')], ['😱', tx('Oh nein!')], ['🤔', tx('Hmm …')], ['😮', tx('Wow!')], ['😅', tx('Ups!')],
+  ['⏱️', tx('Ich überlege noch …')], ['½', tx('Remis?')], ['🙏', tx('Danke!')], ['🤝', tx('Gutes Spiel!')], ['🔁', tx('Revanche?')], ['👋', tx('Tschüss!')]];
+const textErlaubt = () => G && (G.freunde || (G.textAn[0] && G.textAn[1]));
+function chatNachricht(m) { const ich = P.farbe; if (G.stumm && m.von !== ich) return; G.chat.push(m); if (G.chat.length > 100) G.chat.shift();
+  if (m.von !== ich) { const text = m.sticker != null ? (STICKER[m.sticker] || ['', ''])[0] + ' ' + (STICKER[m.sticker] || ['', ''])[1] : m.text;
+    if (!$('chat').classList.contains('an')) { G.neu++; toast(P.spieler[m.von].name + ': ' + text, 3000); } else ton('zug'); }
+  zeigeChat(); zeigeZähler(); }
+function zeigeZähler() { const b = $('bChat'), n = G && !G.stumm ? G.neu : 0; b.classList.toggle('neu', n > 0); b.querySelector('.zähler').textContent = n > 9 ? '9+' : n || ''; const e = $('eChat'); if (e) e.textContent = tx('Chat') + (n ? ` (${n})` : ''); }
+function öffneChat() { if (!G || !G.gegner) return; G.neu = 0; zeigeZähler(); zeigeChat(); $('chat').classList.add('an'); const l = $('chatListe'); l.scrollTop = l.scrollHeight; }
+function schließeChat() { $('chat').classList.remove('an'); }
+function zeigeChat() { if (!G || !G.gegner) return; const geg = G.gegner.name, ich = P.farbe;
+  $('chatTitel').textContent = tx('Chat mit {0}', geg);
+  $('chatListe').innerHTML = G.chat.length ? G.chat.map(m => m.sticker != null ? `<div class="cnach st${m.von === ich ? ' ich' : ''}">${(STICKER[m.sticker] || ['?', ''])[0]} ${esc((STICKER[m.sticker] || ['', ''])[1])}</div>` : `<div class="cnach${m.von === ich ? ' ich' : ''}">${esc(m.text)}</div>`).join('')
+    : `<p class="cleer">${tx(G.stumm ? 'Stummgeschaltet – du siehst nichts von {0}.' : 'Noch keine Nachrichten. Schick einen Sticker!', geg)}</p>`;
+  const l = $('chatListe'); l.scrollTop = l.scrollHeight;
+  if (!$('chatSticker').children.length) { $('chatSticker').innerHTML = STICKER.map(([e, t], i) => `<button class="wahl" data-s="${i}">${e} ${esc(t)}</button>`).join('');
+    $('chatSticker').onclick = ev => { const b = ev.target.closest('button'); if (b) partieSende({ art: 'sticker', nr: +b.dataset.s }); }; }
+  const el = $('chatText');
+  if (textErlaubt()) { if (!$('chatEingabe')) { el.innerHTML = `<div class="czeile"><input id="chatEingabe" type="text" maxlength="200" autocomplete="off" placeholder="${tx('Nachricht …')}"><button class="gold" id="chatSenden">${tx('Senden')}</button></div>`;
+      const senden = () => { const i = $('chatEingabe'), t = i.value.trim(); if (!t) return; if (partieSende({ art: 'text', text: t.slice(0, 200) })) i.value = ''; };
+      $('chatSenden').onclick = senden; $('chatEingabe').onkeydown = e => { if (e.key === 'Enter') senden(); }; } }
+  else { const meins = G.textAn[ich], seins = G.textAn[ich ^ 1];
+    el.innerHTML = `<div class="czeile"><p style="flex:1">${tx('Mit Fremden gehen erst nur Sticker. Freien Text gibt es, wenn ihr beide ihn erlaubt.')}<br>${meins ? tx('Du hast Text erlaubt – {0} noch nicht.', esc(geg)) : seins ? tx('{0} möchte Text schreiben.', esc(geg)) : ''}</p><button class="wahl${meins ? ' an' : ''}" id="chatErlauben">${tx(meins ? 'Text erlaubt' : 'Text erlauben')}</button></div>`;
+    $('chatErlauben').onclick = () => partieSende({ art: 'textAn', an: !meins }); }
+  $('chatStumm').textContent = tx(G.stumm ? 'Stumm aus' : 'Stummschalten'); $('chatStumm').classList.toggle('an', !!G.stumm);
+  $('chatSperren').textContent = tx(G.gesperrt ? 'Blockiert' : G.sperrenBald ? 'Wirklich blockieren?' : 'Blockieren'); $('chatSperren').classList.toggle('achtung', !!G.sperrenBald && !G.gesperrt); $('chatSperren').disabled = !!G.gesperrt;
+  $('chatMelden').textContent = tx(G.gemeldet ? 'Gemeldet' : 'Melden'); $('chatMelden').disabled = !!G.gemeldet; }
+$('bChat').onclick = öffneChat; $('chatZu').onclick = schließeChat;
+$('chatStumm').onclick = () => { G.stumm = !G.stumm; if (G.stumm) { G.chat = G.chat.filter(m => m.von === P.farbe); G.neu = 0; } zeigeChat(); zeigeZähler(); };
+$('chatSperren').onclick = async () => { if (!G || G.gesperrt) return; if (!G.sperrenBald) { G.sperrenBald = true; zeigeChat(); setTimeout(() => { if (G) { G.sperrenBald = false; zeigeChat(); } }, 4000); return; }
+  try { await rufe('sperren', { id: G.gegner.id }); G.gesperrt = true; G.stumm = true; G.chat = G.chat.filter(m => m.von === P.farbe); toast(tx('{0} ist blockiert: keine Einladungen, keine gemeinsame Gegnersuche, kein Chat mehr.', G.gegner.name), 4000); ladeFreunde(); zeigeChat(); zeigeZähler(); }
+  catch (e) { toast(fehlerText(e)); } };
+$('chatMelden').onclick = async () => { if (!G || G.gemeldet) return; const verlauf = G.chat.map(m => (m.von === P.farbe ? 'ICH' : P.spieler[m.von].name) + ': ' + (m.sticker != null ? '[Sticker ' + m.sticker + ']' : m.text)).slice(-30).join('\n');
+  try { await rufe('melden', { id: G.gegner.id, partie: G.id, text: verlauf }); G.gemeldet = true; toast(tx('Danke! Wir schauen uns das an.'), 3000); zeigeChat(); } catch (e) { toast(fehlerText(e)); } };
+
 /* ---------- Online: Live-Partie ---------- */
 // G = die laufende Online-Partie: eigene WebSocket-Verbindung; der Server prüft jeden Zug und führt die Uhr
 let G = null;
@@ -2101,7 +2159,7 @@ function verbindePartie() { const g = G; if (!g || g.zu || !KONTO) return; let w
 const partieSende = o => { if (G && G.ws && G.ws.readyState === 1) { G.ws.send(JSON.stringify(o)); return true; } toast(tx('Keine Verbindung – ich verbinde neu …')); return false; };
 function uhrSetzen(rest) { if (P.uhr && rest) { P.uhr.rest = rest.slice(); P.uhr.seit = performance.now(); zeigeUhr(); } }
 function partieNachricht(m) {
-  if (m.art === 'zustand') { G.ich = m.ich; G.gegner = m.ich ? m.weiss : m.schwarz; G.remis = m.remis; G.revanche = m.revanche || [false, false]; G.ende = m.ende;
+  if (m.art === 'zustand') { G.ich = m.ich; G.gegner = m.ich ? m.weiss : m.schwarz; G.freunde = !!m.freunde; G.textAn = m.textAn || [false, false]; G.chat = G.chat || []; G.neu = G.neu || 0; G.remis = m.remis; G.revanche = m.revanche || [false, false]; G.ende = m.ende;
     if (m.ende && (G.still || (P.onlineId === m.id && P.ende))) { if (G.still) { G.zu = true; try { G.ws.close(); } catch {} lager.schreib('online', null); } return; }
     if (P.modus !== 'online' || P.onlineId !== m.id || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) {
       P.spieler = [m.weiss, m.schwarz];
@@ -2117,7 +2175,10 @@ function partieNachricht(m) {
   if (m.art === 'gegnerWeg') { G.weg = Date.now(); return aktualisiere(); }
   if (m.art === 'gegnerDa') { G.weg = 0; return aktualisiere(); }
   if (m.art === 'revanche') { G.revanche[m.von] = true; if (m.von !== P.farbe) toast(tx('{0} möchte eine Revanche', P.spieler[m.von].name), 3000); if ($('ergebnis').classList.contains('an')) onlineErgebnis(P.ende); return; }
-  if (m.art === 'partie') { G.zu = true; try { G.ws.close(); } catch {} starteOnline(m.id); } }
+  if (m.art === 'chat') return chatNachricht(m);
+  if (m.art === 'textAn') { G.textAn = m.textAn; return zeigeChat(); }
+  if (m.art === 'fehler' && m.text === 'textAus') return toast(tx('Freier Text ist noch aus – nur Sticker.'));
+  if (m.art === 'partie') { G.zu = true; try { G.ws.close(); } catch {} schließeChat(); starteOnline(m.id); } }
 function onlineKlein() { if (!G) return ''; let k = tx('Online') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5');
   if (!P.ende && !G.verbunden) k = tx('Verbindung weg – ich verbinde neu …'); else if (!P.ende && G.weg) k = tx('{0} ist weg – noch {1} s, dann hast du gewonnen', P.spieler[P.farbe ^ 1].name, Math.max(0, 60 - Math.round((Date.now() - G.weg) / 1000)));
   else if (!P.ende && P.züge.length < 2) k += ' · ' + tx('die Uhr startet nach dem ersten Zug'); return k; }
@@ -2130,7 +2191,7 @@ function zeigeRemis() { const b = $('bRemis'), angebot = G && G.remis === (P.far
   b.querySelector('small').textContent = tx(angebot ? 'Annehmen' : G && G.remis === P.farbe ? 'Angeboten' : 'Remis'); }
 $('bRemis').onclick = () => { if (!onlineLäuft()) return; if (G.remis === (P.farbe ^ 1)) return partieSende({ art: 'remis' }); if (G.remis === P.farbe) return;
   if (P.züge.length < 2) return toast(tx('Remis geht erst nach dem ersten Zug.')); partieSende({ art: 'remis' }); };
-function onlineEnde(e, rest) { if (P.ende && P.ende.online) return; uhrSetzen(rest); G.ende = e; G.remis = -1; lager.schreib('online', null); P.lauf++; schließePost();
+function onlineEnde(e, rest) { if (P.ende && P.ende.online) return; uhrSetzen(rest); G.ende = e; G.remis = -1; lager.schreib('online', null); P.lauf++; schließePost(); schließeChat();
   if (KONTO && KONTO.ich && e.gewertet) { KONTO.ich.wertung += P.farbe ? e.ds : e.dw; KONTO.ich.partien++; lager.schreib('konto', KONTO); }
   beende({ sieger: e.sieger, grund: e.grund, online: true, d: P.farbe ? e.ds : e.dw, gewertet: e.gewertet }); zeigeRemis(); }
 function onlineErgebnis(e) { const ich = e.sieger < 0 ? 0 : e.sieger === P.farbe ? 1 : -1, geg = P.spieler[P.farbe ^ 1];
@@ -2142,6 +2203,7 @@ function onlineErgebnis(e) { const ich = e.sieger < 0 ? 0 : e.sieger === P.farbe
   const wil = G && G.revanche[P.farbe], er = G && G.revanche[P.farbe ^ 1];
   const r = knopf(wil ? tx('Warte auf {0} …', geg.name) : er ? tx('Revanche annehmen') : tx('Revanche'), 'gross', () => { if (partieSende({ art: 'revanche' })) { G.revanche[P.farbe] = true; onlineErgebnis(e); } }, 'eRevanche'); r.disabled = !!wil;
   if (P.züge.length >= 2) knopf(tx('Partie erklären'), 'klein', erkläre, 'eErklär');
+  knopf(tx('Chat') + (G && G.neu ? ` (${G.neu})` : ''), 'klein', öffneChat, 'eChat');
   if (geg && geg.id && O.freunde && !O.freunde.some(f => f.id === geg.id)) knopf(tx('Als Freund hinzufügen'), 'klein', async ev => { const b = ev.target; b.disabled = true;
     try { const o = await rufe('freund', { id: geg.id }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', o.freund.name) : tx('Anfrage an {0} geschickt', o.freund.name), 3000); ladeFreunde(); } catch (x) { b.disabled = false; toast(fehlerText(x)); } }, 'eFreund');
   knopf(tx('Online'), 'klein', () => { zumMenü(); zeigeOnline('profil'); }, 'eOnline'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü');

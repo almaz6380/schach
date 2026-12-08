@@ -29,7 +29,8 @@ Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:876
 Reiter „Online“: Konto mit Name und Passwort (keine E-Mail), Wiederherstellungs-Code, Fortschritt auf jedem Handy.
 Freunde per Name oder Einladungslink, herausfordern und live spielen (Uhr, Remis, Aufgeben, Revanche).
 „Gegner suchen“ findet Fremde mit ähnlicher Wertung (Elo, Start 1200). Rangliste, Bilanz gegen jeden Freund, letzte Partien mit Erklär-Modus.
-Der Server ist selbst geschrieben (`server/`) und läuft kostenlos bei Cloudflare. Chat folgt.
+Chat in der Partie mit Stickern (in jeder Sprache) und Text – bei Fremden erst, wenn beide ihn erlauben; Stummschalten, Blockieren, Melden.
+Der Server ist selbst geschrieben (`server/`) und läuft kostenlos bei Cloudflare.
 
 ## Bedienung
 - Figur antippen, dann Zielfeld antippen. Im flachen Brett geht auch Ziehen mit dem Finger.

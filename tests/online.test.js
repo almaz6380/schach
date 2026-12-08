@@ -48,7 +48,7 @@ let fehler = 0; const ok = (b, t) => { if (b) console.log('  ✓ ' + t); else { 
 async function handys() {
   const { chromium } = require('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const U = APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S), fehlerSeite = [];
-  const neu = async (hash) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
+  const neu = async (hash, loc) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: loc || 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
   const p = await neu(), name = 'Handy' + Math.floor(Math.random() * 1e6), fehlt = q => q.waitForFunction(() => document.getElementById('oFehler').textContent);
   await p.click('#tOnline'); ok(await p.isVisible('#oRAn'), 'Online-Seite zeigt Anmelden/Registrieren');
   await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
@@ -68,6 +68,7 @@ async function handys() {
   await q.context().setOffline(true); await q.click('#oZurück'); await q.click('#tOnline'); ok((await q.textContent('#oInhalt')).includes('Internet'), 'ohne Internet: freundlicher Hinweis');
   await freundePartie(b, neu);
   await fremdePartie(b, neu);
+  await chatPartie(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -143,6 +144,34 @@ async function fremdePartie(b, neu) {
   await w.click('.opartie'); await w.waitForSelector('#ergebnis.an'); ok(await w.evaluate(() => SC.P.modus === 'ansicht' && SC.P.züge.length === 4), 'Partie öffnet sich zum Ansehen');
   await w.click('#eErklär'); await w.waitForFunction(() => document.body.classList.contains('rück'), null, { timeout: 60000 }); await w.screenshot(bild('48-erklaert')); ok(true, '„Partie erklären“ läuft');
   ok(await w.evaluate(() => SC.lager.lies('statistik', null) === null), 'Online-Partien zählen nicht in die Statistik gegen den Computer');
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
+}
+// Etappe 4: Chat – Sticker übersetzt, Text bei Fremden erst nach beidseitigem Erlauben, Filter, Stumm, Melden, Blockieren
+async function chatPartie(b, neu) {
+  const r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oWeiter'); await p.click('#oWeiter'); await p.waitForSelector('#oSuchen'); };
+  const A = await neu(), B = await neu('', 'en-US'); await reg(A, 'Emil' + r); await reg(B, 'Fina' + r);
+  await A.click('#oSuchen'); await B.click('#oSuchen'); for (const p of [A, B]) await p.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv && SC.online() && SC.online().gegner, null, { timeout: 15000 });
+  await A.click('#bChat'); await A.waitForSelector('#chat.an'); ok(!(await A.$('#chatEingabe')), 'Fremde: zuerst nur Sticker, kein Textfeld');
+  await A.click('#chatSticker [data-s="1"]'); await B.waitForFunction(() => document.getElementById('bChat').classList.contains('neu'), null, { timeout: 5000 }); ok((await B.textContent('#bChat .zähler')) === '1', 'Sticker kommt an: Zähler am Chat-Knopf');
+  await B.click('#bChat'); const soll = await B.evaluate(() => (window.SPRACHEN && SPRACHEN.en && SPRACHEN.en['Guter Zug!']) || 'Guter Zug!');
+  ok(soll !== 'Guter Zug!' && (await B.textContent('#chatListe')).includes(soll), 'Sticker erscheint beim englischen Handy auf Englisch: ' + soll);
+  await B.evaluate(() => SC.online().ws.send(JSON.stringify({ art: 'text', text: 'hallo' }))); await A.waitForTimeout(700); ok(!(await A.textContent('#chatListe')).includes('hallo'), 'Server lässt freien Text vor dem Erlauben nicht durch');
+  await A.click('#chatErlauben'); await B.waitForFunction(() => SC.online().textAn.some(x => x), null, { timeout: 5000 });
+  ok(!(await B.$('#chatEingabe')), 'nur einer hat erlaubt: noch kein Textfeld'); await B.click('#chatErlauben'); for (const p of [A, B]) await p.waitForSelector('#chatEingabe', { timeout: 5000 }); ok(true, 'beide erlauben: Textfeld da');
+  await A.fill('#chatEingabe', 'Viel Spaß, du Arschloch'); await A.press('#chatEingabe', 'Enter'); await B.waitForFunction(() => /Viel Spaß/.test(document.getElementById('chatListe').textContent), null, { timeout: 5000 });
+  ok((await B.textContent('#chatListe')).includes('Viel Spaß, du *********'), 'Text kommt an, Schimpfwort durch Sternchen ersetzt'); await A.screenshot(bild('49-chat'));
+  await B.click('#chatStumm'); await A.click('#chatSticker [data-s="4"]'); await B.waitForTimeout(800); ok(!(await B.$('#chatListe .cnach')), 'stummgeschaltet: keine Nachrichten mehr');
+  await B.click('#chatMelden'); await B.waitForFunction(() => document.getElementById('chatMelden').disabled, null, { timeout: 5000 }); ok(true, 'Melden angenommen');
+  await B.click('#chatSperren'); ok(!(await B.evaluate(() => document.getElementById('chatSperren').disabled)), 'Blockieren fragt erst nach'); await B.click('#chatSperren');
+  await B.waitForFunction(() => document.getElementById('chatSperren').disabled, null, { timeout: 5000 }); ok(true, 'blockiert');
+  await A.click('#chatSticker [data-s="0"]'); await A.click('#chatZu'); await B.click('#chatZu'); await B.click('#bAufgeben'); await B.click('#bAufgeben'); for (const p of [A, B]) await p.waitForSelector('#ergebnis.an', { timeout: 10000 });
+  ok(!(await A.$('#chat.an')), 'Partie zu Ende: Chat schließt sich');
+  for (const p of [A, B]) { await p.click('#eOnline'); await p.waitForSelector('#oSuchen'); } await A.click('#oSuchen'); await B.click('#oSuchen'); await A.waitForTimeout(5000);
+  ok(!(await A.evaluate(() => SC.P.modus === 'online' && SC.P.aktiv && !SC.P.ende)), 'nach dem Blockieren findet die Gegnersuche die beiden nicht zusammen');
+  await A.click('#oSuchAbbr'); await B.click('#oSuchAbbr');
+  const fr = await A.evaluate(async n => { const k = SC.lager.lies('konto'); const r = await fetch(SC.SERVER + '/api/freund', { method: 'POST', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ name: n }) }); return r.status; }, 'Fina' + r);
+  ok(fr === 403, 'nach dem Blockieren keine Freundschaftsanfrage möglich');
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke(k.name, 'geheim1') }) }); });
 }
 function ende() { console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung'); process.exit(fehler ? 1 : 0); }

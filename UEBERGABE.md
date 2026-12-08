@@ -65,11 +65,18 @@ Herausfordern (Bedenkzeit, Farbe), Einladung als Fenster oben, Live-Partie als M
 Remis anbieten/annehmen, Aufgeben mit zweimal Tippen, Revanche mit getauschten Farben, Wiederverbinden auch nach App-Neustart über `sc_online`).
 Herzschlag: Handy schickt alle 10 s „ping“; 30 s still = weg, nach 60 s weg verliert man.
 **Etappe 3 fertig:** „Gegner suchen“ (3+2/5/10, Wertungsfenster wächst), „Als Freund hinzufügen“ nach Partien gegen Fremde,
-Rangliste (Freunde/Alle + eigener Platz), Bilanz je Freund, letzte Online-Partien ansehen und erklären (Modus `ansicht`, zählt nirgends). Chat folgt in Etappe 4.
+Rangliste (Freunde/Alle + eigener Platz), Bilanz je Freund, letzte Online-Partien ansehen und erklären (Modus `ansicht`, zählt nirgends).
+**Etappe 4 fertig:** Chat in der Partie (Knopf „Chat“ mit Zähler): 12 Sticker (nur die Nummer geht über den Server, jedes Handy zeigt seine Sprache),
+freier Text bis 200 Zeichen – unter Freunden sofort, bei Fremden erst wenn beide „Text erlauben“ –, Schimpfwort-Filter auf dem Server,
+Stummschalten (nur am eigenen Handy), Blockieren (`/api/sperren`: keine Anfragen, Einladungen, gemeinsame Gegnersuche), Melden (Tabelle `meldung`
+mit Chatverlauf; ansehen z. B. mit `npx wrangler d1 execute schach --remote --command "SELECT * FROM meldung"` im Ordner `server/`).
+Chat wird nicht gespeichert. **Damit ist „Online spielen“ komplett.**
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
-3. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), online gegen Freunde, schönere Bilder für Marmor/Ebenholz.
+3. **Online mit echten Freunden ausprobieren:** Mobilfunk, App im Hintergrund (nach 60 s weg = verloren), Einladungslink über WhatsApp.
+   Gemeldete Chats ab und zu ansehen (siehe Abschnitt 8). Gratis-Kontingent von Cloudflare reicht für kleine Runden; bei vielen Spielern prüfen.
+4. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), Online-Varianten (Schach 960 …), Push-Nachrichten (bräuchte Schlüssel), schönere Bilder für Marmor/Ebenholz.
