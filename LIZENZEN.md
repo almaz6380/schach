@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | `lib/three.module.min.js` | three.js r170 (aus dem Projekt „Arena“) | MIT, siehe `lib/LICENSE-three.txt` |
 | Bilder in `bilder/` und `icons/` (Startseite, Tisch, Brett, Figuren, Logo, Holzknopf, Symbol) | vom User mit Bild-KI erzeugt, Vorlagen in `bilder/vorlagen/`, aufbereitet mit `werkzeug/schneide.py` | eigen |
+| Kopfbilder `bilder/kopf-*.webp` | aus der eigenen 3D-Ansicht der App gerendert (`werkzeug/bilder-3d.mjs`) | eigen |
 | `modelle/figuren.bin` (Formen der 3D-Figuren) | „Chess Set“ von Riley Queen, https://polyhaven.com/a/chess_set – nur die Formen, eigene Farben | CC0 (gemeinfrei) |
 | Goldringe, Ersatz-Figuren solange die Formen laden | im Code gezeichnet | eigen |
 | Schachregeln, Computer-Gegner, Erklär-Modus | selbst geschrieben | eigen |

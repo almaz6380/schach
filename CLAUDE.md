@@ -43,19 +43,22 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `modelle/figuren.bin`, `.json` | 3D-Formen der sechs Figuren (Poly Haven „Chess Set“, CC0), gemacht mit `werkzeug/baue-figuren.mjs <chess_set_1k.gltf>` |
 | `lib/`, `icons/`, `manifest.webmanifest` | three.js, Symbol, Startbildschirm |
 
-## Aussehen „Modern & kräftig“ (von Ragnar am 09.12. gewählt, ersetzt „Holz & Gold“)
-Nur hell: Seite `--grund` #F3F5F7, Karten `--fläche` weiß mit feinem Schatten `--schatten`, Linien `--linie`, Text `--elfenbein` (#14181F), leise `--leise`, Akzent Grün `--gold` #1FA463 (`--gold2` #168A52), Rot `--rot`.
-Die alten Variablennamen (gold, elfenbein) sind geblieben, damit Regeln und JS gleich bleiben. Keine Verläufe, keine Text-Schatten, keine Hintergrundbilder.
+## Aussehen „Mitternacht & Glas“ (von Ragnar am 09.12. abends gewählt: Galerie-Design 1 + Brett von Design 4, Variante A „3D-Figuren“)
+Dunkel: Grund `--grund` #0F172A, Karten aus Glas `--fläche` rgba(30,41,59,.5) mit `backdrop-filter: var(--glas-blur)` und Rand `--glas-rand`, Linien `--linie`, Text `--elfenbein` (#F1F5F9), leise `--leise` (#94A3B8),
+Akzent Bernstein `--gold` #F59E0B (`--gold2` #D97706) mit dunkler Schrift `--auf-akzent`, Rot `--rot`. Brett „Modern“ in Klassik-Farben `--feld-hell` #F0D9B5 / `--feld-dunkel` #B58863 (JS liest sie mit `CSSV()`).
+Die alten Variablennamen (gold, elfenbein) sind geblieben, damit Regeln und JS gleich bleiben. Die Glas-Regeln stehen gesammelt am Ende des `<style>`; ohne `backdrop-filter` gibt es deckend `--fläche-voll`.
+Hintergrund liegt in `body::before`; `#menü` und `.seite` sind durchsichtig, darum versteckt die Klasse `body.menüAn`/`body.seiteAn` (gesetzt per MutationObserver) das Brett darunter.
+Kopfbilder `bilder/kopf-start|akademie|online.webp` stammen aus der eigenen 3D-Ansicht: neu bauen mit `node werkzeug/bilder-3d.mjs` (App lokal auf Port 8766, Nachbearbeitung `werkzeug/bilder-3d-nach.py`).
 Einblendungen (`toast()`) erscheinen oben unter der Kopfzeile, ein Tipp schließt sie; sie dürfen nie Knöpfe verdecken. Schrift „Rund & kräftig“ (vom User am 07.12. gewählt): Nunito aus `schrift/` (Latein, Latein-Erweiterung, Kyrillisch), `--serif` = SchriftH (800, Überschriften, Knöpfe), `--sans` = SchriftT (700, Text). Für CJK, Arabisch und Hindi nimmt das Handy seine eigene Schrift. Knöpfe: Klasse `holz`
-(flacher weißer Knopf, Name ist historisch), `button.gold` = grüner Hauptknopf, `.wahl`/`.wahl.an` = Auswahl grau/grün. Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
+(Glas-Knopf, Name ist historisch), `button.gold` = Bernstein-Hauptknopf, `.wahl`/`.wahl.an` = Auswahl Glas/Bernstein. Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
 3D: `Ansicht3D` lädt `modelle/figuren.*` (`this.modell`), Material Elfenbein/Ebenholz mit Lack, Goldringe nach Tabelle `RINGE`, warme Spiegelungen über `PMREMGenerator`. `BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
 Startseite `#menü` (vom User am 07.12. nach dem Vorbild großer Schach-Apps gewünscht):
 Kopfleiste (Logo, Serie `#kSerie`, Erfolge `#sErfolge`, Zahnrad `#sEinst`), wischbare Karten `#karten` (Tages-Aufgabe mit kleinem Brett,
 Aufgaben auf Zeit, Schachschule), `#weiter` (Partie fortsetzen), Kacheln `#kacheln`, „Letzte Partien“ `#verlauf` (`sc_verlauf`),
-unten fest: grüner Knopf „Neue Partie“ `#mSpielen`, `#mZwei`, Leiste Spielen / Aufgaben / Lernen (`#mLernen`) / Mehr (`#mehr`).
+unten fest: Bernstein-Knopf „Neue Partie“ `#mSpielen`, `#mZwei`, Leiste Spielen / Aufgaben / Lernen (`#mLernen`) / Mehr (`#mehr`).
 `zeichneStartseite()` füllt alles, `miniBrett(canvas, stellung, dreh)` zeichnet die kleinen Bretter.
 Fenster: `#neu` (neue Partie), `#lernen`, `#liste` (Archiv, Lektionen, Erfolge), `#einst` (Brett, Ton, Vibration, Sprache), `#statistik`, `#geteilt`.
-Bretter `STILE` (flach = Vorgabe „Modern“ in #EEF2EE/#5BAE84, holz, marmor, ebenholz): flach, Marmor und Ebenholz zeichnet `maleBrett` selbst. Wer noch `holz` gespeichert hatte, bekam einmal `flach` (Merker `E.stilV`).
+Bretter `STILE` (flach = Vorgabe „Modern“ in den Klassik-Farben #F0D9B5/#B58863, holz, marmor, ebenholz): flach, Marmor und Ebenholz zeichnet `maleBrett` selbst. Wer noch `holz` gespeichert hatte, bekam einmal `flach` (Merker `E.stilV`).
 
 ## Aufbau von `index.html`
 | Baustein | Aufgabe |

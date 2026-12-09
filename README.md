@@ -17,7 +17,7 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 - **Außerdem:** Schachschule (14 Lektionen zum Mitmachen), Aufgaben-Archiv (156 Matt-Aufgaben), Aufgaben auf Zeit (3 Minuten),
   Tages-Aufgabe mit Serie. Auf Wunsch zeigt die Gefahren-Hilfe bedrohte Figuren rot.
 - **Schachuhr** (3+2, 5, 10 Minuten), **Statistik** je Stufe und Variante, **Eröffnungsnamen** während der Partie, **22 Erfolge**.
-- **Aussehen:** hell und modern, Akzentfarbe Grün. **Vier Bretter:** Modern (flach, Vorgabe), Holz & Gold, Marmor, Ebenholz. Vibration (nicht auf dem iPhone) und Klänge.
+- **Aussehen:** dunkles Mitternachtsblau mit Glas-Karten, Knöpfe in Bernstein, große 3D-Figuren-Bilder oben. Brett in klassischem Creme und Braun. **Vier Bretter:** Modern (flach, Vorgabe), Holz & Gold, Marmor, Ebenholz. Vibration (nicht auf dem iPhone) und Klänge.
 - **Teilen:** Partie als Link (der Empfänger spielt weiter oder sieht zu), Clip als Video im Hochformat (720×1280).
 
 ## Spielen

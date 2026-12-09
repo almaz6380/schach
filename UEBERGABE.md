@@ -32,7 +32,7 @@ Stufe 10 rechnet etwa eine halbe Sekunde je Zug (auf dem Testrechner; auf dem Ha
 ## 5. Neues Aussehen (07.12.)
 Der User fand das erste Design „eine Katastrophe“ und wählte **Edles Holz & Gold**. Er hat 8 Bilder erzeugt
 (Prompts siehe Verlauf; Vorlagen in `bilder/vorlagen/`). Eingebaut: Startseite mit Kaminzimmer-Bild und Logo,
-Aussehen seit 09.12.: hell, flach, Akzent Grün (Brett „Modern“ als Vorgabe; Holz, Marmor, Ebenholz wählbar), Elfenbein- und Ebenholz-Figuren.
+Aussehen seit 09.12. abends: „Mitternacht & Glas“ – dunkelblau, Glas-Karten, Akzent Bernstein, Kopfbilder aus der eigenen 3D-Ansicht (`werkzeug/bilder-3d.mjs`), Brett „Modern“ in Klassik-Farben als Vorgabe (Holz, Marmor, Ebenholz wählbar), Elfenbein- und Ebenholz-Figuren.
 3D-Figuren: Der User hat Tripo gekündigt. Stattdessen Formen aus dem freien Set „Chess Set“ (Poly Haven, CC0), in Elfenbein/Ebenholz mit Goldringen (364 KB).
 
 ## 6. Großer Ausbau (07.12., sechs Etappen)
