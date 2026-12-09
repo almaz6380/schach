@@ -197,7 +197,7 @@ async function freundePartie(b, neu) {
   await A.waitForSelector('[data-fordern]', { timeout: 8000 }); ok((await A.textContent('#oFreunde')).includes('gerade da'), 'Freund wird als „gerade da“ gezeigt');
   // Ben fordert Anna heraus (Ben Schwarz, 5 Min)
   await B.click('[data-fordern]'); await B.click('#oZeit [data-z="5"]'); await B.click('#oFarbe [data-c="1"]'); await B.screenshot(bild('40-herausfordern')); await B.click('#oLos');
-  await A.waitForSelector('#oPost.an', { timeout: 8000 }); await A.screenshot(bild('41-einladung')); ok((await A.textContent('#oPostText')).includes('Ben' + r), 'Einladung erscheint oben beim Freund');
+  await A.waitForSelector('#oPost.an', { timeout: 8000 }); await A.screenshot(bild('41-einladung')); ok(await A.evaluate(() => { SC.toast('Probe'); const t = document.getElementById('toast').getBoundingClientRect(), p = document.getElementById('oPost').getBoundingClientRect(); return t.top >= p.bottom; }), 'Einblendung liegt unter der Einladung, nicht über ihren Knöpfen'); ok((await A.textContent('#oPostText')).includes('Ben' + r), 'Einladung erscheint oben beim Freund');
   await A.click('#oPostKnöpfe .gold');
   for (const p of [A, B]) await p.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv, null, { timeout: 10000 });
   ok(await A.evaluate(() => SC.P.farbe) === 0 && await B.evaluate(() => SC.P.farbe) === 1, 'Partie startet auf beiden Handys mit den gewünschten Farben');

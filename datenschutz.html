@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a0f09">
+<meta name="theme-color" content="#F3F5F7">
 <title>Datenschutz – Schach</title>
 <link rel="icon" href="icons/icon-192.png">
 <style>
-  /* eigene Seite neben der App: gleiche Farben und Schrift (Nunito aus schrift/, nichts von fremden Servern) */
+  /* eigene Seite neben der App: gleiche Farben („Modern & kräftig“) und Schrift (Nunito aus schrift/, nichts von fremden Servern) */
   @font-face { font-family: 'SchriftH'; font-display: swap; src: url(schrift/nunito-latin-800.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
   @font-face { font-family: 'SchriftT'; font-display: swap; src: url(schrift/nunito-latin-700.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212; }
-  :root { --gold: #e3bd6f; --elfenbein: #f4e9d2; --leise: #c9b493; }
-  body { margin: 0; background: #1a0f09; color: var(--elfenbein); font: 16px/1.6 'SchriftT', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  :root { --gold: #1FA463; --gold2: #168A52; --elfenbein: #14181F; --leise: #5B6573; --linie: #E2E6EB; }
+  body { margin: 0; background: #F3F5F7; color: var(--elfenbein); font: 16px/1.6 'SchriftT', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 44rem; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) 1.2rem 4rem; }
-  h1, h2, h3 { font-family: 'SchriftH', Georgia, serif; color: var(--gold); line-height: 1.25; }
+  h1, h2, h3 { font-family: 'SchriftH', Georgia, serif; color: var(--elfenbein); line-height: 1.25; }
   h1 { font-size: 1.7rem; margin: .6rem 0 .4rem; } h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; } h3 { font-size: 1rem; margin: 1.3rem 0 .3rem; }
   p, li { color: var(--elfenbein); } .leise { color: var(--leise); font-size: .92rem; }
   ul { padding-inline-start: 1.2rem; } li { margin: .25rem 0; }
-  a { color: var(--gold); overflow-wrap: anywhere; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; } td, th { text-align: start; vertical-align: top; padding: .45rem .4rem; border-bottom: 1px solid rgba(227,189,111,.25); }
-  th { color: var(--gold); font-family: 'SchriftH', Georgia, serif; font-weight: normal; }
+  a { color: var(--gold2); overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; } td, th { text-align: start; vertical-align: top; padding: .45rem .4rem; border-bottom: 1px solid var(--linie); }
+  th { color: var(--gold2); font-family: 'SchriftH', Georgia, serif; font-weight: normal; }
   .leiste { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-  .leiste a { text-decoration: none; } .sprachen button { font: inherit; color: var(--elfenbein); background: rgba(18,10,5,.6); border: 1px solid rgba(227,189,111,.35); border-radius: 10px; padding: .3rem .8rem; cursor: pointer; }
-  .sprachen button.an { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; border-color: transparent; }
+  .leiste a { text-decoration: none; } .sprachen button { font: inherit; color: var(--elfenbein); background: #fff; border: 1px solid var(--linie); border-radius: 10px; padding: .3rem .8rem; cursor: pointer; }
+  .sprachen button.an { background: var(--gold); color: #fff; border-color: transparent; }
   section[hidden] { display: none; }
-  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid rgba(227,189,111,.25); font-size: .9rem; color: var(--leise); }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--linie); font-size: .9rem; color: var(--leise); }
 </style>
 </head>
 <body>
