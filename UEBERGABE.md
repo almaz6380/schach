@@ -84,6 +84,8 @@ Aufräumen nach Tests: alle Konten mit `@example.com` löschen mit `werkzeug/tes
 Tests: lokal `--var MAIL_TEST:1`; gegen den echten Server ein Secret `TEST_SCHLUESSEL` setzen und als Umgebungsvariable mitgeben, danach wieder löschen.
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 
+**Datenschutz (09.12.):** Eigene Seiten `datenschutz.html` und `impressum.html` (DE + EN, Sprache wie in der App), verlinkt in Einstellungen → Rechtliches, auf der Anmeldeseite (mit Hinweis „ab 14 Jahren“) und im Profil; der alte Datenschutz-Absatz in der App ist weg. Server: Login-Bremse (10 falsche Passwörter in 15 Min → 429), stündliches Aufräumen (`aufräumen()`: Mail-Codes, Fehlversuche, offene Meldungen nach 180 Tagen, beendetes Fernschach nach 30 Tagen, Konten ohne Nutzung nach 24 Monaten), Live-Partien werden 30 Tage nach Ende aus dem Durable Object gelöscht. Regeln für Claude: siehe CLAUDE.md „Datenschutz“. Die Meldungen sieht Josef in der App (Admin), nicht per Datenbank-Abfrage durch Claude.
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

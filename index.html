@@ -263,6 +263,8 @@
   .wahl small { display: block; font-family: var(--sans); font-size: 11px; opacity: .75; margin-top: 2px; }
   .wahl.an { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; box-shadow: 0 0 14px rgba(227,189,111,.35); }
   .wahl.an small { opacity: .85; }
+  a.wahl { display: block; text-decoration: none; text-align: center; } .oklein a, .orecht a { color: var(--gold); }
+  .orecht { margin: 12px 0 0; font-size: 13px; text-align: center; color: var(--leise); } .orecht a { padding: 6px 8px; }
   #wVariante .wahl:first-child, #wVariante .wahl:last-child:nth-child(even) { grid-column: 1 / 3; }
   #stufe { align-items: center; } #stufe button { flex: 0 0 52px; height: 46px; padding: 0; font-size: 26px; color: var(--gold); }
   #stText { flex: 1; font-family: var(--serif); font-size: 17px; } #stText small { display: block; font-family: var(--sans); font-size: 11px; color: var(--leise); }
@@ -459,6 +461,8 @@
   <div class="reihe"><button class="wahl" id="sTon"></button><button class="wahl" id="sVib"></button></div>
   <div class="titel" data-t>Sprache</div>
   <div class="gitter" id="wSprache"></div>
+  <div class="titel" data-t>Rechtliches</div>
+  <div class="reihe"><a class="wahl" href="datenschutz.html" target="_blank" rel="noopener" data-t>Datenschutz</a><a class="wahl" href="impressum.html" target="_blank" rel="noopener" data-t>Impressum</a></div>
   <button class="holz klein" id="einstZurück" data-t>Zurück</button>
 </div></div>
 <div id="erfolgBanner"><span class="sym"></span><span><small data-t>Erfolg freigeschaltet</small><b></b></span></div>
@@ -1922,7 +1926,7 @@ async function rufe(pfad, daten, methode) {
 async function strecke(pw) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('schach:konto'), iterations: 100000 }, k, 256);
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const FEHLER = { name: 'Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, _ - oder Punkt.', vergeben: 'Diesen Namen gibt es schon. Nimm einen anderen.', falsch: 'Name, E-Mail oder Passwort stimmt nicht.', netz: 'Keine Verbindung zum Server. Hast du Internet?', email: 'Bitte gib eine richtige E-Mail-Adresse ein.', emailvergeben: 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an oder nimm „Passwort vergessen?“.', code: 'Der Code stimmt nicht.', abgelaufen: 'Der Code ist abgelaufen. Lass dir einen neuen schicken.', zuoft: 'Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.', mail: 'Die Mail konnte gerade nicht verschickt werden. Versuch es später noch einmal.', gesperrt: 'Dieses Konto ist gesperrt, weil es gemeldet wurde.', zuviel: 'Du hast schon 30 Fernpartien. Spiel erst ein paar zu Ende.', freund: 'Fernschach geht nur mit Freunden.' };
+const FEHLER = { name: 'Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, _ - oder Punkt.', vergeben: 'Diesen Namen gibt es schon. Nimm einen anderen.', falsch: 'Name, E-Mail oder Passwort stimmt nicht.', netz: 'Keine Verbindung zum Server. Hast du Internet?', email: 'Bitte gib eine richtige E-Mail-Adresse ein.', emailvergeben: 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an oder nimm „Passwort vergessen?“.', code: 'Der Code stimmt nicht.', abgelaufen: 'Der Code ist abgelaufen. Lass dir einen neuen schicken.', zuoft: 'Zu viele Mails. Warte eine Stunde und versuch es dann noch einmal.', mail: 'Die Mail konnte gerade nicht verschickt werden. Versuch es später noch einmal.', gesperrt: 'Dieses Konto ist gesperrt, weil es gemeldet wurde.', zuviel: 'Du hast schon 30 Fernpartien. Spiel erst ein paar zu Ende.', freund: 'Fernschach geht nur mit Freunden.', versuche: 'Zu viele Versuche. Warte 15 Minuten und versuch es dann noch einmal.' };
 const fehlerText = (e, falsch) => e.message === 'falsch' && falsch ? falsch : FEHLER[e.message] ? tx(FEHLER[e.message]) : tx('Das hat nicht geklappt. Versuch es gleich noch einmal.');
 // Fortschritt sichern: Listen werden vereinigt, Zahlen das Größere, Texte (Datumsangaben) das Neuere
 function vereine(a, b) { if (a == null) return b; if (b == null) return a;
@@ -1970,7 +1974,9 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (O.ansicht === 'fordern') return zeigeFordern(el);
   zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; KONTO.email = o.email; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
     .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
-const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Die E-Mail brauchen wir nur für den Bestätigungs-Code und „Passwort vergessen“ – keine Werbung, keine Weitergabe. Die Mails verschickt der Dienst Resend (USA, mit EU-Standardvertragsklauseln). Schaltest du Benachrichtigungen ein, gehen sie verschlüsselt über den Push-Dienst deines Handys (Apple, Google oder Mozilla) – nur Name und Anlass. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.');
+// Datenschutzerklärung und Impressum liegen als eigene Seiten neben der App (datenschutz.html, impressum.html; DE + EN)
+const DSE_LINK = () => `<a href="datenschutz.html" target="_blank" rel="noopener">${tx('Datenschutzerklärung')}</a>`;
+const RECHT_LINKS = () => `<p class="orecht"><a href="datenschutz.html" target="_blank" rel="noopener">${tx('Datenschutz')}</a> · <a href="impressum.html" target="_blank" rel="noopener">${tx('Impressum')}</a></p>`;
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 const feld = (id, text, typ, auto, extra) => `<label for="${id}">${text}</label><input id="${id}" type="${typ}" autocomplete="${auto}" autocapitalize="off" spellcheck="false"${extra || ''}>`;
 const pwPrüf = (pw, pw2) => pw.length < 6 ? tx('Das Passwort braucht mindestens 6 Zeichen.') : pw !== pw2 ? tx('Die beiden Passwörter sind nicht gleich.') : '';
@@ -1984,12 +1990,13 @@ function zeigeAnmelden(el) { const a = ['anmelden', 'registrieren', 'vergessen']
     ${feld('oName', tx(a === 'registrieren' ? 'Name' : 'Name oder E-Mail'), 'text', 'username')}
     ${a === 'registrieren' ? feld('oEmail', tx('E-Mail'), 'email', 'email', ' inputmode="email"') : ''}
     ${a !== 'vergessen' ? feld('oPw', tx('Passwort'), 'password', a === 'anmelden' ? 'current-password' : 'new-password') : ''}
-    ${a === 'registrieren' ? feld('oPw2', tx('Passwort wiederholen'), 'password', 'new-password') + `<p class="oklein">${tx('Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.')}</p>` : ''}
+    ${a === 'registrieren' ? feld('oPw2', tx('Passwort wiederholen'), 'password', 'new-password') + `<p class="oklein">${tx('Wir schicken dir einen Code an diese E-Mail, damit wir wissen, dass sie dir gehört.')}</p>`
+      + `<p class="oklein" id="oRecht">${tx('Mit „Konto anlegen“ bestätigst du, dass du mindestens 14 Jahre alt bist. Was wir speichern und wie lange, steht in der {0}.', DSE_LINK())}</p>` : ''}
     <div class="ofehler" id="oFehler"></div>
     <button class="gold" id="oLos">${tx(a === 'anmelden' ? 'Anmelden' : a === 'registrieren' ? 'Konto anlegen' : 'Code schicken')}</button>
     ${a === 'anmelden' ? `<button class="olink" id="oVergessen">${tx('Passwort vergessen?')}</button>` : a === 'vergessen' ? `<button class="olink" id="oZurAn">${tx('Zurück zum Anmelden')}</button>` : ''}</div>
     <button class="holz klein" id="oGast">${tx('Ohne Konto weiterspielen (Gast)')}</button>
-    ${a === 'registrieren' ? `<p class="oklein" style="margin-top:10px">${DATENSCHUTZ()}</p>` : ''}`;
+    ${RECHT_LINKS()}`;
   if ($('oRAn')) { $('oRAn').onclick = () => zeigeOnline('anmelden'); $('oRNeu').onclick = () => zeigeOnline('registrieren'); }
   if ($('oVergessen')) $('oVergessen').onclick = () => zeigeOnline('vergessen'); if ($('oZurAn')) $('oZurAn').onclick = () => zeigeOnline('anmelden');
   $('oGast').onclick = () => { lager.schreib('gast', true); $('oZurück').click(); };
@@ -2080,7 +2087,7 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
     <div class="okarte"><p>${tx('Dein Fortschritt (Akademie, Aufgaben, Erfolge, Statistik) wird gesichert. Meldest du dich auf einem anderen Handy an, ist er dort auch.')}</p><p id="oGesichert">${tx('Zuletzt gesichert: {0}', ges)}</p><p>${tx('E-Mail: {0}', esc(verdeckt(KONTO.email)))}</p>
       <div class="oknöpfe"><button class="holz klein" id="oSichern">${tx('Jetzt sichern')}</button><button class="holz klein" id="oPasswort">${tx('Passwort ändern')}</button><button class="holz klein" id="oEmailNeu">${tx('E-Mail ändern')}</button><button class="holz klein" id="oAbmelden">${tx('Abmelden')}</button><button class="holz klein" id="oLöschen">${tx('Konto löschen')}</button></div>
       ${ich.admin ? `<button class="gold" id="oAdmin" style="margin-top:8px">${tx('Meldungen (Admin)')}</button>` : ''}</div>
-    <div class="ktitel"><span>${tx('Datenschutz')}</span></div><p class="oklein">${DATENSCHUTZ()}</p>`;
+    <div class="ktitel"><span>${tx('Datenschutz')}</span></div><p class="oklein">${tx('Was gespeichert wird, wie lange und wie du es löschst, steht in der {0}.', DSE_LINK())}</p>${RECHT_LINKS()}`;
   const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
   cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
   $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeProfil(el); };

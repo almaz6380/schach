@@ -45,6 +45,14 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
   ok(e1 === 401 && e3 === 200 && e3o.email === mail(n + 'neu') && (await api('anmelden', { wer: mail(n + 'neu'), geheim: g2 }))[0] === 200, 'E-Mail ändern: nur mit Passwort und Code an die neue Adresse');
   await api('sicherung', { daten: { lektionen: [1, 2] } }, a.schlüssel, 'PUT'); ok(JSON.stringify((await api('sicherung', null, a.schlüssel))[1].sicherung) === '{"lektionen":[1,2]}', 'Fortschritt sichern und zurückholen');
   ok((await api('ich', null, 'falsch'.repeat(5)))[0] === 401, 'ohne gültige Anmeldung kein Zugriff');
+  { // Login-Bremse: 10 falsche Passwörter in 15 Minuten, dann sperrt die Anmeldung (Name und E-Mail zählen zusammen)
+    const c = await neuKonto(n + 's'), st = []; for (let i = 0; i < 10; i++) st.push((await api('anmelden', { wer: i % 2 ? mail(n + 's') : n + 's', geheim: 'y'.repeat(64) }))[0]);
+    const [s429, o429] = await api('anmelden', { wer: n + 's', geheim: g });
+    ok(st.every(x => x === 401) && s429 === 429 && o429.fehler === 'versuche', 'nach 10 falschen Passwörtern ist die Anmeldung 15 Minuten gesperrt – auch mit dem richtigen');
+    // Speicherfristen (nur lokal mit MAIL_TEST): ein Konto ohne Nutzung seit 24 Monaten wird gelöscht
+    const [sa, oa] = await api('test/aufraeumen', { alt: c.ich.id });
+    if (sa === 200) ok(oa.inaktiv >= 1 && (await api('ich', null, c.schlüssel))[0] === 401, 'Aufräumen: Konto ohne Nutzung seit 24 Monaten ist gelöscht');
+    else console.log('  – Aufräumen nur lokal mit MAIL_TEST prüfbar'); }
   ok((await api('freund', { name: n + 'b' }, a.schlüssel))[1].status === 'offen' && (await api('freunde', null, b.schlüssel))[1].liste[0].status === 'anfrage' && (await api('freund', { name: n + 'a' }, b.schlüssel))[1].status === 'ja', 'Freundschaftsanfrage und Annehmen');
   const ws = (p, t) => new Promise((r, f) => { const w = new WebSocket(S.replace(/^http/, 'ws') + p + '?t=' + t); w.q = []; w.onmessage = e => w.q.push(JSON.parse(e.data)); w.onopen = () => r(w); w.onerror = f; });
   const warte = async (w, art) => { for (let i = 0; i < 200; i++) { const k = w.q.findIndex(m => m.art === art); if (k >= 0) return w.q.splice(k, 1)[0]; await new Promise(r => setTimeout(r, 50)); } throw Error('keine Nachricht ' + art); };

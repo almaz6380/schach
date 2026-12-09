@@ -1,8 +1,8 @@
 // Hilfsprogramm für den Betrieb ohne Internet: legt alle Dateien der App im Speicher des Handys ab.
 // Geöffnet wird immer die gespeicherte Fassung (schnell, auch im Flugmodus); im Hintergrund wird nachgeladen,
 // was sich geändert hat – das zeigt sich beim nächsten Öffnen. Bei neuen Dateien die VERSION erhöhen.
-const VERSION = 'schach-10';
-const DATEIEN = ['./', 'index.html', 'aufgaben.js', 'eroeffnungen.js', 'lektionen.js', 'weisheiten.js', 'quiz.js', 'eroeffnungstraining.js', 'taktik.js', 'manifest.webmanifest',
+const VERSION = 'schach-11';
+const DATEIEN = ['./', 'index.html', 'aufgaben.js', 'eroeffnungen.js', 'lektionen.js', 'weisheiten.js', 'quiz.js', 'eroeffnungstraining.js', 'taktik.js', 'datenschutz.html', 'impressum.html', 'manifest.webmanifest',
   'lib/three.module.min.js', 'modelle/figuren.json', 'modelle/figuren.bin', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['en', 'es', 'fr', 'it', 'pt', 'tr', 'pl', 'ru', 'uk', 'zh', 'ja', 'ar', 'hi'].map(n => 'sprachen/' + n + '.js'),
   'schrift/nunito-latin-800.woff2', 'schrift/nunito-latin-ext-800.woff2', 'schrift/nunito-cyrillic-800.woff2', 'schrift/nunito-latin-700.woff2', 'schrift/nunito-latin-ext-700.woff2', 'schrift/nunito-cyrillic-700.woff2',

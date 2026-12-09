@@ -31,6 +31,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `werkzeug/baue-taktik.mjs` | `node werkzeug/baue-taktik.mjs 60 1 ziel.js` – sammelt Stellungen, in denen genau ein Zug Material gewinnt |
 | `server/worker.js` | Online-Server: Schnittstelle `/api/…` (Konto mit E-Mail-Code, Passwort vergessen, Freunde, Rangliste, Bilanz), Datenbank D1, `Lobby` (wer ist da, Einladungen, Gegnersuche), `Partie` (Züge prüfen, Uhr, Chat, Elo). Adresse `https://schach.j-gallab.workers.dev`, in der App mit `?server=…` änderbar |
 | `server/regeln.js` | **Erzeugt** aus dem SIM-Block: nach jeder Regeländerung `node werkzeug/server-hochladen.mjs` (mit `hoch` auch hochladen) |
+| `datenschutz.html`, `impressum.html` | Datenschutzerklärung und Impressum (DE + EN auf einer Seite, Sprache wie in der App, nur eigene Schrift). Verlinkt in Einstellungen → Rechtliches, auf der Anmeldeseite und im Profil. Bei jeder neuen Datenverarbeitung oder Frist im Server **mit ändern** |
 | `sw.js` | Hilfsprogramm für den Betrieb ohne Internet (speichert alle Dateien, lädt im Hintergrund nach) |
 | `aufgaben.js` | Tages-Aufgaben (`f` Stellung, `n` Matt in n, `l` Lösung als Zugzahlen), vom Werkzeug erzeugt |
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
@@ -42,6 +43,13 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
 | `modelle/figuren.bin`, `.json` | 3D-Formen der sechs Figuren (Poly Haven „Chess Set“, CC0), gemacht mit `werkzeug/baue-figuren.mjs <chess_set_1k.gltf>` |
 | `lib/`, `icons/`, `manifest.webmanifest` | three.js, Symbol, Startbildschirm |
+
+## Datenschutz (seit 09.12.2026)
+- Claude liest **keine** Kontodaten, Chats, Meldungen oder E-Mail-Adressen aus der Produktions-Datenbank (D1 `schach`) und führt dort keine Abfragen aus (auch kein `wrangler d1 execute --remote`). Die Admin-Ansicht (Meldungen, Sperren) nutzt nur Josef.
+- Testdaten auf dem echten Server löscht nur Josef, mit vorbereitetem SQL (`werkzeug/testdaten-loeschen.sql`). Prüfen geht lokal mit `npx wrangler dev --var MAIL_TEST:1` (eigene Daten unter `--persist-to`).
+- Speicherfristen stehen im Server (`aufräumen()` in `server/worker.js`, stündlich per Cron zusammen mit `fernUhr`): Mail-Zeilen nach Ablauf der Stunde/des Codes, Login-Fehlversuche nach 15 Min, offene Meldungen nach 180 Tagen, beendetes Fernschach nach 30 Tagen, Konten ohne Nutzung nach 24 Monaten (nicht Admins), Live-Partie-Speicher (Durable Object) 30 Tage nach Ende. Lokal testbar mit `/api/test/aufraeumen` (nur `MAIL_TEST`).
+- Login-Bremse: höchstens 10 falsche Passwörter je Konto (bzw. eingegebenem Namen) in 15 Minuten, dann 429 `versuche` (Tabelle `anmeldefehl`, Schlüssel nur als Hash).
+- Jede Änderung an Daten, Empfängern oder Fristen auch in `datenschutz.html` (DE und EN) nachziehen. Mindestalter für ein Online-Konto: 14.
 
 ## Aussehen „Edles Holz & Gold“ (vom User am 07.12. gewählt)
 Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift „Rund & kräftig“ (vom User am 07.12. gewählt): Nunito aus `schrift/` (Latein, Latein-Erweiterung, Kyrillisch), `--serif` = SchriftH (800, Überschriften, Knöpfe), `--sans` = SchriftT (700, Text). Für CJK, Arabisch und Hindi nimmt das Handy seine eigene Schrift. Knöpfe: Klasse `holz`

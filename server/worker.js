@@ -41,7 +41,10 @@ const TABELLEN = [
   // Fernschach: status offen (Anfrage) | läuft | ende; frist = bis wann der zieht, der dran ist (bei „offen“: bis wann die Anfrage gilt)
   `CREATE TABLE IF NOT EXISTS fern (id TEXT PRIMARY KEY, weiss INTEGER NOT NULL, schwarz INTEGER NOT NULL, von INTEGER NOT NULL, zuege TEXT NOT NULL, tage INTEGER NOT NULL, frist INTEGER NOT NULL, status TEXT NOT NULL, sieger INTEGER, grund TEXT, remis INTEGER NOT NULL DEFAULT -1, dw INTEGER NOT NULL DEFAULT 0, ds INTEGER NOT NULL DEFAULT 0, turnier TEXT, erinnert INTEGER NOT NULL DEFAULT 0, erstellt INTEGER NOT NULL, ende INTEGER)`,
   `CREATE INDEX IF NOT EXISTS fern_w ON fern (weiss)`, `CREATE INDEX IF NOT EXISTS fern_s ON fern (schwarz)`, `CREATE INDEX IF NOT EXISTS fern_f ON fern (status, frist)`,
-  `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
+  `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`,
+  // Login-Bremse: falsche Passwörter je Name/E-Mail (nur als Hash gespeichert), Fenster von 15 Minuten
+  `CREATE TABLE IF NOT EXISTS anmeldefehl (schluessel TEXT PRIMARY KEY, fenster INTEGER NOT NULL, anzahl INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS nutzer_z ON nutzer (zuletzt)`
 ];
 let tabellenDa = false;
 // spätere Spalten: bei älteren Datenbanken nachrüsten (Fehler „duplicate column“ heißt: schon da)
@@ -184,6 +187,22 @@ async function fernApi(req, env, was, body, ich) { const db = env.DB, jetzt = Da
   if (was === 'remisNein') { if (f.remis === (farbe ^ 1)) { await db.prepare('UPDATE fern SET remis = -1 WHERE id = ?').bind(f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
   if (was === 'aufgeben') { await fernEnde(env, f, züge.length < 2 ? -1 : farbe ^ 1, züge.length < 2 ? 'abbruch' : 'aufgabe'); return fertig(); }
   return fehler('unbekannt', 404); }
+// löscht ein Konto mit allem, was dazugehört (aus der App heraus und für lange nicht genutzte Konten)
+async function kontoLöschen(env, n) { const db = env.DB;
+  await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(n.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(n.id, n.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(n.id, n.id),
+    db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(n.id, n.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(n.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(n.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(n.id), db.prepare('DELETE FROM fern WHERE weiss = ? OR schwarz = ?').bind(n.id, n.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(n.id)]);
+  await anLobby(env, '/weg', { id: n.id }); }
+// Speicherfristen (stündlich per Cron, steht so in datenschutz.html): Mail-Zählung, Login-Bremse, offene Meldungen, beendetes Fernschach, Konten ohne Nutzung
+const MELDUNG_TAGE = 180, FERN_ENDE_TAGE = 30, INAKTIV_TAGE = 730, FEHL_FENSTER = 15 * 60000, FEHL_MAX = 10;
+export async function aufräumen(env) { const db = env.DB, jetzt = Date.now(); await tabellen(db);
+  await db.batch([
+    // die Zählung „höchstens 3 Mails je Stunde“ braucht eine Zeile nur bis zum Ende ihrer Stunde; ein Code gilt 15 Minuten
+    db.prepare('DELETE FROM mailcode WHERE fenster < ? AND bis < ?').bind(jetzt - 3600000, jetzt),
+    db.prepare('DELETE FROM anmeldefehl WHERE fenster < ?').bind(jetzt - FEHL_FENSTER),
+    db.prepare('DELETE FROM meldung WHERE zeit < ?').bind(jetzt - MELDUNG_TAGE * TAG), // erledigte Meldungen löscht der Admin sofort
+    db.prepare("DELETE FROM fern WHERE status = 'ende' AND ende < ?").bind(jetzt - FERN_ENDE_TAGE * TAG)]); // das Ergebnis steht weiter in „partie“
+  const alt = (await db.prepare('SELECT id, email FROM nutzer WHERE zuletzt < ? AND admin = 0 ORDER BY zuletzt LIMIT 50').bind(jetzt - INAKTIV_TAGE * TAG).all()).results;
+  for (const n of alt) await kontoLöschen(env, n); return { inaktiv: alt.length }; }
 const istDa = async (env, id) => (await (await lobby(env).fetch('https://lobby/da?ids=' + id)).json()).includes(id);
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
@@ -208,8 +227,14 @@ async function api(req, env, pfad) {
       .bind(d.name, d.name.toLowerCase(), email, d.hash, d.salz, zufall(6), START, d.figur, jetzt, jetzt).run();
     return anmeldeAntwort(env, await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(r.meta.last_row_id).first()); }
   // Anmelden mit Name oder E-Mail
-  if (pfad === 'anmelden') { const n = await suchNutzer(db, body.wer || body.name);
-    if (!n) { await streck('x', 'y'); return fehler('falsch', 401); } if (!gleich(await streck(String(body.geheim || ''), n.salz), n.hash)) return fehler('falsch', 401);
+  // Login-Bremse: höchstens 10 falsche Passwörter je Name/E-Mail in 15 Minuten, danach 429 bis das Fenster abläuft
+  // (gezählt je Konto, damit Name und E-Mail zusammen zählen; für unbekannte Namen je eingegebenem Text)
+  if (pfad === 'anmelden') { const werText = String(body.wer || body.name || '').trim().toLowerCase(), n = await suchNutzer(db, werText), fk = await sha('anmelden:' + (n ? '#' + n.id : werText)),
+      fehl = await db.prepare('SELECT * FROM anmeldefehl WHERE schluessel = ?').bind(fk).first(), frisch = !fehl || jetzt - fehl.fenster >= FEHL_FENSTER;
+    if (!frisch && fehl.anzahl >= FEHL_MAX) return fehler('versuche', 429);
+    const ok = n ? gleich(await streck(String(body.geheim || ''), n.salz), n.hash) : (await streck('x', 'y'), false);
+    if (!ok) { await db.prepare('INSERT OR REPLACE INTO anmeldefehl VALUES (?, ?, ?)').bind(fk, frisch ? jetzt : fehl.fenster, frisch ? 1 : fehl.anzahl + 1).run(); return fehler('falsch', 401); }
+    if (fehl) await db.prepare('DELETE FROM anmeldefehl WHERE schluessel = ?').bind(fk).run();
     if (n.gesperrt) return fehler('gesperrt', 403);
     await db.prepare('UPDATE nutzer SET zuletzt = ? WHERE id = ?').bind(jetzt, n.id).run(); return anmeldeAntwort(env, n); }
   // Passwort vergessen: Antwort ist immer gleich – so kann niemand ausprobieren, welche Konten es gibt
@@ -223,6 +248,8 @@ async function api(req, env, pfad) {
   if (pfad === 'test/push' && env.PUSH_TEST) { await db.prepare('CREATE TABLE IF NOT EXISTS pushtest (endpoint TEXT, body TEXT, vapid TEXT)').run(); const l = (await db.prepare('SELECT * FROM pushtest').all()).results; await db.prepare('DELETE FROM pushtest').run(); return antwort({ liste: l }); }
   // nur für Prüfungen: Frist einer Fernpartie verschieben und die stündliche Prüfung sofort laufen lassen
   if (pfad === 'test/frist' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { if (body.id) await db.prepare('UPDATE fern SET frist = ? WHERE id = ?').bind(+body.frist || 0, String(body.id)).run(); await fernUhr(env); return antwort({ ok: true }); }
+  // nur lokal (MAIL_TEST): die stündlichen Speicherfristen sofort laufen lassen, optional ein Konto künstlich alt machen
+  if (pfad === 'test/aufraeumen' && env.MAIL_TEST) { if (body.alt) await db.prepare('UPDATE nutzer SET zuletzt = 0 WHERE id = ?').bind(+body.alt).run(); return antwort({ ok: true, ...(await aufräumen(env)) }); }
   // nur für Prüfungen (lokal mit MAIL_TEST oder mit dem Test-Schlüssel): Konto zum Admin machen
   if (pfad === 'test/admin' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { await db.prepare('UPDATE nutzer SET admin = ? WHERE id = ?').bind(body.an === false ? 0 : 1, +body.id || 0).run(); return antwort({ ok: true }); }
   if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
@@ -254,9 +281,7 @@ async function api(req, env, pfad) {
   if (pfad === 'fern' || pfad.startsWith('fern/')) return fernApi(req, env, pfad.slice(5), body, ich);
   if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
-    await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
-      db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM fern WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
-    await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
+    await kontoLöschen(env, ich); return antwort({ ok: true }); }
   if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
 
@@ -311,7 +336,7 @@ async function api(req, env, pfad) {
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(fernUhr(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(fernUhr(env).then(() => aufräumen(env))); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: KOPF });
@@ -406,6 +431,7 @@ async function werte(env, id, weiss, schwarz, sieger, grund, züge, zeit) { cons
   return { dw, ds, gewertet: true }; }
 // Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
 function nurKönig(st, c) { let n = 0; for (const f of st.b) if (f && (f >> 3) === c && (f & 7) !== 6) { if ((f & 7) !== 2 && (f & 7) !== 3) return false; n++; } return n <= 1; }
+const PARTIE_WEG = 30 * 86400000; // so lange nach dem Ende bleibt eine Live-Partie im Speicher (Revanche, Rückblick)
 const AUSZEIT = 60000; // so lange darf man weg sein, wenn man am Zug ist
 export class Partie {
   constructor(state, env) { this.state = state; this.env = env; this.p = null; state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
@@ -420,7 +446,7 @@ export class Partie {
   // Uhr: rest[am] läuft seit p.seit
   uhr() { const p = this.p, r = p.rest.slice(); if (!p.ende && p.züge.length >= 2) r[p.züge.length % 2] -= Date.now() - p.seit; return r; }
   zustand(farbe) { const p = this.p; return { art: 'zustand', id: p.id, weiss: p.weiss, schwarz: p.schwarz, zeit: p.zeit, züge: p.züge, rest: this.uhr(), am: p.züge.length % 2, ende: p.ende, ich: farbe, remis: p.remis, revanche: p.revanche, freunde: p.freunde, textAn: p.textAn, neu: p.neu || null }; }
-  async stelleWecker() { const p = this.p; if (p.ende) return this.state.storage.deleteAlarm();
+  async stelleWecker() { const p = this.p; if (p.ende) return this.state.storage.setAlarm((p.ende.zeit || Date.now()) + PARTIE_WEG);
     const am = p.züge.length % 2, zeiten = [];
     if (p.züge.length >= 2) zeiten.push(p.seit + p.rest[am]);
     else zeiten.push(p.seit + 120000); // wer den ersten Zug nicht in 2 Minuten macht: Partie fällt aus
@@ -448,10 +474,12 @@ export class Partie {
   async beende(sieger, grund) {
     const p = this.p; if (p.ende) return; p.rest = this.uhr().map(x => Math.max(0, x));
     const { dw, ds } = await werte(this.env, p.id, p.weiss.id, p.schwarz.id, sieger, grund, p.züge, p.zeit);
-    p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2 }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
+    p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2, zeit: Date.now() }; p.remis = -1; await this.merke(); await this.stelleWecker();
     this.alle({ art: 'ende', ende: p.ende, rest: p.rest });
   }
-  async alarm() { await this.lade(); const p = this.p; if (!p || p.ende) return; await this.prüfeHerz(); const am = p.züge.length % 2, jetzt = Date.now();
+  async alarm() { await this.lade(); const p = this.p; if (!p) return;
+    // beendete Partie: der Speicher dieser Partie (Namen, Züge) wird 30 Tage nach dem Ende gelöscht; das Ergebnis steht in der Tabelle „partie“
+    if (p.ende) { if (Date.now() - (p.ende.zeit || 0) >= PARTIE_WEG) { await this.state.storage.deleteAll(); this.p = null; } else await this.stelleWecker(); return; } await this.prüfeHerz(); const am = p.züge.length % 2, jetzt = Date.now();
     if (p.züge.length < 2 && jetzt - p.seit >= 120000) return this.beende(-1, 'abbruch');
     if (p.züge.length >= 2 && this.uhr()[am] <= 0) { return this.beende(this.nurKönig(am ^ 1) ? -1 : am ^ 1, 'zeit'); }
     if (p.weg[am] && jetzt - p.weg[am] >= AUSZEIT) return this.beende(p.züge.length < 2 ? -1 : am ^ 1, p.züge.length < 2 ? 'abbruch' : 'weg');
