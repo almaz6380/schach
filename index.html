@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1a0f09">
+<meta name="theme-color" content="#F3F5F7">
 <title>Schach</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preload" as="image" href="bilder/start.webp">
 <script>
 // Sprache: gespeichert, aus dem Link (?sprache=) oder vom Handy; die Texte der Sprache werden vor der App geladen
 (function () { var L = ['de', 'en', 'es', 'fr', 'it', 'pt', 'tr', 'pl', 'ru', 'uk', 'zh', 'ja', 'ar', 'hi'], s = null;
@@ -20,7 +19,9 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  :root { --gold: #e3bd6f; --gold2: #b8893c; --elfenbein: #f4e9d2; --leise: #c9b493; --holz: #2a1a10; --serif: 'SchriftH', Georgia, serif; --sans: 'SchriftT', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  :root { /* Aussehen „Modern & kräftig“: hell, Akzent Grün; die alten Namen (gold, elfenbein …) bleiben, damit die Regeln gleich bleiben */
+    --gold: #1FA463; --gold2: #168A52; --elfenbein: #14181F; --leise: #5B6573; --holz: #14181F; --grund: #F3F5F7; --fläche: #FFFFFF; --linie: #E2E6EB; --rot: #E5484D; --schatten: 0 1px 3px rgba(16,24,40,.08);
+    --serif: 'SchriftH', Georgia, serif; --sans: 'SchriftT', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   /* Schrift „Rund & kräftig“: Nunito (SIL OFL) in schrift/, Überschriften 800, Text 700; andere Schriftzeichen nimmt das Handy */
   @font-face { font-family: 'SchriftH'; font-display: swap; src: url(schrift/nunito-latin-800.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
   @font-face { font-family: 'SchriftH'; font-display: swap; src: url(schrift/nunito-latin-ext-800.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
@@ -30,238 +31,236 @@
   @font-face { font-family: 'SchriftT'; font-display: swap; src: url(schrift/nunito-cyrillic-700.woff2) format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
   #brett, #zugliste, .uhr, #umwandlung { direction: ltr; }
   html, body { margin: 0; height: 100%; overflow: hidden; color: var(--elfenbein); font-family: var(--sans);
-    background: #120a06 url(bilder/tisch.webp) center / cover no-repeat;
+    background: var(--grund);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; touch-action: manipulation; cursor: pointer; }
   svg.ik { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; margin: 0 auto; }
-  /* Holzknopf aus dem Bild, Mitte wird gedehnt */
-  .holz { border-style: solid; border-color: transparent; border-width: 13px 18px; border-image: url(bilder/knopf.webp) 70 95 fill / 13px 18px stretch; background: none;
-    color: var(--elfenbein); font-family: var(--serif); text-shadow: 0 1px 2px rgba(0,0,0,.85); filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); }
-  .holz:active { transform: scale(.97); filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)) brightness(1.15); }
+  /* Knopf: flach, weiß, feiner Rand (Klassenname „holz“ ist geblieben) */
+  .holz { border: 1px solid var(--linie); border-radius: 14px; background: var(--fläche); box-shadow: var(--schatten); color: var(--elfenbein); font-family: var(--serif); font-weight: 800; }
+  .holz:active { transform: scale(.97); background: #E9EDF1; }
   .holz:disabled { opacity: .4; }
-  .holz small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 1px; text-shadow: 0 1px 2px #000; }
+  .holz small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--leise); margin-top: 1px; }
 
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   #oben { width: 100%; max-width: 560px; box-sizing: border-box; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 8px 8px 2px; gap: 4px; }
-  #oben .holz { height: 46px; padding: 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+  #oben .holz { height: 46px; padding: 0; font-size: 15px; letter-spacing: .02em; }
   #bAnsicht { color: var(--gold); }
-  #status { text-align: center; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); text-shadow: 0 2px 6px #000; padding: 0 4px; }
+  #status { text-align: center; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); padding: 0 4px; }
   #status small { display: block; font-family: var(--sans); font-size: 12px; color: var(--leise); margin-top: 1px; }
   .streifen { width: calc(100% - 20px); max-width: 540px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 5px 12px; margin: 6px 0; min-height: 34px; font-size: 14px;
-    border-radius: 12px; background: linear-gradient(180deg, rgba(48,30,18,.82), rgba(26,16,9,.82)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.28), 0 4px 12px rgba(0,0,0,.35); }
+    border-radius: 12px; background: var(--fläche); box-shadow: inset 0 0 0 1px var(--linie); }
   .streifen .wer { font-family: var(--serif); font-size: 16px; white-space: nowrap; }
   .streifen .wer i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; box-shadow: 0 0 0 1.5px var(--gold2); }
   .streifen .beute { flex: 1; color: var(--leise); font-size: 15px; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-align: right; }
   .streifen .beute b { letter-spacing: 0; font-size: 12px; margin-left: 6px; color: var(--gold); }
   .streifen .extra { font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap; }
-  .streifen .uhr { font-family: var(--serif); font-size: 18px; font-weight: 400; letter-spacing: .02em; padding: 1px 9px; border-radius: 8px; background: rgba(0,0,0,.4); color: var(--elfenbein); font-variant-numeric: tabular-nums; margin-left: 6px; }
-  .streifen.dran .uhr { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; }
-  .streifen .uhr.knapp { background: #a8291f; color: #fff; }
-  .streifen.dran { box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 16px rgba(227,189,111,.25), 0 4px 12px rgba(0,0,0,.35); }
+  .streifen .uhr { font-family: var(--serif); font-size: 18px; font-weight: 400; letter-spacing: .02em; padding: 1px 9px; border-radius: 8px; background: var(--grund); color: var(--elfenbein); font-variant-numeric: tabular-nums; margin-left: 6px; }
+  .streifen.dran .uhr { background: var(--gold); color: #fff; }
+  .streifen .uhr.knapp { background: var(--rot); color: #fff; }
+  .streifen.dran { box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 16px rgba(31,164,99,.12), 0 1px 3px rgba(16,24,40,.08); }
   .streifen.dran .wer { color: var(--gold); }
   #sOben { margin-top: auto; }
   #mitte { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
   #brett { position: relative; width: min(100vw, 560px, calc(100vh - 286px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); aspect-ratio: 1; touch-action: none; }
   #brett canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #c2 { border-radius: 4px; box-shadow: 0 0 0 5px var(--rahmen, #3a2315), 0 0 0 6.5px var(--kante, rgba(227,189,111,.65)), 0 14px 36px rgba(0,0,0,.7); }
+  #c2 { border-radius: 4px; box-shadow: 0 0 0 3px var(--rahmen, #2F3742), 0 4px 14px rgba(16,24,40,.18); }
+  body[data-stil=holz] { --rahmen: #3a2315; }
   body[data-stil=marmor] { --rahmen: #1f2a26; --kante: rgba(220,224,228,.7); } body[data-stil=ebenholz] { --rahmen: #140d09; --kante: rgba(200,204,210,.7); }
   #erfolgBanner { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -140%); z-index: 10; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 18px; min-width: 240px; max-width: 88%;
-    background: linear-gradient(180deg, rgba(64,41,24,.98), rgba(30,18,10,.98)); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1.5px var(--gold); transition: transform .45s cubic-bezier(.2,1.3,.4,1); pointer-events: none; }
-  #erfolgBanner.an { transform: translate(-50%, 0); }
+    background: var(--fläche); box-shadow: 0 8px 28px rgba(16,24,40,.2), inset 0 0 0 1.5px var(--gold); transition: transform .45s cubic-bezier(.2,1.3,.4,1), visibility .45s; pointer-events: none; visibility: hidden; }
+  #erfolgBanner.an { transform: translate(-50%, 0); visibility: visible; }
   #erfolgBanner .sym { font-size: 34px; } #erfolgBanner small { display: block; font-size: 11px; color: var(--gold); letter-spacing: .1em; text-transform: uppercase; } #erfolgBanner b { font-family: var(--serif); font-weight: 400; font-size: 18px; }
-  .erfolg { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); text-align: left; }
-  .erfolg .sym { font-size: 28px; width: 36px; text-align: center; } .erfolg b { display: block; font-family: var(--serif); font-weight: 400; font-size: 16px; color: var(--gold); } .erfolg span { font-size: 12px; color: #d8c8a8; }
+  .erfolg { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); text-align: left; }
+  .erfolg .sym { font-size: 28px; width: 36px; text-align: center; } .erfolg b { display: block; font-family: var(--serif); font-weight: 400; font-size: 16px; color: var(--gold); } .erfolg span { font-size: 12px; color: var(--elfenbein); }
   .erfolg.zu { opacity: .45; } .erfolg.zu .sym { filter: grayscale(1); } .erfolg.zu b { color: var(--leise); }
   .stilwahl canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; margin-bottom: 4px; }
   #umwandlung { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 8px; background: rgba(12,7,4,.66); border-radius: 6px; }
   #umwandlung.an { display: flex; }
-  #umwandlung button { width: 21%; aspect-ratio: 1; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #5a3a24, #2a190e); box-shadow: inset 0 0 0 1.5px var(--gold), 0 6px 18px rgba(0,0,0,.6); }
+  #umwandlung button { width: 21%; aspect-ratio: 1; border-radius: 14px; background: #E6F5EC; box-shadow: inset 0 0 0 1.5px var(--gold), 0 1px 3px rgba(16,24,40,.08); }
   #umwandlung canvas { position: static; width: 100%; height: 100%; }
-  #zugliste { width: 100%; max-width: 560px; box-sizing: border-box; height: 30px; padding: 0 12px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; font-family: var(--serif); font-size: 15px; color: var(--leise); scrollbar-width: none; line-height: 30px; text-shadow: 0 1px 3px #000; }
+  #zugliste { width: 100%; max-width: 560px; box-sizing: border-box; height: 30px; padding: 0 12px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; font-family: var(--serif); font-size: 15px; color: var(--leise); scrollbar-width: none; line-height: 30px; }
   #zugliste::-webkit-scrollbar { display: none; }
   #zugliste span { padding: 3px 5px; border-radius: 6px; }
   #zugliste span.nr { padding: 0 0 0 6px; opacity: .6; }
-  #zugliste span.jetzt { background: rgba(227,189,111,.22); color: var(--elfenbein); }
-  #zugliste span.n1 { box-shadow: inset 0 -2px #d9b44a; } #zugliste span.n2 { box-shadow: inset 0 -2px #e08a3c; } #zugliste span.n3 { box-shadow: inset 0 -2px #e0483a; color: #ffb4a8; }
+  #zugliste span.jetzt { background: rgba(31,164,99,.12); color: var(--elfenbein); }
+  #zugliste span.n1 { box-shadow: inset 0 -2px #d9b44a; } #zugliste span.n2 { box-shadow: inset 0 -2px #e08a3c; } #zugliste span.n3 { box-shadow: inset 0 -2px #e0483a; color: var(--rot); }
   #knöpfe, #rückKnöpfe, #schuleKnöpfe { width: 100%; max-width: 560px; box-sizing: border-box; display: flex; gap: 6px; padding: 4px 8px 10px; }
   #knöpfe button, #rückKnöpfe button, #schuleKnöpfe button { flex: 1; height: 66px; padding: 0; color: var(--gold); }
   #knöpfe, #rück { margin-top: auto; }
   #rück { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; }
   #rückText, #schuleText { box-sizing: border-box; width: calc(100% - 20px); min-height: 92px; margin: 2px 10px 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
-    background: linear-gradient(180deg, rgba(52,33,20,.92), rgba(28,17,10,.92)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35), 0 6px 16px rgba(0,0,0,.4); }
+    background: var(--fläche); box-shadow: inset 0 0 0 1px var(--linie), 0 1px 3px rgba(16,24,40,.08); }
   #schuleText b.kopf, #rückText b.kopf { display: block; font-family: var(--serif); font-size: 17px; font-weight: 400; margin-bottom: 3px; }
   #rückText .marke { display: inline-block; font-family: var(--sans); font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; color: #1d1206; }
   .m0 { background: #8fcf8f; } .m1 { background: #d9b44a; } .m2 { background: #e08a3c; } .m3 { background: #d8453a; color: #fff !important; }
-  #rückText .besser { color: #b5e3a6; }
+  #rückText .besser { color: var(--gold2); }
   #schule { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; margin-top: auto; }
   body.schule #schule { display: flex; } body.schule #knöpfe, body.schule .streifen, body.schule #zugliste { display: none; }
   #schuleText { min-height: 120px; }
   .liste { display: flex; flex-direction: column; gap: 6px; max-height: 58vh; overflow: auto; margin-bottom: 8px; text-align: left; }
   .liste .wahl { flex: none; text-align: left; padding: 10px 12px; } .liste .wahl.erledigt::after { content: '✓'; float: right; color: var(--gold); }
   .raster { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-height: 52vh; overflow: auto; margin-bottom: 8px; padding: 2px; }
-  .raster .wahl { padding: 9px 0; font-size: 14px; } .raster .wahl.erledigt { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; }
+  .raster .wahl { padding: 9px 0; font-size: 14px; } .raster .wahl.erledigt { background: var(--gold); color: #fff; }
   #lernen .holz.gross small { font-size: 12px; }
   #trainer { display: none; box-sizing: border-box; width: calc(100% - 20px); max-width: 540px; margin: 2px 10px 0; padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.4; min-height: 58px;
-    background: linear-gradient(180deg, rgba(52,33,20,.92), rgba(28,17,10,.92)); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35), 0 6px 16px rgba(0,0,0,.4); }
+    background: var(--fläche); box-shadow: inset 0 0 0 1px var(--linie), 0 1px 3px rgba(16,24,40,.08); }
   body.training #trainer { display: block; } body.training #zugliste { display: none; } body.training.rück #trainer { display: none; }
   body.training #brett { width: min(100vw, 560px, calc(100vh - 350px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
   #trainer b.kopf::first-letter { text-transform: uppercase; }
-  #trainer b.kopf { display: block; font-family: var(--serif); font-size: 16px; font-weight: 400; color: var(--gold); margin-bottom: 2px; } #trainer .besser { color: #b5e3a6; }
+  #trainer b.kopf { display: block; font-family: var(--serif); font-size: 16px; font-weight: 400; color: var(--gold); margin-bottom: 2px; } #trainer .besser { color: var(--gold2); }
   #trainer .empf { display: flex; align-items: center; gap: 8px; margin-top: 2px; } #trainer .empf i { width: 10px; height: 10px; border-radius: 50%; flex: none; } #trainer .empf b { font-family: var(--serif); font-weight: 400; color: var(--elfenbein); }
-  #trainerKnöpfe { display: none; gap: 8px; margin-top: 8px; } #trainer.halt #trainerKnöpfe { display: flex; } #trainerKnöpfe button { flex: 1; padding: 9px 6px; font-size: 15px; }
+  #trainer.halt b.kopf { color: var(--rot); } #trainerKnöpfe { display: none; gap: 8px; margin-top: 8px; } #trainer.halt #trainerKnöpfe { display: flex; } #trainerKnöpfe button { flex: 1; padding: 9px 6px; font-size: 15px; }
   #neu.training .nurPartie { display: none !important; } #neu.training #nurComputer { display: block !important; }
   body.rück #rück { display: flex; } body.rück #knöpfe, body.rück .streifen { display: none; }
   body.aufgabe #bZurück, body.aufgabe #bTipp, body.aufgabe #bTeilen { display: none; }
 
   /* Startseite */
   #menü { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto;
-    background: linear-gradient(180deg, rgba(14,8,4,.62) 0, rgba(18,10,6,.93) 230px, #140b06 420px), url(bilder/start.webp) center top / 100% auto no-repeat, #140b06;
+    background: var(--grund);
     padding: calc(10px + env(safe-area-inset-top)) 14px calc(150px + env(safe-area-inset-bottom)); box-sizing: border-box; }
   #menü.an { display: flex; }
   #menü > * { position: relative; }
   #kopf { display: flex; align-items: center; gap: 6px; min-height: 52px; } #kopf .platz { flex: 1; }
-  #logo { width: 46px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.7)); }
-  .kbtn { display: flex; align-items: center; gap: 3px; padding: 7px 9px; border-radius: 14px; color: var(--gold); background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.3); }
+  #logo { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--gold); color: #fff; } #logo svg.ik { width: 26px; height: 26px; stroke-width: 2.2; }
+  .kbtn { display: flex; align-items: center; gap: 3px; padding: 7px 9px; border-radius: 14px; color: var(--gold); background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); }
   .kbtn b { font-family: var(--serif); font-weight: 400; font-size: 17px; min-width: 10px; } .kbtn svg.ik { width: 21px; height: 21px; } #kSerie.aus { color: var(--leise); opacity: .7; }
   #karten { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 10px -14px 0; padding: 4px 14px 10px; scrollbar-width: none; } #karten::-webkit-scrollbar { display: none; }
   .kkarte { flex: 0 0 86%; scroll-snap-align: center; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; box-sizing: border-box; min-height: 158px;
-    background: linear-gradient(160deg, rgba(74,47,27,.96), rgba(32,19,10,.96)), url(bilder/tisch.webp) center / cover;
-    box-shadow: 0 10px 26px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(227,189,111,.5), inset 0 0 0 5px rgba(20,12,6,.5); }
-  canvas.mini { width: 124px; height: 124px; flex: none; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.6), 0 0 0 2px rgba(227,189,111,.55); direction: ltr; }
-  .ksym { width: 124px; height: 124px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 2px rgba(227,189,111,.55); color: var(--gold); }
+    background: var(--fläche);
+    box-shadow: 0 1px 3px rgba(16,24,40,.08), inset 0 0 0 1.5px var(--linie), ; }
+  canvas.mini { width: 124px; height: 124px; flex: none; border-radius: 6px; box-shadow: 0 1px 3px rgba(16,24,40,.08), 0 0 0 2px var(--linie); direction: ltr; }
+  .ksym { width: 124px; height: 124px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #E6F5EC; box-shadow: inset 0 0 0 2px var(--linie); color: var(--gold); }
   .ksym svg.ik { width: 60px; height: 60px; stroke-width: 1.3; }
-  .ktext { flex: 1; min-width: 0; text-align: start; } .ktext b { display: block; font-family: var(--serif); font-weight: 400; font-size: 21px; color: #fbe7b0; line-height: 1.15; }
+  .ktext { flex: 1; min-width: 0; text-align: start; } .ktext b { display: block; font-family: var(--serif); font-weight: 400; font-size: 21px; color: var(--elfenbein); line-height: 1.15; }
   .ktext small { display: block; margin: 5px 0 10px; font-size: 13px; color: var(--leise); line-height: 1.3; }
-  button.gold { display: inline-block; padding: 10px 20px; border-radius: 13px; font-family: var(--serif); font-size: 17px; color: #2a1808;
-    background: linear-gradient(180deg, #fbe7b0 0%, #e3bd6f 45%, #b8893c 100%); box-shadow: 0 3px 0 #6e4a1a, 0 6px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6); }
-  button.gold:active { transform: translateY(2px); box-shadow: 0 1px 0 #6e4a1a, 0 3px 8px rgba(0,0,0,.5); }
-  .balken { height: 7px; border-radius: 4px; background: rgba(0,0,0,.45); margin: -4px 0 10px; overflow: hidden; } .balken i { display: block; height: 100%; background: linear-gradient(90deg, #b8893c, #fbe7b0); }
-  .kreihe { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 16px; color: var(--gold); background: rgba(40,25,14,.9); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.45); }
+  button.gold { display: inline-block; padding: 10px 20px; border-radius: 14px; font-family: var(--serif); font-size: 17px; color: #fff; background: var(--gold); box-shadow: 0 2px 6px rgba(31,164,99,.3); }
+  button.gold:active { transform: scale(.98); background: var(--gold2); }
+  .balken { height: 7px; border-radius: 4px; background: var(--grund); margin: -4px 0 10px; overflow: hidden; } .balken i { display: block; height: 100%; background: var(--gold); }
+  .kreihe { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 16px; color: var(--gold); background: var(--fläche); box-shadow: inset 0 0 0 1.5px var(--linie); }
   .kreihe canvas.mini { width: 64px; height: 64px; border-radius: 4px; } .kreihe .ktext small { margin: 3px 0 0; } .kreihe .ktext b { font-size: 18px; }
   .ktitel { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 8px; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); }
   .ktitel button { color: var(--gold); font-size: 14px; font-family: inherit; }
   #kacheln { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .kachel { padding: 12px 2px 10px; border-radius: 14px; text-align: center; background: rgba(40,25,14,.9); box-shadow: inset 0 0 0 1px rgba(227,189,111,.3); color: var(--leise); font-size: 11px; line-height: 1.2; }
+  .kachel { padding: 12px 2px 10px; border-radius: 14px; text-align: center; background: var(--fläche); box-shadow: inset 0 0 0 1px var(--linie); color: var(--leise); font-size: 11px; line-height: 1.2; }
   .kachel b { display: block; font-family: var(--serif); font-weight: 400; font-size: 25px; color: var(--gold); margin-bottom: 3px; }
-  #verlauf { border-radius: 16px; background: rgba(40,25,14,.75); box-shadow: inset 0 0 0 1px rgba(227,189,111,.2); overflow: hidden; }
-  .vzeile { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid rgba(227,189,111,.12); } .vzeile:first-child { border-top: 0; }
-  .vzeile .punkt { width: 11px; height: 11px; border-radius: 50%; flex: none; } .punkt.p0 { background: #9fcf7a; } .punkt.p1 { background: #c9b493; } .punkt.p2 { background: #d06a55; }
+  #verlauf { border-radius: 16px; background: var(--fläche); box-shadow: inset 0 0 0 1px var(--linie); overflow: hidden; }
+  .vzeile { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--linie); } .vzeile:first-child { border-top: 0; }
+  .vzeile .punkt { width: 11px; height: 11px; border-radius: 50%; flex: none; } .punkt.p0 { background: #9fcf7a; } .punkt.p1 { background: #A0A8B4; } .punkt.p2 { background: #d06a55; }
   .vzeile b { display: block; font-weight: 600; font-size: 15px; color: var(--elfenbein); } .vzeile small { display: block; font-size: 12px; color: var(--leise); margin-top: 2px; }
   .vleer { padding: 16px; text-align: center; color: var(--leise); font-size: 14px; }
-  #menü > #unten { position: fixed; left: 0; right: 0; bottom: 0; padding: 26px 14px env(safe-area-inset-bottom); background: linear-gradient(180deg, rgba(20,11,6,0), #140b06 28px); z-index: 1; }
+  #menü > #unten { position: fixed; left: 0; right: 0; bottom: 0; padding: 26px 14px env(safe-area-inset-bottom); background: linear-gradient(180deg, rgba(243,245,247,0), var(--grund) 28px); z-index: 1; }
   #untenReihe { display: flex; gap: 10px; } #mSpielen { flex: 1; height: 58px; font-size: 23px; letter-spacing: .02em; }
-  .kzwei { width: 66px; height: 58px; flex: none; border-radius: 13px; color: var(--gold); background: rgba(40,25,14,.95); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.55); font-size: 10px; } .kzwei small { display: block; margin-top: 2px; }
-  #leiste { display: flex; margin-top: 10px; border-top: 1px solid rgba(227,189,111,.18); }
-  #leiste button { flex: 1; padding: 7px 0 8px; color: rgba(201,180,147,.75); font-size: 11px; } #leiste button.an { color: var(--gold); } #leiste span { display: block; margin-top: 2px; }
+  .kzwei { width: 66px; height: 58px; flex: none; border-radius: 13px; color: var(--gold); background: var(--fläche); box-shadow: inset 0 0 0 1.5px var(--linie); font-size: 10px; } .kzwei small { display: block; margin-top: 2px; }
+  #leiste { display: flex; margin-top: 10px; border-top: 1px solid var(--linie); }
+  #leiste button { flex: 1; padding: 7px 0 8px; color: var(--leise); font-size: 11px; } #leiste button.an { color: var(--gold); } #leiste span { display: block; margin-top: 2px; }
   #mehr .holz.gross { width: 100%; margin-bottom: 8px; }
-  #menü h1, .skopf h1 { margin: 0 0 0 4px; font-family: var(--serif); font-weight: 400; font-size: 25px; letter-spacing: .12em; color: var(--gold);
-    background: linear-gradient(180deg, #fbe7b0 0%, #e3bd6f 45%, #a8762c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
-  .tabelle { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; } .tabelle td, .tabelle th { padding: 5px 4px; border-bottom: 1px solid rgba(227,189,111,.15); }
-  .tabelle th { font-weight: 600; color: var(--leise); font-size: 12px; } .tabelle td:first-child, .tabelle th:first-child { text-align: left; } .tabelle td { color: #efe2c8; }
-  .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; } .zahlen div { padding: 8px 2px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); font-size: 11px; color: var(--leise); }
+  #menü h1, .skopf h1 { margin: 0 0 0 4px; font-family: var(--serif); font-weight: 800; font-size: 28px; color: var(--elfenbein); }
+  .tabelle { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; } .tabelle td, .tabelle th { padding: 5px 4px; border-bottom: 1px solid var(--linie); }
+  .tabelle th { font-weight: 600; color: var(--leise); font-size: 12px; } .tabelle td:first-child, .tabelle th:first-child { text-align: left; } .tabelle td { color: var(--elfenbein); }
+  .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; } .zahlen div { padding: 8px 2px; border-radius: 12px; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); font-size: 11px; color: var(--leise); }
   .zahlen b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--gold); }
 
   /* Akademie: ganze Seite */
   .seite { position: fixed; inset: 0; z-index: 6; display: none; flex-direction: column; overflow-x: hidden; overflow-y: auto; box-sizing: border-box;
-    background: linear-gradient(180deg, rgba(14,8,4,.72) 0, rgba(18,10,6,.94) 200px, #140b06 380px), url(bilder/start.webp) center top / 100% auto no-repeat, #140b06;
+    background: var(--grund);
     padding: calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
   .seite.an { display: flex; }
   .skopf { display: flex; align-items: center; gap: 10px; min-height: 52px; } .skopf .kbtn { padding: 8px; } [dir=rtl] .skopf .kbtn svg { transform: scaleX(-1); }
   .seite .kkarte { flex: none; min-height: 0; margin-top: 10px; }
-  .rang canvas { width: 92px; height: 92px; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #6a4a2c, #24150b); box-shadow: inset 0 0 0 2px rgba(227,189,111,.6); }
+  .rang canvas { width: 92px; height: 92px; flex: none; border-radius: 50%; background: #E6F5EC; box-shadow: inset 0 0 0 2px var(--linie); }
   .rang .ktext small { margin: 2px 0 6px; } .rang .balken { margin: 4px 0 6px; }
   .agitter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .akachel { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 13px 12px 12px; border-radius: 18px; text-align: start; min-height: 132px; box-sizing: border-box;
-    background: linear-gradient(160deg, rgba(74,47,27,.96), rgba(32,19,10,.96)); box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(227,189,111,.45); color: var(--gold); }
+    background: var(--fläche); box-shadow: 0 1px 3px rgba(16,24,40,.08), inset 0 0 0 1.5px var(--linie); color: var(--gold); }
   .akachel:active { transform: scale(.98); }
-  .akachel .asym { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 1.5px rgba(227,189,111,.55); }
-  .akachel b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: #fbe7b0; line-height: 1.15; } .akachel small { font-size: 12px; color: var(--leise); line-height: 1.25; }
+  .akachel .asym { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #E6F5EC; box-shadow: inset 0 0 0 1.5px var(--linie); }
+  .akachel b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: var(--elfenbein); line-height: 1.15; } .akachel small { font-size: 12px; color: var(--leise); line-height: 1.25; }
   .akachel .balken { width: 100%; height: 5px; margin: auto 0 0; } .akachel.breit { grid-column: 1 / 3; }
   /* Online */
-  .okarte { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 13px 13px 14px; border-radius: 16px; text-align: start; background: rgba(18,10,5,.62); box-shadow: inset 0 0 0 1px rgba(227,189,111,.25); }
+  .okarte { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 13px 13px 14px; border-radius: 16px; text-align: start; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); }
   .okarte h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 19px; color: var(--gold); }
   .okarte p, .oklein { margin: 0; font-size: 13px; line-height: 1.4; color: var(--leise); }
   .okarte label { font-size: 12px; color: var(--leise); margin-bottom: -4px; }
-  .okarte input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 0; border-radius: 10px; outline: none; font: inherit; font-size: 16px; color: #fbe7b0; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35); }
+  .okarte input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 0; border-radius: 10px; outline: none; font: inherit; font-size: 16px; color: var(--elfenbein); background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); }
   .okarte input:focus { box-shadow: inset 0 0 0 2px var(--gold); }
   .okarte button.gold { margin-top: 4px; } .okarte .holz { width: 100%; }
-  .ofehler { font-size: 13px; color: #ff9a7a; } .ofehler:empty { display: none; }
-  .ocode { padding: 12px; border-radius: 12px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 25px; letter-spacing: 2px; color: #fbe7b0; background: rgba(0,0,0,.45); user-select: all; -webkit-user-select: all; }
-  .otext { white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; margin: 6px 0; padding: 8px; border-radius: 10px; background: rgba(0,0,0,.35); font: 13px/1.35 var(--sans, system-ui); color: #efe2c8; }
+  .ofehler { font-size: 13px; color: var(--rot); } .ofehler:empty { display: none; }
+  .ocode { padding: 12px; border-radius: 12px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 25px; letter-spacing: 2px; color: var(--elfenbein); background: var(--grund); user-select: all; -webkit-user-select: all; }
+  .otext { white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; margin: 6px 0; padding: 8px; border-radius: 10px; background: var(--grund); font: 13px/1.35 var(--sans, system-ui); color: var(--elfenbein); }
   .oreiter { display: flex; gap: 6px; } .olink { align-self: center; padding: 6px; font-size: 13px; color: var(--gold); text-decoration: underline; }
   .oknöpfe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .oknöpfe .holz { font-size: 14px; padding: 0; }
-  .ofreund { display: flex; align-items: center; gap: 10px; padding: 9px 0 2px; border-top: 1px solid rgba(227,189,111,.12); } .ofreund:first-of-type { border-top: 0; }
-  .ofreund .wer { flex: 1; min-width: 0; } .ofreund b { display: block; overflow: hidden; text-overflow: ellipsis; color: #fbe7b0; font-weight: 600; } .ofreund small { font-size: 12px; color: var(--leise); }
+  .ofreund { display: flex; align-items: center; gap: 10px; padding: 9px 0 2px; border-top: 1px solid var(--linie); } .ofreund:first-of-type { border-top: 0; }
+  .ofreund .wer { flex: 1; min-width: 0; } .ofreund b { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--elfenbein); font-weight: 600; } .ofreund small { font-size: 12px; color: var(--leise); }
   .ofreund button.gold { margin: 0; padding: 7px 12px; font-size: 14px; } .ofreund .wahl { flex: none; padding: 7px 10px; font-size: 13px; }
-  .punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6b5a45; } .punkt.da { background: #5fd17a; box-shadow: 0 0 6px #5fd17a; }
+  .punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #C3C9D1; } .punkt.da { background: var(--gold); }
   .oleer { font-size: 13px; color: var(--leise); }
   .ozwei { display: flex; gap: 8px; } .ozwei > * { flex: 1; }
   .okarte .klein { height: auto; min-height: 52px; line-height: 1.15; padding: 2px 4px; } /* lange Texte (z. B. „Neuen Code schicken“) brechen sauber in zwei Zeilen */
   #oPost { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 40; display: none; flex-direction: column; gap: 8px; max-width: 520px; margin: 0 auto; padding: 12px 14px;
-    border-radius: 16px; background: linear-gradient(160deg, rgba(74,47,27,.98), rgba(32,19,10,.98)); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1.5px rgba(227,189,111,.55); color: #fbe7b0; font-size: 15px; text-align: start; }
+    border-radius: 16px; background: var(--fläche); box-shadow: 0 8px 28px rgba(16,24,40,.22), inset 0 0 0 1.5px var(--gold); color: var(--elfenbein); font-size: 15px; text-align: start; }
   #oPost.an { display: flex; } #oPostKnöpfe { display: flex; gap: 8px; } #oPostKnöpfe button { flex: 1; margin: 0; } #oPostText small { display: block; color: var(--leise); font-size: 12px; margin-top: 2px; }
   #bRemis { display: none; } body.online #bRemis { display: block; } body.online #bZurück, body.online #bTipp, body.online #bTeilen { display: none; }
-  .halb { display: block; font-family: var(--serif); font-size: 26px; line-height: 26px; font-weight: 400; } #bRemis.angebot { filter: drop-shadow(0 0 8px rgba(95,209,122,.9)); }
-  .orang { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; } .orang.ich { background: rgba(227,189,111,.16); box-shadow: inset 0 0 0 1px rgba(227,189,111,.45); }
-  .orang .nr { width: 28px; flex: none; text-align: end; font-family: var(--serif); color: var(--gold); } .orang .wer { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fbe7b0; } .orang .zahl { font-weight: 700; color: #fbe7b0; }
-  .opartie { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 4px; border-top: 1px solid rgba(227,189,111,.12); text-align: start; color: #fbe7b0; } .opartie:first-child { border-top: 0; }
-  .ofern { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 4px; border-top: 1px solid rgba(227,189,111,.12); color: #fbe7b0; } .ofern:first-child { border-top: 0; }
+  .halb { display: block; font-family: var(--serif); font-size: 26px; line-height: 26px; font-weight: 400; } #bRemis.angebot { box-shadow: 0 0 0 3px var(--gold); border-radius: 14px; }
+  .orang { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; } .orang.ich { background: rgba(31,164,99,.12); box-shadow: inset 0 0 0 1px var(--linie); }
+  .orang .nr { width: 28px; flex: none; text-align: end; font-family: var(--serif); color: var(--gold); } .orang .wer { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--elfenbein); } .orang .zahl { font-weight: 700; color: var(--elfenbein); }
+  .opartie { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 4px; border-top: 1px solid var(--linie); text-align: start; color: var(--elfenbein); } .opartie:first-child { border-top: 0; }
+  .ofern { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 4px; border-top: 1px solid var(--linie); color: var(--elfenbein); } .ofern:first-child { border-top: 0; }
   .ofern .wer { flex: 1; min-width: 60%; } .ofern small { display: block; font-size: 12px; color: var(--leise); } .ofern .ozwei { width: 100%; } .ofern.neu .wer { font-weight: 700; }
-  .opartie.dran { background: rgba(126,224,143,.08); border-radius: 10px; } .opartie .erg { text-align: end; } .kdran { color: #7ee08f !important; font-weight: 700; }
-  .opartie .wer { flex: 1; min-width: 0; } .opartie small { display: block; font-size: 12px; color: var(--leise); } .opartie .erg { font-weight: 700; } .erg.s { color: #7ee08f; } .erg.n { color: #ff9a7a; } .erg.r { color: var(--gold); }
-  .osuche { font-family: var(--serif); font-size: 22px; text-align: center; color: #fbe7b0; } .osuche small { display: block; font-family: var(--sans); font-size: 13px; color: var(--leise); }
+  .opartie.dran { background: rgba(126,224,143,.08); border-radius: 10px; } .opartie .erg { text-align: end; } .kdran { color: var(--gold2) !important; font-weight: 700; }
+  .opartie .wer { flex: 1; min-width: 0; } .opartie small { display: block; font-size: 12px; color: var(--leise); } .opartie .erg { font-weight: 700; } .erg.s { color: var(--gold2); } .erg.n { color: var(--rot); } .erg.r { color: var(--gold); }
+  .osuche { font-family: var(--serif); font-size: 22px; text-align: center; color: var(--elfenbein); } .osuche small { display: block; font-family: var(--sans); font-size: 13px; color: var(--leise); }
   body.ansicht #bRemis { display: none; }
   #bChat { display: none; position: relative; } body.online:not(.ansicht):not(.fern) #bChat { display: block; }
-  #bChat .zähler { display: none; position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #d9534f; color: #fff; font: 700 11px/18px var(--sans); } #bChat.neu .zähler { display: block; }
+  #bChat .zähler { display: none; position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--rot); color: #fff; font: 700 11px/18px var(--sans); } #bChat.neu .zähler { display: block; }
   #chat { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: none; flex-direction: column; gap: 8px; max-width: 560px; max-height: 82vh; margin: 0 auto; box-sizing: border-box;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: linear-gradient(170deg, rgba(60,38,22,.99), rgba(24,14,8,.99)); box-shadow: 0 -10px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(227,189,111,.5); }
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--fläche); box-shadow: 0 -4px 20px rgba(16,24,40,.12); }
   #chat.an { display: flex; } .ckopf { display: flex; align-items: center; justify-content: space-between; } .ckopf b { font-family: var(--serif); font-weight: 400; font-size: 18px; color: var(--gold); } .ckopf .kbtn { padding: 6px 10px; color: var(--gold); }
   #chatListe { display: flex; flex-direction: column; gap: 5px; min-height: 70px; max-height: 28vh; overflow-y: auto; padding: 4px 2px; }
-  .cnach { align-self: flex-start; max-width: 82%; padding: 6px 11px; border-radius: 14px 14px 14px 4px; background: rgba(0,0,0,.42); font-size: 14px; line-height: 1.35; color: #efe2c8; text-align: start; overflow-wrap: anywhere; }
-  .cnach.ich { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: rgba(227,189,111,.24); } .cnach.st { font-size: 16px; } .cleer { font-size: 13px; color: var(--leise); text-align: center; margin: auto 0; }
+  .cnach { align-self: flex-start; max-width: 82%; padding: 6px 11px; border-radius: 14px 14px 14px 4px; background: var(--grund); font-size: 14px; line-height: 1.35; color: var(--elfenbein); text-align: start; overflow-wrap: anywhere; }
+  .cnach.ich { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: rgba(31,164,99,.12); } .cnach.st { font-size: 16px; } .cleer { font-size: 13px; color: var(--leise); text-align: center; margin: auto 0; }
   #chatSticker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } #chatSticker button { padding: 7px 3px; font-family: var(--sans); font-size: 13px; }
-  #chatText { display: flex; flex-direction: column; gap: 6px; } .czeile { display: flex; gap: 6px; } .czeile input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; outline: none; font: inherit; font-size: 16px; color: #fbe7b0; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(227,189,111,.35); }
+  #chatText { display: flex; flex-direction: column; gap: 6px; } .czeile { display: flex; gap: 6px; } .czeile input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; outline: none; font: inherit; font-size: 16px; color: var(--elfenbein); background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); }
   .czeile button.gold { margin: 0; padding: 8px 14px; } #chatText p { margin: 0; font-size: 12.5px; color: var(--leise); text-align: start; } #chatText .wahl { flex: none; }
-  .cschutz { display: flex; gap: 5px; } .cschutz .wahl { font-family: var(--sans); font-size: 12px; padding: 7px 4px; } #chatSperren.achtung { background: #8b2e22; color: #fff; }
+  .cschutz { display: flex; gap: 5px; } .cschutz .wahl { font-family: var(--sans); font-size: 12px; padding: 7px 4px; } #chatSperren.achtung { background: var(--rot); color: #fff; }
   .rang canvas.oFigur { cursor: pointer; }
-  .weisheit { padding: 11px 13px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); font-size: 14px; line-height: 1.45; color: #efe2c8; text-align: start; }
+  .weisheit { padding: 11px 13px; border-radius: 12px; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); font-size: 14px; line-height: 1.45; color: var(--elfenbein); text-align: start; }
   .weisheit.heute { box-shadow: inset 0 0 0 1.5px var(--gold); } .weisheit small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
   /* Konto-Karte oben auf der Startseite */
   #kKonto { margin-top: 8px; } #kKonto .kreihe { margin-top: 0; text-align: start; } #kKonto .ksym { width: 56px; height: 56px; } #kKonto .ksym svg.ik { width: 30px; height: 30px; }
-  #kKonto canvas { width: 56px; height: 56px; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #5a3a24, #24150b); box-shadow: inset 0 0 0 2px rgba(227,189,111,.55); }
-  #kKonto .kkonto { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: linear-gradient(160deg, rgba(74,47,27,.96), rgba(32,19,10,.96)); box-shadow: 0 10px 26px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(227,189,111,.5); }
+  #kKonto canvas { width: 56px; height: 56px; flex: none; border-radius: 50%; background: #E6F5EC; box-shadow: inset 0 0 0 2px var(--linie); }
+  #kKonto .kkonto { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--fläche); box-shadow: 0 1px 3px rgba(16,24,40,.08), inset 0 0 0 1.5px var(--linie); }
   #kKonto .kkopf { display: flex; align-items: center; gap: 12px; } #kKonto .kkopf small { margin-bottom: 0; } #kKonto .ozwei { align-items: stretch; } #kKonto .ozwei .gold, #kKonto .ozwei .holz { margin: 0; padding: 10px 6px; font-size: 16px; } #kKonto .ozwei .holz { padding: 0 4px; display: flex; align-items: center; justify-content: center; }
-  #kWeisText { font-size: 14px; color: #efe2c8; font-style: italic; } .kkarte.weis .ksym { width: 84px; height: 84px; } .kkarte.weis .ksym svg.ik { width: 42px; height: 42px; }
-  .eröff { text-align: start; padding: 10px 12px; border-radius: 12px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.22); }
+  #kWeisText { font-size: 14px; color: var(--elfenbein); font-style: italic; } .kkarte.weis .ksym { width: 84px; height: 84px; } .kkarte.weis .ksym svg.ik { width: 42px; height: 42px; }
+  .eröff { text-align: start; padding: 10px 12px; border-radius: 12px; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); }
   .eröff b { font-family: var(--serif); font-weight: 400; font-size: 17px; color: var(--gold); } .eröff p { font-size: 12.5px; line-height: 1.35; margin: 3px 0 8px; color: var(--leise); }
-  .eröff .reihe .wahl { font-size: 14px; padding: 8px 4px; } .sterne { display: block; color: var(--gold); letter-spacing: 1px; font-size: 12px; margin-top: 2px; } .wahl.an .sterne { color: #6e4a1a; }
+  .eröff .reihe .wahl { font-size: 14px; padding: 8px 4px; } .sterne { display: block; color: var(--gold); letter-spacing: 1px; font-size: 12px; margin-top: 2px; } .wahl.an .sterne { color: #fff; }
   .ezwischen { font-family: var(--serif); color: var(--elfenbein); font-size: 15px; margin: 8px 2px 0; text-align: start; }
   .liste .raster { max-height: none; overflow: visible; margin-bottom: 0; } .liste .raster .wahl { text-align: center; padding: 9px 0; }
   .liste .wahl .sterne { margin-top: 3px; }
   /* Quiz */
   .qkopf { display: flex; justify-content: space-between; font-size: 13px; color: var(--leise); margin: 0 2px 6px; }
-  #qLeiste { display: flex; gap: 4px; margin-bottom: 12px; } #qLeiste i { flex: 1; height: 6px; border-radius: 3px; background: rgba(0,0,0,.45); }
-  #qLeiste i.r { background: #7fc77a; } #qLeiste i.f { background: #d8584a; } #qLeiste i.j { background: var(--gold); }
-  #qBrett { width: 64%; aspect-ratio: 1; display: none; margin: 0 auto 10px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.6), 0 0 0 2px rgba(227,189,111,.55); direction: ltr; }
-  #qFrage { font-family: var(--serif); font-size: 19px; color: #fbe7b0; line-height: 1.3; margin: 4px 0 12px; }
+  #qLeiste { display: flex; gap: 4px; margin-bottom: 12px; } #qLeiste i { flex: 1; height: 6px; border-radius: 3px; background: var(--grund); }
+  #qLeiste i.r { background: var(--gold); } #qLeiste i.f { background: var(--rot); } #qLeiste i.j { background: var(--gold); }
+  #qBrett { width: 64%; aspect-ratio: 1; display: none; margin: 0 auto 10px; border-radius: 6px; box-shadow: 0 1px 3px rgba(16,24,40,.08), 0 0 0 2px var(--linie); direction: ltr; }
+  #qFrage { font-family: var(--serif); font-size: 19px; color: var(--elfenbein); line-height: 1.3; margin: 4px 0 12px; }
   #qAntworten { display: flex; flex-direction: column; gap: 7px; } #qAntworten .wahl { padding: 12px 10px; font-size: 16px; }
-  #qAntworten .wahl.richtig { background: linear-gradient(180deg, #a6dd95, #4f9a48); color: #0f2a0c; } #qAntworten .wahl.falsch { background: linear-gradient(180deg, #e88a7c, #a8382c); color: #fff; }
-  #qErkl { margin: 12px 0 0; font-size: 14px; min-height: 20px; } #qErkl b { color: var(--gold); }
+  #qAntworten .wahl.richtig { background: var(--gold); color: #fff; } #qAntworten .wahl.falsch { background: var(--rot); color: #fff; }
+  #qErkl { margin: 12px 0 0; font-size: 14px; min-height: 20px; } #qErkl b { color: var(--gold); } #qErkl b.nein { color: var(--rot); }
 
   /* Fenster */
-  .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8,4,2,.72); overflow: auto; z-index: 6; }
+  .fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(16,24,40,.45); overflow: auto; z-index: 6; }
   .fenster.an { display: flex; }
   .karte { width: 100%; max-width: 370px; margin: auto; padding: 18px 16px 16px; border-radius: 22px; text-align: center; box-sizing: border-box;
-    background: linear-gradient(180deg, rgba(58,37,22,.97), rgba(30,18,10,.97)), url(bilder/tisch.webp) center / cover;
-    box-shadow: 0 16px 50px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(227,189,111,.55), inset 0 0 0 5px rgba(20,12,6,.6), inset 0 0 0 6px rgba(227,189,111,.22); }
+    background: var(--fläche);
+    box-shadow: 0 12px 40px rgba(16,24,40,.2); }
   .karte h2 { margin: 2px 0 8px; font-family: var(--serif); font-weight: 400; font-size: 28px; color: var(--gold); letter-spacing: .03em; }
-  .karte p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: #e6d6b8; }
-  .titel { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 13px; color: var(--gold); letter-spacing: .12em; text-transform: uppercase; margin: 14px 2px 7px; }
-  .titel::before, .titel::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(227,189,111,.5), transparent); }
+  .karte p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--elfenbein); }
+  .titel { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 15px; color: var(--elfenbein); margin: 14px 2px 7px; }
+  .titel::before, .titel::after { content: ''; flex: 1; height: 1px; background: var(--linie); }
   .reihe { display: flex; gap: 6px; } .gitter { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .wahl { flex: 1; border-radius: 12px; padding: 9px 6px; font-family: var(--serif); font-size: 15px; background: rgba(18,10,5,.55); box-shadow: inset 0 0 0 1px rgba(227,189,111,.28); color: var(--elfenbein); }
+  .wahl { flex: 1; border-radius: 12px; padding: 9px 6px; font-family: var(--serif); font-size: 15px; background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie); color: var(--elfenbein); }
   .wahl small { display: block; font-family: var(--sans); font-size: 11px; opacity: .75; margin-top: 2px; }
-  .wahl.an { background: linear-gradient(180deg, #f2d48e, #c99a45); color: #2a1808; box-shadow: 0 0 14px rgba(227,189,111,.35); }
+  .wahl.an { background: var(--gold); color: #fff; box-shadow: 0 0 14px rgba(31,164,99,.12); }
   .wahl.an small { opacity: .85; }
   #wVariante .wahl:first-child, #wVariante .wahl:last-child:nth-child(even) { grid-column: 1 / 3; }
   #stufe { align-items: center; } #stufe button { flex: 0 0 52px; height: 46px; padding: 0; font-size: 26px; color: var(--gold); }
@@ -270,14 +269,16 @@
   .klein { display: inline-block; min-width: 46%; height: 52px; margin: 4px 1%; font-size: 15px; box-sizing: border-box; padding: 0 4px; vertical-align: top; }
   a.klein { text-decoration: none; line-height: 26px; }
   [dir=rtl] #neuZurück { left: auto; right: 12px; } [dir=rtl] #neuZurück svg { transform: scaleX(-1); }
-  #neuZurück { position: absolute; left: 12px; top: 12px; width: 40px; height: 40px; border-radius: 50%; color: var(--gold); background: rgba(0,0,0,.3); }
+  #neuZurück { position: absolute; left: 12px; top: 12px; width: 40px; height: 40px; border-radius: 50%; color: var(--gold); background: var(--grund); }
   #neu .karte { position: relative; }
-  #balken { height: 8px; border-radius: 4px; background: rgba(0,0,0,.4); overflow: hidden; margin: 8px 20px 12px; display: none; } #balken i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b8893c, #f2d48e); }
-  #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(12px); max-width: 86%; padding: 10px 18px; border-radius: 999px; background: rgba(20,12,6,.95); box-shadow: inset 0 0 0 1px rgba(227,189,111,.45);
-    font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 9; text-align: center; }
-  #toast.an { opacity: 1; transform: translateX(-50%); }
+  #balken { height: 8px; border-radius: 4px; background: var(--grund); overflow: hidden; margin: 8px 20px 12px; display: none; } #balken i { display: block; height: 100%; width: 0; background: var(--gold); }
+  /* Einblendung: oben unter der Kopfzeile, verdeckt keine Knöpfe; ein Tipp schließt sie */
+  #toast { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-8px); width: max-content; max-width: 90%; box-sizing: border-box; padding: 9px 16px; border-radius: 14px; background: rgba(20,24,31,.92); color: #fff;
+    font-size: 14px; font-weight: 700; line-height: 1.3; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 41; text-align: center; box-shadow: 0 4px 14px rgba(16,24,40,.2); }
+  #toast.an { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+  #toast.unten { top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); }
   #aufnahme { position: fixed; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); text-align: center; display: none; z-index: 8; pointer-events: none; }
-  #aufnahme span { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #a8291f; font-weight: 800; font-size: 14px; }
+  #aufnahme span { display: inline-block; padding: 8px 16px; border-radius: 999px; background: var(--rot); color: #fff; font-weight: 800; font-size: 14px; }
   body.clip #aufnahme { display: block; } body.clip #knöpfe, body.clip #oben { visibility: hidden; }
 </style>
 </head>
@@ -346,7 +347,7 @@
 
 <div id="menü" class="an">
   <div id="kopf">
-    <img id="logo" src="bilder/logo.webp" alt=""><h1 data-t>SCHACH</h1><span class="platz"></span>
+    <span id="logo"><svg class="ik"><use href="#iBauer"/></svg></span><h1 data-t>Schach</h1><span class="platz"></span>
     <button class="kbtn" id="kSerie"><svg class="ik"><use href="#iFlamme"/></svg><b id="kSerieZahl">0</b></button>
     <button class="kbtn" id="sErfolge"><svg class="ik"><use href="#iPokal"/></svg><b id="kErfolgZahl">0</b></button>
     <button class="kbtn" id="sEinst"><svg class="ik"><use href="#iZahnrad"/></svg></button>
@@ -421,14 +422,14 @@
   <div id="ergKnöpfe"></div>
 </div></div>
 <div id="lernen" class="seite">
-  <div class="skopf"><button class="kbtn" id="lZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>AKADEMIE</h1></div>
+  <div class="skopf"><button class="kbtn" id="lZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Akademie</h1></div>
   <div class="kkarte rang"><canvas id="aRangBild" width="184" height="184"></canvas>
     <div class="ktext"><small data-t>Dein Rang</small><b id="aRangName"></b><div class="balken"><i id="aRangBalken"></i></div><small id="aRangText"></small></div></div>
   <div class="ktitel"><span data-t>Üben und lernen</span></div>
   <div class="agitter" id="aKacheln"></div>
 </div>
 <div id="online" class="seite">
-  <div class="skopf"><button class="kbtn" id="oZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>ONLINE</h1></div>
+  <div class="skopf"><button class="kbtn" id="oZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Online</h1></div>
   <div id="oInhalt"></div>
 </div>
 <div id="quiz" class="fenster"><div class="karte">
@@ -1014,9 +1015,10 @@ const lager = {
   schreib(k, v) { try { if (v == null) localStorage.removeItem('sc_' + k); else localStorage.setItem('sc_' + k, JSON.stringify(v)); } catch {} },
 };
 if (Q.has('neu')) try { Object.keys(localStorage).filter(k => k.startsWith('sc_')).forEach(k => localStorage.removeItem(k)); } catch {}
-const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false, stil: 'holz', vib: true, sprache: null, autoDreh: true }, lager.lies('einst', {}));
+const E = Object.assign({ ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false, stil: 'flach', vib: true, sprache: null, autoDreh: true }, lager.lies('einst', {}));
 if (Q.get('ansicht')) E.ansicht = Q.get('ansicht') === '2d' ? '2d' : '3d';
 const speichereE = () => lager.schreib('einst', E);
+if (!E.stilV) { if (E.stil === 'holz') E.stil = 'flach'; E.stilV = 1; speichereE(); } // neues Aussehen: altes Holzbrett einmalig auf flach
 const AUFG = window.AUFGABEN || [];
 // Eröffnungen in deutscher Kurzschrift, wie notation() sie schreibt
 const deKurz = m => m.replace(/^O-O-O/, '0-0-0').replace(/^O-O/, '0-0').replace(/^N/, 'S').replace(/^B/, 'L').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/=([NBRQ])/, (_, x) => '=' + 'SLTD'['NBRQ'.indexOf(x)]).replace(/[+#]/g, '');
@@ -1029,7 +1031,10 @@ const STUFENNAME = ['ganz leicht', 'sehr leicht', 'leicht', 'eher leicht', 'mitt
 const warte = ms => new Promise(r => setTimeout(r, ms));
 const bild = () => new Promise(r => requestAnimationFrame(r));
 let toastZeit = 0;
-function toast(text, ms = 2200) { const t = $('toast'); t.textContent = text; t.classList.add('an'); clearTimeout(toastZeit); toastZeit = setTimeout(() => t.classList.remove('an'), ms); }
+// Einblendung oben, aber unter Einladung (#oPost) und Erfolgs-Banner, damit sie deren Knöpfe nie verdeckt
+function toastPlatz() { let y = 0; for (const id of ['oPost', 'erfolgBanner']) { const e = $(id); if (e && e.classList.contains('an')) y = Math.max(y, e.offsetTop + e.offsetHeight); } const t = $('toast'); t.style.top = y ? y + 8 + 'px' : ''; t.classList.toggle('unten', !y && !!document.querySelector('.seite.an')); } // auf ganzen Seiten (Online, Akademie) unten, dort ist oben der Inhalt
+function toast(text, ms = 2200) { const t = $('toast'); t.textContent = text; toastPlatz(); t.classList.add('an'); clearTimeout(toastZeit); toastZeit = setTimeout(() => t.classList.remove('an'), ms); }
+$('toast').onclick = () => { clearTimeout(toastZeit); $('toast').classList.remove('an'); };
 
 /* ---------- Töne und Vibration ---------- */
 let ac = null;
@@ -1063,21 +1068,23 @@ function ton(art) {
 /* ---------- Was beide Ansichten zeigen ---------- */
 const A = { b: new Int8Array(64), w: 8, h: 8, dreh: false, wahl: -1, ziele: [], letzter: null, schach: -1, gefahr: [], pfeile: [], anim: null, zieh: null, hügel: false, v: 0 };
 const neuZeichnen = () => { A.v++; };
-const HELL = '#ecd9b5', DUNKEL = '#6b4429';
+const HELL = '#EEF2EE', DUNKEL = '#5BAE84'; // flaches Brett (Vorgabe)
+const koordFarben = () => E.stil === 'flach' ? [HELL, DUNKEL] : ['#ecd9b5', '#6b4429'];
 const BUCHST = ['', 'b', 's', 'l', 't', 'd', 'k'], BILD = {};
-for (const n of ['brett', 'brett6', 'tisch', 'logo', ...['w', 's'].flatMap(f => BUCHST.slice(1).map(t => f + t))]) {
+for (const n of ['brett', 'brett6', ...['w', 's'].flatMap(f => BUCHST.slice(1).map(t => f + t))]) {
   const im = new Image(); im.onload = () => { BILD[n] = im; for (const k in bilder) delete bilder[k]; neuZeichnen(); try { if ($('menü').classList.contains('an')) zeichneStartseite(); } catch {} flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }; im.src = 'bilder/' + n + '.webp'; }
 const ik = n => '<svg class="ik"><use href="#' + n + '"/></svg>';
 
-/* ---------- Bretter: Holz & Gold aus dem Bild, Marmor und Ebenholz werden gemalt ---------- */
-const STILE = { holz: 'Holz & Gold', marmor: 'Marmor', ebenholz: 'Ebenholz' }, brettCache = {};
-function brettQuelle(w, h) { if (!STILE[E.stil] || E.stil === 'holz') return w === 8 ? BILD.brett : w === 6 ? BILD.brett6 : null; const k = E.stil + w + 'x' + h; return brettCache[k] || (brettCache[k] = maleBrett(E.stil, w, h, 96)); }
+/* ---------- Bretter: flach (Vorgabe), Holz & Gold aus dem Bild, Marmor und Ebenholz werden gemalt ---------- */
+const STILE = { flach: 'Modern', holz: 'Holz & Gold', marmor: 'Marmor', ebenholz: 'Ebenholz' }, brettCache = {};
+function brettQuelle(w, h) { if (!STILE[E.stil]) E.stil = 'flach'; if (E.stil === 'holz') return w === 8 ? BILD.brett : w === 6 ? BILD.brett6 : null; const k = E.stil + w + 'x' + h; return brettCache[k] || (brettCache[k] = maleBrett(E.stil, w, h, 96)); }
 function maleBrett(stil, w, h, q) {
   const cv = document.createElement('canvas'); cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d'), bild = c.createImageData(w * q, h * q), d = bild.data;
   const hash = (x, y) => { let n = x * 374761393 + y * 668265263; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const rausch = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
     return (hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u) * (1 - v) + (hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u) * v; };
   const wirbel = (x, y) => rausch(x, y) * .5 + rausch(x * 2.1, y * 2.1) * .27 + rausch(x * 4.3, y * 4.3) * .14 + rausch(x * 8.7, y * 8.7) * .09;
+  if (stil === 'flach') { for (let f = 0; f < w; f++) for (let r = 0; r < h; r++) { c.fillStyle = (f + r) % 2 ? HELL : DUNKEL; c.fillRect(f * q, (h - 1 - r) * q, q, q); } return cv; }
   for (let py = 0; py < h * q; py++) for (let px = 0; px < w * q; px++) {
     const f = (px / q) | 0, r = h - 1 - ((py / q) | 0), hell = (f + r) % 2 === 1, lx = px % q, ly = py % q, i = (py * w * q + px) * 4; let R, G, B;
     if (stil === 'marmor') { const x = px / 150 + f * 1.7, y = py / 150 + r * 2.3, t = rausch(x, y) * .62 + rausch(x * 2.2, y * 2.2) * .28 + rausch(x * 5, y * 5) * .1, wolke = wirbel(x * 2.5 + 9, y * 2.5), ader = Math.pow(1 - Math.abs(Math.sin(x * 1.1 + y * .6 + t * 3.2)), 6) * .62, fein = Math.pow(1 - Math.abs(Math.sin(x * 2.1 - y * .9 + t * 5)), 14) * .3, m = wolke - .5;
@@ -1089,7 +1096,7 @@ function maleBrett(stil, w, h, q) {
     const rand = Math.min(lx, ly, q - 1 - lx, q - 1 - ly), schatten = rand < 2 ? .78 : rand < 4 ? .92 : 1;
     d[i] = R * schatten; d[i + 1] = G * schatten; d[i + 2] = B * schatten; d[i + 3] = 255; }
   c.putImageData(bild, 0, 0); return cv; }
-function setzeStil(stil) { E.stil = STILE[stil] ? stil : 'holz'; speichereE(); document.body.dataset.stil = E.stil; neuZeichnen(); flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }
+function setzeStil(stil) { E.stil = STILE[stil] ? stil : 'flach'; speichereE(); document.body.dataset.stil = E.stil; neuZeichnen(); flach.gezeigt = -1; if (raum) { raum.brettSchlüssel = ''; raum.gezeigt = -1; } }
 
 /* ---------- Figuren: ein Umriss je Figur, in 3D als Drehkörper, in 2D als Schattenriss ---------- */
 const PROFIL = {
@@ -1151,14 +1158,14 @@ class Ansicht2D {
     for (let s = 0; s < n; s++) { const [k, z] = this.ort(s), hell = ((s % w) + ((s / w) | 0)) % 2 === 1; if (!bild) { c.fillStyle = hell ? HELL : DUNKEL; c.fillRect(k * q, z * q, q + 1, q + 1); }
       if (A.hügel && Math.abs(s % w - (w - 1) / 2) < 1 && Math.abs(((s / w) | 0) - (h - 1) / 2) < 1) { c.fillStyle = 'rgba(232,193,112,.38)'; c.fillRect(k * q, z * q, q, q); } }
     const tönung = (s, farbe) => { if (s < 0) return; const [k, z] = this.ort(s); c.fillStyle = farbe; c.fillRect(k * q, z * q, q, q); };
-    if (A.letzter) { tönung(A.letzter[0], 'rgba(238,205,70,.42)'); tönung(A.letzter[1], 'rgba(238,205,70,.42)'); }
-    tönung(A.wahl, 'rgba(90,170,120,.6)');
+    if (A.letzter) { tönung(A.letzter[0], 'rgba(246,226,90,.5)'); tönung(A.letzter[1], 'rgba(246,226,90,.5)'); }
+    tönung(A.wahl, 'rgba(255,214,60,.55)');
     for (const s of A.gefahr) { const [k, z] = this.ort(s); c.strokeStyle = 'rgba(232,58,40,.95)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .42, 0, Math.PI * 2); c.stroke(); }
     if (A.schach >= 0) { const [k, z] = this.ort(A.schach), g = c.createRadialGradient((k + .5) * q, (z + .5) * q, q * .1, (k + .5) * q, (z + .5) * q, q * .62); g.addColorStop(0, 'rgba(235,50,40,.95)'); g.addColorStop(1, 'rgba(235,50,40,0)'); c.fillStyle = g; c.fillRect(k * q, z * q, q, q); }
     c.font = `${Math.round(q * .19)}px SchriftH, Georgia, serif`; c.textBaseline = 'alphabetic';
-    for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = (f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
-    for (let i = 0; i < h; i++) { const r = A.dreh ? i : h - 1 - i; c.fillStyle = (r + (A.dreh ? w - 1 : 0)) % 2 === 1 ? DUNKEL : HELL; c.textAlign = 'left'; c.fillText(String(r + 1), q * .05, i * q + q * .2); }
-    let t = 1; if (A.anim) { t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer); }
+    for (let i = 0; i < w; i++) { const f = A.dreh ? w - 1 - i : i; c.fillStyle = koordFarben()[(f + (A.dreh ? h - 1 : 0)) % 2 === 1 ? 1 : 0]; c.textAlign = 'right'; c.fillText('abcdefgh'[f], (i + 1) * q - q * .05, h * q - q * .06); }
+    for (let i = 0; i < h; i++) { const r = A.dreh ? i : h - 1 - i; c.fillStyle = koordFarben()[(r + (A.dreh ? w - 1 : 0)) % 2 === 1 ? 1 : 0]; c.textAlign = 'left'; c.fillText(String(r + 1), q * .05, i * q + q * .2); }
+    let t = 1; if (A.anim) { t = Math.max(0, Math.min(1, (jetzt - A.anim.start) / A.anim.dauer)); }
     const kippe = A.kippe ? Math.min(1, (jetzt - A.kippe.start) / 900) : 0;
     const weich = t * t * (3 - 2 * t), unterwegs = new Map(); if (A.anim && t < 1) for (const x of A.anim.teile) unterwegs.set(x.nach, x);
     const px = Math.round(q * 1.1), schatten = an => { c.shadowColor = an ? 'rgba(20,8,0,.55)' : 'transparent'; c.shadowBlur = an ? q * .09 : 0; c.shadowOffsetX = an ? q * .025 : 0; c.shadowOffsetY = an ? q * .04 : 0; };
@@ -1168,9 +1175,9 @@ class Ansicht2D {
     for (const [z, k, p] of reihen) { if (A.kippe && (p & 7) === 6 && this.ort(A.kippe.feld)[0] === k && this.ort(A.kippe.feld)[1] === z) { const wk = 1 - Math.pow(1 - kippe, 3), b = figurBild(p, px);
         c.save(); c.translate((k + .5) * q, (z + .9) * q); c.rotate(wk * 1.45 * (A.kippe.links ? -1 : 1)); schatten(true); c.drawImage(b, -q * .5, -q * .93, q, q); schatten(false); c.restore(); }
       else mal(p, k, z); }
-    for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(40,120,70,.8)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(60,140,90,.7)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
+    for (const s of A.ziele) { const [k, z] = this.ort(s); if (A.b[s]) { c.strokeStyle = 'rgba(20,40,30,.35)'; c.lineWidth = q * .07; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .43, 0, 7); c.stroke(); } else { c.fillStyle = 'rgba(20,40,30,.22)'; c.beginPath(); c.arc((k + .5) * q, (z + .5) * q, q * .16, 0, 7); c.fill(); } }
     if (A.anim && t < 1) { for (const g of A.anim.weg || []) { const [k, z] = this.ort(g.feld), a = Math.max(0, Math.min(1, (t - .35) / .65)); c.globalAlpha = 1 - a; mal(g.p, k, z + a * .15); c.globalAlpha = 1; }
-      if (A.anim.knall >= 0) { const [k, z] = this.ort(A.anim.knall), x = (k + .5) * q, y = (z + .5) * q, r = q * (.4 + t * 1.6), g = c.createRadialGradient(x, y, 0, x, y, r);
+      if (A.anim.knall >= 0) { const [k, z] = this.ort(A.anim.knall), x = (k + .5) * q, y = (z + .5) * q, r = q * (.4 + Math.max(0, t) * 1.6), g = c.createRadialGradient(x, y, 0, x, y, r);
         g.addColorStop(0, `rgba(255,240,180,${1 - t})`); g.addColorStop(.4, `rgba(255,150,40,${(1 - t) * .9})`); g.addColorStop(1, 'rgba(200,40,10,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
       for (const x of A.anim.teile) { const [k0, z0] = this.ort(x.von), [k1, z1] = this.ort(x.nach); mal(A.b[x.nach], k0 + (k1 - k0) * weich, z0 + (z1 - z0) * weich); } }
     for (const pf of A.pfeile) this.pfeil(pf);
@@ -1258,7 +1265,7 @@ class Ansicht3D {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const b = this.brett = new THREE.Group();
     const platte = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.02 })); platte.rotation.x = -Math.PI / 2; platte.receiveShadow = true; b.add(platte);
-    const RF = { holz: [0x3a2213, 0xd6a54e], marmor: [0x1c2622, 0xc8ccd2], ebenholz: [0x140d09, 0xc8ccd2] }[E.stil] || [0x3a2213, 0xd6a54e];
+    const RF = { flach: [0x2f3742, 0xd9dee4], holz: [0x3a2213, 0xd6a54e], marmor: [0x1c2622, 0xc8ccd2], ebenholz: [0x140d09, 0xc8ccd2] }[E.stil] || [0x3a2213, 0xd6a54e];
     const rahmen = new THREE.Mesh(new THREE.BoxGeometry(w + .62, .32, h + .62), new THREE.MeshStandardMaterial({ color: RF[0], roughness: E.stil === 'marmor' ? .25 : 0.38, metalness: 0.05 })); rahmen.position.y = -.162; rahmen.receiveShadow = true; b.add(rahmen);
     const messing = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .02, h + .1), new THREE.MeshStandardMaterial({ color: RF[1], roughness: 0.3, metalness: 0.85 })); messing.position.y = -.0125; b.add(messing);
     this.platte = platte; this.gruppe.add(b); this.gruppe.rotation.y = A.dreh ? Math.PI : 0; this.px = 0;
@@ -1316,7 +1323,7 @@ class Ansicht3D {
       if (this.figur[s]) { const f = this.figur[s]; this.pos(s, f.position); f.position.y = s === A.wahl ? .16 : 0; f.rotation.z = 0; f.rotation.x = 0;
         if (A.kippe && s === A.kippe.feld) { const k = Math.min(1, (jetzt - A.kippe.start) / 900), wk = k < .7 ? Math.pow(k / .7, 2) : 1 - Math.sin((k - .7) / .3 * Math.PI) * .06, a = wk * 1.42;
           f.rotation.z = A.kippe.links ? a : -a; f.position.y = Math.sin(a) * .3; } } }
-    let t = 1; if (A.anim) t = Math.min(1, (jetzt - A.anim.start) / A.anim.dauer);
+    let t = 1; if (A.anim) t = Math.max(0, Math.min(1, (jetzt - A.anim.start) / A.anim.dauer));
     // Geschlagene Figuren kippen weg und schrumpfen; im Atomschach blitzt es
     const an = A.anim && t < 1 ? A.anim : null;
     if (this.gastAnim !== an) { for (const g of this.gäste) this.gruppe.remove(g); this.gäste = []; this.gastAnim = an;
@@ -1457,7 +1464,7 @@ const ERFOLGE = [
 let bannerSchlange = [], bannerLäuft = false;
 function erfolg(id) { const e = lager.lies('erfolge', {}); if (e[id] || !ERFOLGE.some(x => x[0] === id)) return; e[id] = datumHeute(); lager.schreib('erfolge', e); bannerSchlange.push(id); if (!bannerLäuft) zeigeBanner(); }
 async function zeigeBanner() { bannerLäuft = true; while (bannerSchlange.length) { const id = bannerSchlange.shift(), x = ERFOLGE.find(x => x[0] === id), b = $('erfolgBanner'); if (!x) continue;
-    b.querySelector('.sym').textContent = x[1]; b.querySelector('b').textContent = tx(x[2]); b.classList.add('an'); ton('erfolg'); await warte(2600); b.classList.remove('an'); await warte(500); } bannerLäuft = false; }
+    b.querySelector('.sym').textContent = x[1]; b.querySelector('b').textContent = tx(x[2]); b.classList.add('an'); toastPlatz(); ton('erfolg'); await warte(2600); b.classList.remove('an'); await warte(500); } bannerLäuft = false; }
 // prüft alles, was sich aus dem Gespeicherten ablesen lässt
 function prüfeErfolge() { const s = lager.lies('statistik', { stufen: {}, varianten: {}, zwei: 0 }), gel = lager.lies('aufgabenGelöst', []), lek = lager.lies('lektionen', []);
   if (Object.keys(VARIANTEN).every(k => s.varianten[k])) erfolg('varianten'); if (s.zwei >= 10) erfolg('zwei10');
@@ -1581,15 +1588,15 @@ async function trainingZug(z) {
   P.denkt = true; trainer(tx('Der Trainer sieht sich deinen Zug an …')); aktualisiere();
   const { e } = await antwort; if (lauf !== P.lauf || P.züge.length !== vor.length + 1) return; P.denkt = false; P.trainerE = e;
   if (e.note >= 2) { P.denkt = true; while (A.anim) await bild(); if (lauf !== P.lauf) return; P.denkt = false; P.halt = true;
-    A.pfeile = [{ von, nach: ziel, farbe: '#e0483a' }]; if (e.best) { const s0 = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen, züge: vor }); A.pfeile.push({ von: zVon(e.best), nach: zielFeld(s0, e.best), farbe: '#3fae6a' }); }
+    A.pfeile = [{ von, nach: ziel, farbe: '#e0483a' }]; if (e.best) { const s0 = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen, züge: vor }); A.pfeile.push({ von: zVon(e.best), nach: zielFeld(s0, e.best), farbe: '#2F80ED' }); }
     neuZeichnen(); ton('falsch'); trainer(`<b class="kopf">${NOTE[e.note]}!</b>${satzText(e)} <span class="besser">${besserText(e)}</span>`, true); aktualisiere(); return; }
   trainer(e.note === 1 ? tx('Geht so – besser war {0}.', zeigZug(e.bestText)) : '✓ ' + (e.best === z ? tx('Stark – das war der beste Zug!') : tx('Guter Zug.'))); weiter(); }
 async function empfehlung() { if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; trainer(tx('Ich suche die besten Züge …'));
   const r = await frage({ art: 'empfehlung', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.liste) return;
-  const F = ['#3fae6a', '#d9b44a', '#d9b44a']; A.pfeile = r.liste.map((x, i) => ({ von: zVon(x.zug), nach: zielFeld(P.st, x.zug), farbe: F[i] })).reverse(); neuZeichnen();
+  const F = ['#2F80ED', '#d9b44a', '#d9b44a']; A.pfeile = r.liste.map((x, i) => ({ von: zVon(x.zug), nach: zielFeld(P.st, x.zug), farbe: F[i] })).reverse(); neuZeichnen();
   trainer(`<b class="kopf">${tx('Die besten Züge:')}</b>` + r.liste.map((x, i) => `<span class="empf"><i style="background:${F[i]}"></i><b>${zeigZug(P.st.notation(x.zug))}</b> ${empfText(x.grund)}</span>`).join('')); }
 $('trZurück').onclick = () => { const e = P.trainerE; zurücknehmen(); trainer(tx('Zurückgenommen – versuch es noch einmal. Der grüne Pfeil zeigt einen besseren Zug.'));
-  if (e && e.best && P.legal.includes(e.best)) { A.pfeile = [{ von: zVon(e.best), nach: zielFeld(P.st, e.best), farbe: '#3fae6a' }]; neuZeichnen(); } };
+  if (e && e.best && P.legal.includes(e.best)) { A.pfeile = [{ von: zVon(e.best), nach: zielFeld(P.st, e.best), farbe: '#2F80ED' }]; neuZeichnen(); } };
 $('trWeiter').onclick = () => { if (!P.halt) return; P.halt = false; A.pfeile = []; neuZeichnen(); trainer(tx('Gut, wir spielen weiter.')); weiter(); };
 const brett = $('brett'), finger = new Map(); let geste = null;
 const blick = () => { raum.px = 0; neuZeichnen(); };
@@ -1634,7 +1641,7 @@ $('bAnsicht').onclick = () => setzeAnsicht(E.ansicht === '3d' ? '2d' : '3d');
 $('bMenü').onclick = zumMenü;
 $('bTipp').onclick = async () => { if (P.training) return empfehlung(); if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast(tx('Ich suche einen guten Zug …'), 900);
   const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;
-  A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#3fae6a' }]; neuZeichnen(); };
+  A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#2F80ED' }]; neuZeichnen(); };
 $('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'online') return onlineAufgeben(); if (P.modus === 'fern') return fernAufgeben(); if (P.modus === 'taktik') return P.taktik.zu ? zeigeTaktikErgebnis() : taktikLösung();
   if (P.modus === 'aufgabe') { if (P.aufgabe.art === 'zeit') { P.lauf++; return nächsteZeitAufgabe(); } if (P.aufgabe.zu) return zeigeAufgabeErgebnis(); return aufgabeFalsch(true); }
   if (P.ende) return; if (!P.züge.length) return zumMenü();
@@ -1753,7 +1760,7 @@ function zeigeRück(pos) {
   let h;
   if (z === undefined) h = `<b class="kopf">${tx('Ende der Partie')}</b>${bilanz}.` + (zahl(3) + zahl(2) === 0 ? ' ' + tx('Sauber gespielt!') : '');
   else { A.pfeile = [{ von: zVon(z), nach: zielFeld(st, z), farbe: e && e.note >= 2 ? '#e0483a' : e && e.note === 1 ? '#d9a13a' : '#6f8fb0' }];
-    if (e && e.note >= 1 && e.best !== z) A.pfeile.push({ von: zVon(e.best), nach: zielFeld(st, e.best), farbe: '#3fae6a' });
+    if (e && e.note >= 1 && e.best !== z) A.pfeile.push({ von: zVon(e.best), nach: zielFeld(st, e.best), farbe: '#2F80ED' });
     if (!e) h = `<b class="kopf">${nr}</b>${tx('Zug des Gegners.')}`;
     else h = `<b class="kopf">${nr}<span class="marke m${e.note}">${NOTE[e.note]}</span></b>` + (e.note ? `${satzText(e)} <span class="besser">${besserText(e)}</span>` : tx(e.best === z ? 'Das war der beste Zug.' : 'Guter Zug.')); }
   $('rückText').innerHTML = h; R.pos = pos; neuZeichnen(); aktualisiere();
@@ -1884,7 +1891,7 @@ function zeigeFrage() { const Z = QZ, f = Z.fragen[Z.nr]; Z.zu = false;
 function antworte(k) { const Z = QZ; if (!Z || Z.zu) return; const f = Z.fragen[Z.nr]; Z.zu = true; const ok = f.antw[k].ok; Z.erg.push(ok); if (ok) Z.richtig++;
   if (ok && f.art === 'w') Z.gekonnt = (Z.gekonnt || []).concat(f.i);
   const knöpfe = $('qAntworten').children; for (let j = 0; j < knöpfe.length; j++) { if (f.antw[j].ok) knöpfe[j].classList.add('richtig'); else if (j === k) knöpfe[j].classList.add('falsch'); }
-  ton(ok ? 'gut' : 'falsch'); $('qErkl').innerHTML = `<b>${ok ? '✓ ' + tx('Richtig!') : '✗ ' + tx('Leider falsch.')}</b> ` + f.erkl;
+  ton(ok ? 'gut' : 'falsch'); $('qErkl').innerHTML = `<b${ok ? '' : ' class="nein"'}>${ok ? '✓ ' + tx('Richtig!') : '✗ ' + tx('Leider falsch.')}</b> ` + f.erkl;
   $('qStand').textContent = tx('{0} richtig', Z.richtig); $('qLeiste').children[Z.nr].className = ok ? 'r' : 'f';
   $('qWeiter').textContent = tx(Z.nr + 1 < Z.fragen.length ? 'Weiter' : 'Ergebnis'); $('qWeiter').style.visibility = 'visible'; }
 $('qAntworten').onclick = e => { const b = e.target.closest('button'); if (b) antworte(+b.dataset.k); };
@@ -1958,7 +1965,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich, email: o.email }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); verbindeLobby(); freundPerLink(); pushErneuern(); }
 
 function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt'); zeichneKonto();
-  $('online').querySelector('h1').textContent = KONTO ? tx('ONLINE') : tx('Dein Konto').toUpperCase();
+  $('online').querySelector('h1').textContent = KONTO ? tx('Online') : tx('Dein Konto');
   if (!navigator.onLine) { el.innerHTML = `<div class="okarte"><h3>${tx('Online braucht Internet')}</h3><p>${tx('Gerade hat dein Handy keine Verbindung. Alles andere in der App geht trotzdem.')}</p><button class="gold" id="oNochmal">${tx('Nochmal versuchen')}</button></div>`;
     $('oNochmal').onclick = () => zeigeOnline(); return; }
   if (O.ansicht === 'code' && O.warte) return zeigeCode(el);
@@ -2137,7 +2144,7 @@ let POST = null;
 function zeigePost(e) { if (onlineLäuft()) { toast(tx('{0} fordert dich heraus', e.von.name)); return; }
   POST = { nr: e.nr }; $('oPostText').innerHTML = `<b>${tx('{0} fordert dich heraus', esc(e.von.name))}</b><small>${zeitText(e.zeit)} · ${tx('Wertung {0}', e.von.wertung)}</small>`;
   postKnöpfe([[tx('Annehmen'), 'gold', () => { lobbySende({ art: 'annehmen', nr: e.nr }); schließePost(); }], [tx('Später'), 'wahl', () => schließePost()]]); }
-function postKnöpfe(l) { const k = $('oPostKnöpfe'); k.innerHTML = ''; for (const [t, kl, f, id] of l) { const b = document.createElement('button'); b.className = kl; b.textContent = t; if (id) b.id = id; b.onclick = f; k.appendChild(b); } $('oPost').classList.add('an'); }
+function postKnöpfe(l) { const k = $('oPostKnöpfe'); k.innerHTML = ''; for (const [t, kl, f, id] of l) { const b = document.createElement('button'); b.className = kl; b.textContent = t; if (id) b.id = id; b.onclick = f; k.appendChild(b); } $('oPost').classList.add('an'); toastPlatz(); }
 function schließePost(nr) { if (nr && POST && POST.nr !== nr) return; POST = null; $('oPost').classList.remove('an'); }
 function zeigeLaufend() { const el = $('oSpiel'); if (!el) return; const läuft = G && !G.zu && !G.ende && G.gegner && G.ich >= 0;
   el.innerHTML = läuft ? `<div class="okarte"><h3>${tx('Deine Partie gegen {0} läuft', esc(G.gegner.name))}</h3><p>${tx('Die Uhr läuft weiter, auch wenn du nicht hinschaust.')}</p><button class="gold" id="oZurSpiel">${tx('Weiterspielen')}</button></div>` : '';
@@ -2420,7 +2427,7 @@ function lektionFertig() { const l = P.lektion, f = lager.lies('lektionen', []);
     const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
     if (l.nr + 1 < LEKT.length) knopf(tx('Nächste Lektion'), 'gross', () => starteLektion(l.nr + 1), 'eNächste'); else knopf(tx('Jetzt eine Partie spielen'), 'gross', () => { zumMenü(); $('mSpielen').click(); }, 'eNächste');
     knopf(tx('Alle Lektionen'), 'klein', zeigeLektionen, 'eListe'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü'); $('ergebnis').classList.add('an'); }, 1300 / TEMPO); }
-$('leTipp').onclick = () => { if (!menschDran()) return; if (P.modus === 'eröffnung') { const z = sollZug(); if (z) { P.eröff.fehler++; A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#3fae6a' }]; neuZeichnen(); } return; } const z = lektionsZug(P.lektion); if (z) { A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#3fae6a' }]; neuZeichnen(); } };
+$('leTipp').onclick = () => { if (!menschDran()) return; if (P.modus === 'eröffnung') { const z = sollZug(); if (z) { P.eröff.fehler++; A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#2F80ED' }]; neuZeichnen(); } return; } const z = lektionsZug(P.lektion); if (z) { A.pfeile = [{ von: zVon(z), nach: zielFeld(P.st, z), farbe: '#2F80ED' }]; neuZeichnen(); } };
 $('leNochmal').onclick = () => P.modus === 'eröffnung' ? starteLinie(P.eröff.o, P.eröff.l) : starteLektion(P.lektion.nr);
 $('leListe').onclick = () => P.modus === 'eröffnung' ? zeigeEröffnungen() : zeigeLektionen();
 
@@ -2438,7 +2445,7 @@ async function taktikZug(z) { const t = P.taktik, lauf = P.lauf;
   t.zu = true; t.gelöst = true; spiele(z, true); await folgeVorspielen(t.a.l.slice(1), lauf); if (lauf === P.lauf) taktikFertig(); }
 async function folgeVorspielen(l, lauf) { for (const w of l) { await warte(800 / TEMPO); while (A.anim) await bild(); if (lauf !== P.lauf || !P.st.züge().includes(w)) return; spiele(w, true); } }
 async function taktikLösung() { const t = P.taktik, lauf = ++P.lauf; t.zu = true; t.gelöst = false; aktualisiere();
-  A.pfeile = [{ von: zVon(t.a.l[0]), nach: zielFeld(P.st, t.a.l[0]), farbe: '#3fae6a' }]; neuZeichnen(); await warte(900 / TEMPO); if (lauf !== P.lauf) return;
+  A.pfeile = [{ von: zVon(t.a.l[0]), nach: zielFeld(P.st, t.a.l[0]), farbe: '#2F80ED' }]; neuZeichnen(); await warte(900 / TEMPO); if (lauf !== P.lauf) return;
   spiele(t.a.l[0], true); await folgeVorspielen(t.a.l.slice(1), lauf); if (lauf === P.lauf) taktikFertig(); }
 function taktikFertig() { const t = P.taktik, gel = lager.lies('taktik', []); if (t.gelöst && !gel.includes(t.nr)) { gel.push(t.nr); lager.schreib('taktik', gel); }
   ton(t.gelöst ? 'sieg' : 'falsch'); aktualisiere(); const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf) zeigeTaktikErgebnis(); }, 900 / TEMPO); }
@@ -2497,7 +2504,7 @@ function sollZug() { const e = P.eröff, t = e.züge[e.schritt]; return t ? P.le
 async function gegnerLinie() { const e = P.eröff, lauf = P.lauf; P.denkt = true; aktualisiere(); await warte(650 / TEMPO); while (A.anim) await bild(); if (lauf !== P.lauf) return; P.denkt = false;
   const z = sollZug(); if (z) { spiele(z, true); e.schritt++; } if (e.schritt >= e.züge.length) linieFertig(); else zeigeLinie(); }
 function eröffnungZug(z) { const e = P.eröff, soll = sollZug();
-  if (z !== soll) { e.fehler++; ton('falsch'); A.wahl = -1; A.ziele = []; A.pfeile = [{ von: zVon(soll), nach: zielFeld(P.st, soll), farbe: '#3fae6a' }]; neuZeichnen();
+  if (z !== soll) { e.fehler++; ton('falsch'); A.wahl = -1; A.ziele = []; A.pfeile = [{ von: zVon(soll), nach: zielFeld(P.st, soll), farbe: '#2F80ED' }]; neuZeichnen();
     return zeigeLinie(tx('Nicht ganz – in dieser Eröffnung spielt man {0}. Versuch es!', zeigZug(ohneZeichen(P.st.notation(soll))))); }
   spiele(z, true); e.schritt++; if (e.schritt >= e.züge.length) return linieFertig(); zeigeLinie(); gegnerLinie(); }
 function linieFertig() { const e = P.eröff, n = e.fehler === 0 ? 3 : e.fehler === 1 ? 2 : 1, st = lager.lies('eroeffnung', {}), k = e.o + '-' + e.l, T = etrT(e.o);
@@ -2522,15 +2529,13 @@ async function nimmClipAuf() {
   const c = cv.getContext('2d'), st = baueStellung({ vname: P.vname, seed: P.seed, fen: P.fen }), n = P.züge.length, jeZug = Math.max(140, Math.min(560, 42000 / n)) / TEMPO, altDreh = A.dreh;
   const e = P.ende, schluss = tx(e.sieger < 0 ? 'Unentschieden' : e.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt'), wer = c => P.modus === 'computer' ? (c === P.farbe ? tx('Ich') : tx('Computer · Stufe {0}', P.stufe)) : tx(c ? 'Schwarz' : 'Weiß');
   let text = '', ende = false;
-  const male = jetzt => { ansicht.zeichne(jetzt, true); c.fillStyle = '#140a05'; c.fillRect(0, 0, 720, 1280);
-    if (BILD.tisch) { const t = BILD.tisch, f = Math.max(720 / t.width, 1280 / t.height); c.drawImage(t, (720 - t.width * f) / 2, (1280 - t.height * f) / 2, t.width * f, t.height * f); }
-    c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 12;
-    if (BILD.logo) c.drawImage(BILD.logo, 360 - 60, 40, 120, 120 * BILD.logo.height / BILD.logo.width);
-    c.fillStyle = '#e3bd6f'; c.font = '58px SchriftH, Georgia, serif'; c.fillText(tx('SCHACH').split('').join(' '), 360, 222);
-    c.fillStyle = '#c9b493'; c.font = 'italic 28px SchriftH, Georgia, serif'; c.fillText(tx(VARIANTEN[P.vname].name) + ' · ' + tx('{0} gegen {1}', wer(0), wer(1)), 360, 268);
-    c.shadowBlur = 30; c.drawImage(E.ansicht === '3d' ? c3 : c2, 20, 300, 680, 680); c.shadowBlur = 12;
-    c.font = '68px SchriftH, Georgia, serif'; c.fillStyle = ende ? '#e3bd6f' : '#f4e9d2'; c.fillText(ende ? schluss : text, 360, 1090);
-    if (ende) { c.font = 'italic 32px SchriftH, Georgia, serif'; c.fillStyle = '#f4e9d2'; c.fillText(tx('{0} nach {1} Zügen', grundText(e.grund).split(' – ')[0], Math.ceil(n / 2)), 360, 1150); } c.shadowBlur = 0; };
+  const male = jetzt => { ansicht.zeichne(jetzt, true); c.fillStyle = '#F3F5F7'; c.fillRect(0, 0, 720, 1280);
+    c.textAlign = 'center'; c.shadowColor = 'rgba(16,24,40,.25)'; c.shadowBlur = 0;
+    c.fillStyle = '#14181F'; c.font = '58px SchriftH, Georgia, serif'; c.fillText(tx('Schach'), 360, 222);
+    c.fillStyle = '#5B6573'; c.font = 'italic 28px SchriftH, Georgia, serif'; c.fillText(tx(VARIANTEN[P.vname].name) + ' · ' + tx('{0} gegen {1}', wer(0), wer(1)), 360, 268);
+    c.shadowBlur = 24; c.drawImage(E.ansicht === '3d' ? c3 : c2, 20, 300, 680, 680); c.shadowBlur = 0;
+    c.font = '68px SchriftH, Georgia, serif'; c.fillStyle = ende ? '#1FA463' : '#14181F'; c.fillText(ende ? schluss : text, 360, 1090);
+    if (ende) { c.font = 'italic 32px SchriftH, Georgia, serif'; c.fillStyle = '#5B6573'; c.fillText(tx('{0} nach {1} Zügen', grundText(e.grund).split(' – ')[0], Math.ceil(n / 2)), 360, 1150); } c.shadowBlur = 0; };
   let läuft = true; const dreh = jetzt => { if (!läuft) return; if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } male(jetzt); requestAnimationFrame(dreh); };
   zeigeStellung(st, null); requestAnimationFrame(dreh); rec.start(250); await warte(700 / TEMPO);
   for (let i = 0; i < n; i++) { const z = P.züge[i], von = zVon(z), fl = zArt(z), teile = [], ziel = zielFeld(st, z); text = st.nr + (st.am ? '... ' : '. ') + zeigZug(P.texte[i]);
@@ -2553,7 +2558,7 @@ zeigeStellung(new Stellung(E.vname, 1), null);
 if (location.hash === '#online') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => zeigeOnline('profil'), 0); }
 { const m = /^#fern=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneFern(m[1]), 0); } }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.SC = { bereit: true, SERVER, strecke, online: () => G, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, SERVER, toast, strecke, online: () => G, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }

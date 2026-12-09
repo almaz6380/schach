@@ -38,22 +38,24 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgaben, Uhr, Lernen, Erfolge, Flugmodus, Teilen, Sprachen |
 | `tests/online.test.js` | Server-Schnittstelle; zwei simulierte Handys: Konto, Freunde, Live-Partie, Gegnersuche, Rangliste, Chat, Blockieren. Lokal: in `server/` `npx wrangler dev --var MAIL_TEST:1` (keine Mails, Code steht in der Antwort), dann `SCHACH_URL=http://localhost:8766/index.html node tests/online.test.js`; gegen den echten Server mit `SCHACH_SERVER=https://schach.j-gallab.workers.dev TEST_SCHLUESSEL=…` (vorher als Secret setzen, danach löschen) Benachrichtigungen: zusätzlich `--var PUSH_TEST:1`. Testdaten auf dem echten Server löschen: `werkzeug/testdaten-loeschen.sql` |
 | `tests/sprachen.test.js` | Sucht alle Texte in `index.html` und prüft, dass jede Sprachdatei sie (mit denselben Platzhaltern) und alle Lektionen hat |
-| `bilder/` | Startseite, Tisch, Brett (8×8 und 6×6), Logo, Holzknopf, 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
+| `bilder/` | Holzbrett (8×8 und 6×6, Stil „Holz & Gold“), 12 Figuren (`wk` = weißer König … `sb` = schwarzer Bauer) |
 | `bilder/vorlagen/` | Original-Bilder des Users; `python3 werkzeug/schneide.py` macht daraus `bilder/` und `icons/` |
 | `modelle/figuren.bin`, `.json` | 3D-Formen der sechs Figuren (Poly Haven „Chess Set“, CC0), gemacht mit `werkzeug/baue-figuren.mjs <chess_set_1k.gltf>` |
 | `lib/`, `icons/`, `manifest.webmanifest` | three.js, Symbol, Startbildschirm |
 
-## Aussehen „Edles Holz & Gold“ (vom User am 07.12. gewählt)
-Walnuss, Ahorn, Messing/Gold, Elfenbein, warmes Licht. Schrift „Rund & kräftig“ (vom User am 07.12. gewählt): Nunito aus `schrift/` (Latein, Latein-Erweiterung, Kyrillisch), `--serif` = SchriftH (800, Überschriften, Knöpfe), `--sans` = SchriftT (700, Text). Für CJK, Arabisch und Hindi nimmt das Handy seine eigene Schrift. Knöpfe: Klasse `holz`
-(Holzknopf-Bild als `border-image`). Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
+## Aussehen „Modern & kräftig“ (von Ragnar am 09.12. gewählt, ersetzt „Holz & Gold“)
+Nur hell: Seite `--grund` #F3F5F7, Karten `--fläche` weiß mit feinem Schatten `--schatten`, Linien `--linie`, Text `--elfenbein` (#14181F), leise `--leise`, Akzent Grün `--gold` #1FA463 (`--gold2` #168A52), Rot `--rot`.
+Die alten Variablennamen (gold, elfenbein) sind geblieben, damit Regeln und JS gleich bleiben. Keine Verläufe, keine Text-Schatten, keine Hintergrundbilder.
+Einblendungen (`toast()`) erscheinen oben unter der Kopfzeile, ein Tipp schließt sie; sie dürfen nie Knöpfe verdecken. Schrift „Rund & kräftig“ (vom User am 07.12. gewählt): Nunito aus `schrift/` (Latein, Latein-Erweiterung, Kyrillisch), `--serif` = SchriftH (800, Überschriften, Knöpfe), `--sans` = SchriftT (700, Text). Für CJK, Arabisch und Hindi nimmt das Handy seine eigene Schrift. Knöpfe: Klasse `holz`
+(flacher weißer Knopf, Name ist historisch), `button.gold` = grüner Hauptknopf, `.wahl`/`.wahl.an` = Auswahl grau/grün. Symbole als SVG in `<symbol>` oben in der Seite, keine Emojis.
 3D: `Ansicht3D` lädt `modelle/figuren.*` (`this.modell`), Material Elfenbein/Ebenholz mit Lack, Goldringe nach Tabelle `RINGE`, warme Spiegelungen über `PMREMGenerator`. `BILD` hält die geladenen Bilder; fehlt eins, zeichnet die App Brett und Figuren selbst (Ersatz).
-Startseite `#menü` (vom User am 07.12. nach dem Vorbild großer Schach-Apps gewünscht, aber im eigenen Holz-&-Gold-Stil):
+Startseite `#menü` (vom User am 07.12. nach dem Vorbild großer Schach-Apps gewünscht):
 Kopfleiste (Logo, Serie `#kSerie`, Erfolge `#sErfolge`, Zahnrad `#sEinst`), wischbare Karten `#karten` (Tages-Aufgabe mit kleinem Brett,
 Aufgaben auf Zeit, Schachschule), `#weiter` (Partie fortsetzen), Kacheln `#kacheln`, „Letzte Partien“ `#verlauf` (`sc_verlauf`),
-unten fest: Gold-Knopf „Neue Partie“ `#mSpielen`, `#mZwei`, Leiste Spielen / Aufgaben / Lernen (`#mLernen`) / Mehr (`#mehr`).
+unten fest: grüner Knopf „Neue Partie“ `#mSpielen`, `#mZwei`, Leiste Spielen / Aufgaben / Lernen (`#mLernen`) / Mehr (`#mehr`).
 `zeichneStartseite()` füllt alles, `miniBrett(canvas, stellung, dreh)` zeichnet die kleinen Bretter.
 Fenster: `#neu` (neue Partie), `#lernen`, `#liste` (Archiv, Lektionen, Erfolge), `#einst` (Brett, Ton, Vibration, Sprache), `#statistik`, `#geteilt`.
-Bretter `STILE` (holz, marmor, ebenholz): Marmor und Ebenholz zeichnet `maleBrett` selbst.
+Bretter `STILE` (flach = Vorgabe „Modern“ in #EEF2EE/#5BAE84, holz, marmor, ebenholz): flach, Marmor und Ebenholz zeichnet `maleBrett` selbst. Wer noch `holz` gespeichert hatte, bekam einmal `flach` (Merker `E.stilV`).
 
 ## Aufbau von `index.html`
 | Baustein | Aufgabe |

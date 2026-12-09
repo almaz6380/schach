@@ -26,7 +26,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   let page = await neu('neu&ansicht=2d');
   ok(page.fehler.length === 0, 'keine Fehler beim Laden' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
   ok(await page.isVisible('#mSpielen') && await page.isVisible('#mTag') && await page.isVisible('#mZwei'), 'Startseite mit Spielen, Tages-Aufgabe und Zu zweit erscheint');
-  ok(await warte(page, () => ['brett', 'brett6', 'tisch', 'logo', 'wk', 'wd', 'wt', 'wl', 'ws', 'wb', 'sk', 'sd', 'st', 'sl', 'ss', 'sb'].every(n => SC.BILD[n]), null, 20000), 'alle 16 Bilder (Brett, Tisch, Logo, Figuren) sind geladen');
+  ok(await warte(page, () => ['brett', 'brett6', 'wk', 'wd', 'wt', 'wl', 'ws', 'wb', 'sk', 'sd', 'st', 'sl', 'ss', 'sb'].every(n => SC.BILD[n]), null, 20000), 'alle 14 Bilder (Bretter, Figuren) sind geladen');
   ok((await page.$$('#wVariante button')).length === 8, 'acht Varianten zur Auswahl');
   await bild(page, '1-menue');
   await page.click('#mSpielen'); ok(await page.isVisible('#los'), '„Spielen“ öffnet das Fenster „Neue Partie“'); await bild(page, '1b-neue-partie');
@@ -120,7 +120,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
   console.log('Aussehen, Gefühl, Erfolge');
   page = await neu('ansicht=3d', page);
-  await page.click('#sEinst'); ok((await page.$$('#wStil button')).length === 3, 'drei Bretter zur Wahl'); await page.click('[data-stil=marmor]');
+  await page.click('#sEinst'); ok((await page.$$('#wStil button')).length === 4, 'vier Bretter zur Wahl'); await page.click('[data-stil=marmor]');
   ok(await page.evaluate(() => document.body.dataset.stil === 'marmor' && SC.E.stil === 'marmor'), 'Marmor-Brett ist gewählt'); await bild(page, '18-einstellungen'); await page.click('#einstZurück');
   await page.evaluate(() => SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1 })); await warte(page, () => SC.drei() && SC.drei().modell, null, 60000); await page.waitForTimeout(800);
   { const r = await page.evaluate(() => { const b = document.getElementById('brett').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
@@ -130,14 +130,14 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'Ziehen in 3D klappt weiterhin');
   await page.click('#bAufgeben'); ok(await warte(page, () => !!SC.lager.lies('erfolge', {}).partie, null, 10000), 'Erfolg „Erste Partie“ wird nach dem Aufgeben freigeschaltet'); await page.waitForTimeout(400); await bild(page, '19b-erfolg');
   await page.evaluate(() => SC.zumMenü()); await page.click('#sErfolge'); ok((await page.$$('#listeInhalt .erfolg')).length >= 20, 'Erfolge-Seite zeigt alle Abzeichen'); await bild(page, '20-erfolge'); await page.click('#listeZurück');
-  await page.click('#sEinst'); await page.click('[data-stil=holz]'); await page.click('#einstZurück');
+  await page.click('#sEinst'); await page.click('[data-stil=flach]'); await page.click('#einstZurück');
 
   console.log('Ohne Internet und Teilen');
   page = await neu('neu&ansicht=2d', page);
   const anzahl = await page.evaluate(async () => { await navigator.serviceWorker.ready; for (let k = 0; k < 60; k++) { const n = await caches.keys(); if (n.length) { const c = await caches.open(n[0]); const l = (await c.keys()).length; if (l >= 29) return l; } await new Promise(r => setTimeout(r, 500)); } return 0; });
   ok(anzahl >= 29, `alle Dateien sind auf dem Handy gespeichert (${anzahl})`);
   await ctx.setOffline(true); await page.reload(); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 30000 }).catch(() => {});
-  ok(await page.evaluate(() => !!(window.SC && SC.bereit)) && await warte(page, () => ['brett', 'wk', 'logo'].every(n => SC.BILD[n]), null, 15000), 'im Flugmodus startet die App trotzdem, mit allen Bildern');
+  ok(await page.evaluate(() => !!(window.SC && SC.bereit)) && await warte(page, () => ['brett', 'wk', 'sk'].every(n => SC.BILD[n]), null, 15000), 'im Flugmodus startet die App trotzdem, mit allen Bildern');
   await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); ok((await info(page)).züge === 1, 'und man kann ohne Internet spielen'); await bild(page, '21-flugmodus');
   await ctx.setOffline(false);
   await zieh(page, 'e7', 'e5'); await ruhe(page); await page.evaluate(() => { navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: undefined }); }); await page.click('#bTeilen');
