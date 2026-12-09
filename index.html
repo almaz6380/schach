@@ -196,6 +196,7 @@
   .punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6b5a45; } .punkt.da { background: #5fd17a; box-shadow: 0 0 6px #5fd17a; }
   .oleer { font-size: 13px; color: var(--leise); }
   .ozwei { display: flex; gap: 8px; } .ozwei > * { flex: 1; }
+  .okarte .klein { height: auto; min-height: 52px; line-height: 1.15; padding: 2px 4px; } /* lange Texte (z. B. „Neuen Code schicken“) brechen sauber in zwei Zeilen */
   #oPost { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 40; display: none; flex-direction: column; gap: 8px; max-width: 520px; margin: 0 auto; padding: 12px 14px;
     border-radius: 16px; background: linear-gradient(160deg, rgba(74,47,27,.98), rgba(32,19,10,.98)); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1.5px rgba(227,189,111,.55); color: #fbe7b0; font-size: 15px; text-align: start; }
   #oPost.an { display: flex; } #oPostKnöpfe { display: flex; gap: 8px; } #oPostKnöpfe button { flex: 1; margin: 0; } #oPostText small { display: block; color: var(--leise); font-size: 12px; margin-top: 2px; }
