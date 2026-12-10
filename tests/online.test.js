@@ -413,7 +413,7 @@ async function pushHandy(b) {
 // Mail-Codes: Anfragen bekommen den Test-Schlüssel, Antworten mit Code werden gemerkt (statt in ein Postfach zu schauen)
 const mailVon = name => name.toLowerCase() + '@example.com', bildVon = (p, n) => process.env.BILDER ? p.screenshot({ path: path.join(process.env.BILDER, n + '.png') }) : null;
 async function mitCodes(p) { p.codes = [];
-  await p.route(/\/api\/(registrieren|vergessen|email)$/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (TK) d.test = TK; const a = await r.fetch({ postData: JSON.stringify(d) }); const o = await a.json().catch(() => ({})); if (o.test) p.codes.push(o.test); await r.fulfill({ response: a, json: o }); }); }
+  await p.route(/\/api\/(registrieren|vergessen|email|melden)$/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (TK) d.test = TK; const a = await r.fetch({ postData: JSON.stringify(d) }); const o = await a.json().catch(() => ({})); if (o.test) p.codes.push(o.test); await r.fulfill({ response: a, json: o }); }); }
 async function letzterCode(p) { for (let i = 0; i < 100 && !p.codes.length; i++) await new Promise(r => setTimeout(r, 50)); return p.codes.pop() || 'kein Code'; }
 async function regForm(p, name) { await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos');
   await p.waitForSelector('#oCode'); await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); }

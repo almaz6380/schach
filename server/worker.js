@@ -375,7 +375,8 @@ async function api(req, env, pfad) {
   if (pfad === 'melden') { const text = String(body.text || '').slice(0, 2000), an = await db.prepare('SELECT name FROM nutzer WHERE id = ?').bind(+body.id || 0).first();
     await db.prepare('INSERT INTO meldung (von, an, partie, text, zeit) VALUES (?, ?, ?, ?, ?)').bind(ich.id, +body.id || 0, String(body.partie || '').slice(0, 40), text, jetzt).run();
     // Hinweis-Mail an die Admins (höchstens eine je Meldung; schlägt sie fehl, bleibt die Meldung trotzdem gespeichert)
-    if (!env.MAIL_TEST) { const admins = (await db.prepare('SELECT email FROM nutzer WHERE admin = 1').all()).results;
+    // keine Mail bei Prüfungen (lokal MAIL_TEST oder Anfrage mit dem Test-Schlüssel) – sonst bekämen echte Admins Test-Meldungen
+    if (!env.MAIL_TEST && !(env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL)) { const admins = (await db.prepare('SELECT email FROM nutzer WHERE admin = 1').all()).results;
       for (const a of admins) { try { await sendeText(env, a.email, `Schach: neue Meldung über ${an ? an.name : '?'}`, `${ich.name} hat ${an ? an.name : '?'} gemeldet.\n\n${text}\n\nAnsehen: App → Online → Meldungen (Admin)`); } catch {} } }
     return antwort({ ok: true }); }
   // Admin: Meldungen ansehen, erledigen, Spieler sperren/entsperren
