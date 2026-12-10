@@ -107,7 +107,18 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(m5 && m5.text === n + 'a t’envoie un problème de mat 🧩' && /^\.\/#raetsel=/.test(m5.url), 'Eigenes Rätsel: Benachrichtigung an den Freund (Französisch, Link zum Rätsel)');
     { const [, vv] = await api('verein/neu', { name: 'Club ' + n.slice(1) + 'p' }, b.schlüssel); await api('test/push'); await api('verein/beitreten', { code: vv.verein.code }, a.schlüssel);
       const l6 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m6 = l6.length === 1 && await entschlüssele(l6[0].body).catch(() => null);
-      ok(m6 && m6.text === n + 'a a rejoint ton club 🤝', 'Verein: Benachrichtigung an den Gründer, wenn jemand beitritt (Französisch)'); await api('verein/verlassen', {}, a.schlüssel); await api('verein/verlassen', {}, b.schlüssel); }
+      ok(m6 && m6.text === n + 'a a rejoint ton club 🤝', 'Verein: Benachrichtigung an den Gründer, wenn jemand beitritt (Französisch)');
+      const y1 = await neuKonto(n + 'y1'), y2 = await neuKonto(n + 'y2'), yn = 'Gegner ' + n.slice(1), [, yv] = await api('verein/neu', { name: yn }, y1.schlüssel); await api('verein/beitreten', { code: yv.verein.code }, y2.schlüssel);
+      await api('woche', { art: 'zeit', wert: 3 }, y1.schlüssel); const nur = [vv.verein.id, yv.verein.id];
+      const [, k1] = await api('test/vereinKampf', { nur }), [, gx] = await api('verein', null, b.schlüssel);
+      ok(k1.paare.length === 1 && gx.kampf && gx.kampf.gegner.id === yv.verein.id && gx.kampf.wir > gx.kampf.die && gx.kampf.die >= 3, `Vereinskampf: zwei Vereine gepaart, Punktestand live (${gx.kampf && gx.kampf.wir} : ${gx.kampf && gx.kampf.die})`);
+      ok((await api('test/vereinKampf', { nur }))[1].paare.length === 0, 'Vereinskampf: pro Woche nur ein Kampf je Verein');
+      await api('test/push'); const [, k2] = await api('test/vereinKampf', { nur, alt: gx.woche });
+      const l7 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m7 = l7.length === 1 && await entschlüssele(l7[0].body).catch(() => null);
+      ok(k2.ergebnis.length === 1 && k2.ergebnis[0].sieger === vv.verein.id && m7 && m7.text === 'Ton club a battu ' + yn + ' ! 🏆', 'Vereinskampf: ausgewertet, Sieger bekommt Benachrichtigung (Französisch): ' + (m7 && m7.text));
+      const [, gy] = await api('verein', null, y1.schlüssel); ok(gy.bilanz.length === 1 && gy.bilanz[0].ergebnis === -1 && gy.bilanz[0].gegner === 'Club ' + n.slice(1) + 'p', 'Vereinskampf: Bilanz beim Verlierer');
+      const [, k3] = await api('test/vereinKampf', { nur, alt: gx.woche }); ok(!k3.ergebnis.length, 'Vereinskampf: ein zweiter Lauf ändert nichts');
+      for (const x of [y1, y2]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE'); await api('verein/verlassen', {}, a.schlüssel); await api('verein/verlassen', {}, b.schlüssel); }
     ok((await api('push', { endpoint: ep }, b.schlüssel, 'DELETE'))[0] === 200, 'Benachrichtigungen ausschalten'); await api('test/push'); await api('freund', { name: n + 'b' }, (await neuKonto(n + 'd')).schlüssel);
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
     await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
@@ -262,6 +273,11 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     { const wa = (await api('woche', null, a.schlüssel))[1].ich.punkte, wb = (await api('woche', null, b.schlüssel))[1].ich.punkte;
       ok(wa >= 5 && wb >= 7 && g1.verein.punkte === wa + wb && g1.rangliste.some(x => x.id === g1.verein.id && x.punkte === wa + wb && x.mitglieder === 2), `Verein: Wochenpunkte der Mitglieder zählen zusammen (${wa} + ${wb} = ${g1.verein.punkte}) und stehen in der Vereins-Rangliste`); }
     ok((await api('spieler/' + b.ich.id, null, a.schlüssel))[1].verein === vn, 'Verein: steht im Spielerprofil');
+    { const [c0, co] = await api('verein/chat', { text: 'hallo du arschloch' }, b.schlüssel); await api('verein/chat', { sticker: 3 }, a.schlüssel);
+      const [, cl] = await api('verein/chat', null, a.schlüssel);
+      ok(c0 === 200 && co.liste[0].text === 'hallo du *********' && cl.liste.length === 2 && cl.liste[1].sticker === 3 && cl.liste[0].name === n + 'b', 'Vereins-Chat: Text mit Filter und Sticker, für alle Mitglieder');
+      ok((await api('verein/chat', { sticker: 12 }, a.schlüssel))[0] === 400 && (await api('verein/chat', { text: '  ' }, a.schlüssel))[0] === 400 && (await api('verein/chat', null, vc.schlüssel))[0] === 403, 'Vereins-Chat: falscher Sticker, leerer Text und Fremde werden abgelehnt');
+      ok((await api('verein/chatLoeschen', { id: cl.liste[1].id }, b.schlüssel))[0] === 403 && (await api('verein/chatLoeschen', { id: cl.liste[0].id }, a.schlüssel))[1].liste.length === 1, 'Vereins-Chat: Gründer darf löschen, andere nur eigene Nachrichten'); }
     ok((await api('verein/entfernen', { id: a.ich.id }, b.schlüssel))[0] === 403, 'Verein: nur der Gründer darf jemanden entfernen');
     const [k0, ko] = await api('verein/entfernen', { id: b.ich.id }, a.schlüssel); ok(k0 === 200 && ko.verein.mitglieder.length === 1 && !(await api('verein', null, b.schlüssel))[1].verein, 'Verein: Gründer entfernt ein Mitglied');
     await api('verein/beitreten', { code }, b.schlüssel); const [, l1] = await api('verein/verlassen', {}, a.schlüssel);
@@ -269,6 +285,33 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     await api('verein/verlassen', {}, b.schlüssel); ok((await api('verein/info', { code }, b.schlüssel))[0] === 404, 'Verein: verlässt der Letzte den Verein, ist er weg');
     await api('konto', { geheim: g }, vc.schlüssel, 'DELETE');
   } catch (x) { ok(false, 'Verein: ' + x.message); }
+  // Blitz-Arena: Test-Fenster, automatische Paarung (nicht zweimal derselbe Gegner), Punkte mit Serie, Ende mit Sternen
+  try { const [, f0] = await api('test/arena', { tag: n.slice(1), dauer: 600000 }), sp = []; for (const k of [1, 2, 3, 4]) sp.push(await neuKonto(n + 'r' + k));
+    const [, a0] = await api('arena', null, sp[0].schlüssel); ok(a0.fenster.offen && a0.fenster.tag === f0.tag && a0.zeit === '3+0', 'Arena: Test-Fenster ist offen (3+0)');
+    const L = []; for (const x of sp) { const w = await ws('/ws', x.schlüssel); await warte(w, 'hallo'); L.push(w); }
+    const R = await import(path.join(wurzel, 'server', 'regeln.js')), F = q => 'abcdefgh'.indexOf(q[0]) + (q[1] - 1) * 8;
+    const rein = async (i, letzter) => { L[i].send(JSON.stringify({ art: 'arenaRein', letzter: letzter ? sp[letzter - 1].ich.id : 0 })); await warte(L[i], 'arenaWartet'); };
+    const spiel = async (i, j, erg) => { const pi = await warte(L[i], 'partie'), pj = await warte(L[j], 'partie'); if (pi.id !== pj.id || pi.arena !== f0.tag) throw Error('falsche Paarung ' + i + '-' + j);
+      const W = await ws('/ws/partie/' + pi.id, sp[i].schlüssel), V = await ws('/ws/partie/' + pi.id, sp[j].schlüssel), zi = await warte(W, 'zustand'); await warte(V, 'zustand');
+      const iWeiss = pi.weiss.id === sp[i].ich.id, ww = iWeiss ? W : V, sw = iWeiss ? V : W, st = new R.Stellung('normal', 1);
+      const zug = (w, v, z, nr) => { const zz = st.züge().find(x => R.zVon(x) === F(v) && R.zNach(x) === F(z)); st.ziehe(zz); w.send(JSON.stringify({ art: 'zug', zug: zz, nr })); };
+      zug(ww, 'e2', 'e4', 0); await warte(W, 'zug'); await warte(V, 'zug'); zug(sw, 'e7', 'e5', 1); await warte(W, 'zug'); await warte(V, 'zug');
+      if (erg === 'remis') { W.send('{"art":"remis"}'); await warte(V, 'remis'); V.send('{"art":"remis"}'); } else (erg === 'i' ? V : W).send('{"art":"aufgeben"}');
+      const e = (await warte(W, 'ende')).ende; W.send('{"art":"revanche"}'); await new Promise(r => setTimeout(r, 200)); const rev = V.q.some(m => m.art === 'revanche'); W.close(); V.close(); return { e, zi, rev }; };
+    await rein(0); await rein(1); const g1 = spiel(0, 1, 'i'); await rein(2); await rein(3); const g2 = spiel(2, 3, 'remis'); const r1 = await g1; await g2;
+    ok(r1.zi.arena === f0.tag && r1.e.arena === f0.tag && r1.e.grund === 'aufgabe' && !r1.rev, 'Arena: zwei Wartende werden sofort gepaart, Partie läuft als Arena-Partie, keine Revanche');
+    await rein(0, 2); await rein(1, 1); await new Promise(r => setTimeout(r, 500)); ok(!L[0].q.some(m => m.art === 'partie'), 'Arena: der letzte Gegner wird nicht sofort wieder gepaart');
+    await rein(2, 4); const g3 = spiel(0, 2, 'i'); await rein(3, 3); const g4 = spiel(3, 1, 'i'); await g3; await g4;
+    await rein(0, 3); await rein(3, 2); const g5 = spiel(0, 3, 'i'); await rein(1, 4); await rein(2, 1); const g6 = spiel(2, 1, 'i'); await g5; await g6;
+    const [, a1] = await api('arena', null, sp[0].schlüssel), z = id => a1.liste.find(x => x.id === sp[id].ich.id) || {};
+    ok(z(0).punkte === 8 && z(0).siege === 3 && z(0).serie === 3 && a1.liste[0].id === sp[0].ich.id, `Arena: Sieg 2, Sieg 2, dritter Sieg in Folge 4 = 8 Punkte, Platz 1 (${z(0).punkte})`);
+    ok(z(2).punkte === 3 && z(3).punkte === 3 && z(1).punkte === 0 && z(1).partien === 3, 'Arena: Remis 1, Niederlage 0');
+    await api('test/arena', { tag: n.slice(1), zu: true }); const [, a2] = await api('arena', null, sp[0].schlüssel);
+    ok(!a2.fenster.offen && a2.zeigt === f0.tag && a2.ich.platz === 1 && a2.ich.sterne === 50 && a2.preis === 50, 'Arena: nach dem Ende Platz 1 mit 50 ★ zum Abholen');
+    ok((await api('arena/abholen', {}, sp[0].schlüssel))[1].sterne === 50 && (await api('arena/abholen', {}, sp[0].schlüssel))[1].sterne === 0, 'Arena: Sterne nur einmal abholen');
+    L[1].send(JSON.stringify({ art: 'arenaRein' })); ok(!!(await warte(L[1], 'arenaZu')), 'Arena: nach dem Ende kein Mitmachen mehr');
+    for (const w of L) w.close(); for (const x of sp) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
+  } catch (x) { ok(false, 'Arena: ' + x.message); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -571,7 +614,7 @@ async function duellHandys(b, neu) {
 }
 // Eigenes Rätsel in der App: im Spielerprofil „Rätsel schicken“, Stellung im Editor bauen, Matt-Prüfung, Freund löst, Bauer sieht es
 async function vereinHandys(b, neu) {
-  const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oVerein #vGruenden'); };
+  const F = q => 'abcdefgh'.indexOf(q[0]) + (+q[1] - 1) * 8, r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oVerein #vGruenden'); };
   const A = await neu(), B = await neu(); await reg(A, 'Uli' + r); await reg(B, 'Vera' + r);
   ok((await A.textContent('#oVerein')).includes('Gründe einen Verein'), 'Profil: Abschnitt „Mein Verein“ mit „Verein gründen“');
   await A.fill('#vName', 'Springer ' + r); await A.click('#vGruenden'); await A.waitForSelector('#oVerein .vkopf', { timeout: 8000 });
@@ -582,6 +625,24 @@ async function vereinHandys(b, neu) {
   await A.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/woche', { method: 'POST', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ art: 'zeit', wert: 9 }) }); await SC.ladeVerein(); });
   await A.waitForTimeout(3500); await A.evaluate(() => { for (const id of ['toast', 'erfolgBanner']) document.getElementById(id).classList.remove('an'); document.getElementById('oVerein').scrollIntoView({ block: 'start' }); document.getElementById('oInhalt').scrollBy && document.getElementById('oInhalt').scrollBy(0, -60); }); await A.waitForTimeout(300); await bildVon(A, '88-verein');
   ok((await A.textContent('#oVerein')).includes('9 Punkte'), 'Vereinspunkte in der App: ' + (await A.textContent('#oVerein .vkopf small')));
+  await B.evaluate(() => { SC.zumMenü(); document.getElementById('tOnline').click(); }); await B.waitForSelector('#vEingabe', { timeout: 10000 }); await B.fill('#vEingabe', 'Hallo Verein!'); await B.click('#vSenden');
+  ok(await A.waitForFunction(() => SC.verein().chat && SC.verein().chat.liste.some(m => m.text === 'Hallo Verein!'), null, { timeout: 10000 }).then(() => true, () => false) && (await A.textContent('#vChat')).includes('Hallo Verein!'), 'Vereins-Chat: Nachricht kommt sofort beim anderen Mitglied an');
+  await A.click('[data-vs="8"]'); await B.waitForFunction(() => SC.verein().chat.liste.some(m => m.sticker === 8), null, { timeout: 10000 }); ok(true, 'Vereins-Chat: Sticker');
+  await A.evaluate(() => { for (const id of ['toast', 'erfolgBanner']) document.getElementById(id).classList.remove('an'); document.getElementById('vChat').scrollIntoView({ block: 'center' }); }); await A.waitForTimeout(300); await bildVon(A, '89-verein-chat');
+  // Arena in der App: Test-Fenster, beide machen mit, B gibt auf, A sieht „Nächster Gegner“ und die Tabelle
+  const tag = 'h' + r; await fetch(S + '/api/test/arena', { method: 'POST', body: JSON.stringify({ tag, dauer: 600000, test: TK }) });
+  for (const p of [A, B]) { await p.evaluate(() => { SC.zumMenü(); document.getElementById('tOnline').click(); }); await p.waitForSelector('#oArenaLos', { timeout: 10000 }); await p.waitForFunction(() => document.getElementById('oArena').textContent.includes('Läuft jetzt'), null, { timeout: 10000 }); }
+  await A.evaluate(() => document.getElementById('oArena').scrollIntoView({ block: 'center' })); await A.waitForTimeout(200); await bildVon(A, '90-arena-karte');
+  for (const p of [A, B]) { await p.click('#oArenaLos'); await p.waitForSelector('#arRein', { timeout: 10000 }); await p.click('#arRein'); }
+  ok(await A.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv, null, { timeout: 15000 }).then(() => true, () => false) && await B.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv, null, { timeout: 15000 }).then(() => true, () => false), 'Arena: beide machen mit und bekommen sofort eine Partie');
+  const azug = async (p, a, c) => { await p.waitForFunction(() => SC.P.aktiv && SC.P.st.am === SC.P.farbe && !SC.A.anim, null, { timeout: 20000 }); await p.evaluate(([a, c]) => { SC.tippe(a); SC.tippe(c); }, [F(a), F(c)]); await p.waitForFunction(() => !SC.A.anim); };
+  const [W, Sw] = (await A.evaluate(() => SC.P.farbe)) === 0 ? [A, B] : [B, A]; await azug(W, 'e2', 'e4'); await azug(Sw, 'e7', 'e5'); await Sw.waitForFunction(() => SC.P.züge.length === 2);
+  await B.evaluate(() => { document.getElementById('bAufgeben').click(); document.getElementById('bAufgeben').click(); });
+  ok(await A.waitForSelector('#eArena', { timeout: 15000 }).then(() => true, () => false) && !(await A.$('#eRevanche')), 'Arena: nach der Partie „Nächster Gegner“ statt Revanche');
+  await A.click('#eArenaTab'); await A.waitForFunction(r => document.getElementById('arSeite') && document.getElementById('arSeite').textContent.includes('Uli' + r), r, { timeout: 10000 }).catch(() => {});
+  ok((await A.textContent('#arSeite')).includes('Uli' + r) && (await A.textContent('#arSeite')).includes('Du: 2 Punkte · Platz 1'), 'Arena-Tabelle in der App: Sieger mit 2 Punkten auf Platz 1');
+  await A.evaluate(() => { for (const id of ['toast', 'erfolgBanner']) document.getElementById(id).classList.remove('an'); document.getElementById('oInhalt').scrollTop = 0; }); await A.waitForTimeout(300); await bildVon(A, '91-arena');
+  await fetch(S + '/api/test/arena', { method: 'POST', body: JSON.stringify({ tag, zu: true, test: TK }) });
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
   for (const p of [A, B]) await p.context().close(); }
 async function rätselHandys(b, neu) {

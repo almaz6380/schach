@@ -17,4 +17,9 @@ DELETE FROM turnier_spieler WHERE nutzer IN (SELECT id FROM nutzer WHERE email L
 DELETE FROM turnier WHERE ersteller IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR id NOT IN (SELECT turnier FROM turnier_spieler);
 DELETE FROM verein_mitglied WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
 DELETE FROM verein WHERE id NOT IN (SELECT verein FROM verein_mitglied);
+DELETE FROM verein_chat WHERE von IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR verein NOT IN (SELECT id FROM verein);
+DELETE FROM verein_kampf WHERE a NOT IN (SELECT id FROM verein) AND b NOT IN (SELECT id FROM verein);
+DELETE FROM arena WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR tag LIKE 'test-%';
+DELETE FROM arena_zeit;
+DELETE FROM liga_lauf WHERE woche LIKE 'arena-test-%';
 DELETE FROM nutzer WHERE email LIKE '%@example.com';

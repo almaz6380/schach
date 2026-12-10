@@ -90,6 +90,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#eErklär'); ok(await warte(page, () => !!document.getElementById('zZüge'), null, 180000), 'Auswertung läuft durch, das Zeugnis erscheint');
   { const t = await page.textContent('#ergText'); ok(/Genauigkeit/.test(t) && /\d+ %/.test(t) && /Brillant|Sehr gut|Gut|Befriedigend|Ausbaufähig|Weiter üben/.test(t) && await page.isVisible('#zFehler'), 'Zeugnis zeigt Genauigkeit, Note und den größten Fehler: ' + t.replace(/\s+/g, ' ').slice(0, 120)); }
   ok(await page.evaluate(() => SC.P.modus === 'zwei' ? /Weiß.*Schwarz/.test(document.getElementById('ergText').textContent) : SC.lager.lies('zeugnisse', []).length === 1), 'zu zweit: Note für Weiß und Schwarz, sonst wird die Genauigkeit gemerkt'); await bild(page, '7b-zeugnis');
+  ok(await page.evaluate(() => SC.P.modus !== 'computer' || (SC.kiste().length > 0 && SC.kiste().length <= 3 && /Übungskiste/.test(document.getElementById('ergText').textContent))), 'eigene Fehler kommen in die Übungskiste (' + await page.evaluate(() => SC.kiste().length) + ')');
   await page.click('#zZüge'); ok(await warte(page, () => SC.info().rück >= 0, null, 20000), '„Zug für Zug ansehen“ öffnet den Rückblick');
   i = await info(page); const grob = i.analyse.filter(e => e.note >= 2); ok(grob.length > 0, `Stufe 1 hat Fehler gemacht, die gefunden wurden (${grob.length})`);
   const text = await page.textContent('#rückText'); ok(/Besser war|Matt/.test(text) && SC_pfeile(await page.evaluate(() => SC.A.pfeile.length)), 'größter Fehler wird mit Satz und zwei Pfeilen gezeigt: ' + text.replace(/\s+/g, ' ').slice(0, 110));
@@ -201,6 +202,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await zieh(page, 'b1', 'c3'); ok((await info(page)).züge === 2 && (await page.textContent('#schuleText')).includes('Sf3') && await page.evaluate(() => SC.A.pfeile.length === 1), 'falscher Zug wird nicht gespielt, der richtige (Sf3) wird gezeigt'); await bild(page, '36-eroeffnung-falsch');
   for (const [a, b] of [['g1', 'f3'], ['f1', 'c4'], ['c2', 'c3'], ['d2', 'd3'], ['e1', 'g1']]) { await zieh(page, a, b); await warte(page, () => !SC.P.denkt && !SC.A.anim, null, 20000); }
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 20000) && await page.evaluate(() => SC.lager.lies('eroeffnung', {})['0-0'] === 2), 'Linie zu Ende gespielt: gelernt, mit 2 von 3 Sternen (ein Fehler)');
+  ok(await page.evaluate(() => { const w = SC.lager.lies('eroeffWdh', {})['0-0']; return w && w.s === 0; }) && (await page.textContent('#ergText')).includes('Wiederholung: morgen') && await page.isVisible('#eWeiter'), 'mit Fehler: Wiederholung morgen, „Ab hier weiterspielen“ wird angeboten');
   await page.click('#eListe'); await page.click('#listeInhalt [data-o="6"][data-l="0"]'); ok(await warte(page, () => SC.info().züge === 1 && SC.info().texte[0] === 'e4' && !SC.P.denkt, null, 20000), 'mit Schwarz beginnt der Computer (1. e4)');
   await ruhe(page); await zieh(page, 'c7', 'c5'); ok(await warte(page, () => SC.info().züge === 3, null, 20000), 'Sizilianisch: c5 wird angenommen');
   await page.evaluate(() => SC.zumMenü());
@@ -270,6 +272,30 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#listeZurück'); await page.click('#sEinst'); ok((await page.$$('#wStil .stilwahl')).length === 5 && (await page.$$('#wFiguren button')).length === 2, 'Einstellungen zeigen nur eigene Bretter und Figuren');
   await page.click('#einstZurück'); await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); await ruhe(page); await bild(page, '45-smaragd-bernstein');
   await page.evaluate(() => { SC.E.stil = 'flach'; SC.E.figuren = 'klassisch'; SC.lager.schreib('einst', SC.E); SC.zumMenü(); });
+
+  console.log('Eigene Fehler üben');
+  page = await neu('neu&ansicht=2d&tag=2026-12-11', page);
+  const kZug = (fen, von, nach) => page.evaluate(([fen, von, nach]) => SC.Stellung.ausFEN(fen).züge().find(z => (z & 63) === von && ((z >> 6) & 63) === nach), [fen, F(von), F(nach)]);
+  { const fen = '6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1', b = await kZug(fen, 'a1', 'a8'), z = await kZug(fen, 'a1', 'a2');
+    await page.evaluate(([fen, b, z]) => { const h = Math.round(Date.UTC(2026, 11, 11) / 864e5); SC.lager.schreib('fehlerKiste', [{ id: 'x1', f: fen, z, b, v: 2000, d: '2026-12-08', nr: 31, s: 0, fällig: h }, { id: 'x2', f: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', z: 0, b: 0, v: 400, d: '2026-12-09', nr: 4, s: 2, fällig: h + 5 }]); SC.zumMenü(); }, [fen, b, z]);
+    ok(await page.isVisible('#kFehler') && (await page.textContent('#kFehlerText')).includes('Eine Stellung'), 'Startseite zeigt „Eigene Fehler üben“ mit einer fälligen Stellung');
+    await page.evaluate(() => document.getElementById('kFehler').scrollIntoView({ block: 'center' })); await bild(page, '46-fehler-start');
+    await page.click('#kFehler'); ok(await warte(page, () => SC.P.modus === 'taktik' && SC.P.taktik.kiste && SC.A.pfeile.length === 1, null, 10000) && (await page.textContent('#status')).includes('besseren Zug'), 'Stellung startet, der eigene Fehler ist rot eingezeichnet');
+    await page.evaluate(() => document.getElementById('toast').className = ''); await bild(page, '47-fehler-aufgabe');
+    await zieh(page, 'a1', 'a2'); ok((await info(page)).züge === 0 && (await page.textContent('#toast')).includes('aus deiner Partie'), 'derselbe Zug wie in der Partie wird abgelehnt');
+    await zieh(page, 'b1', 'b8'); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 30000) && (await info(page)).züge === 1, 'anderer, gleich guter Zug (Tb8#) wird angenommen');
+    ok(await page.evaluate(() => { const x = SC.kiste().find(y => y.id === 'x1'); return x.s === 0 && x.fällig === Math.round(Date.UTC(2026, 11, 12) / 864e5); }) && (await page.textContent('#ergText')).includes('morgen'), 'mit einem Fehlversuch: kommt morgen wieder');
+    await page.evaluate(() => { const k = SC.kiste(); k[0].s = 3; k[0].fällig = 0; SC.lager.schreib('fehlerKiste', k); SC.starteFehler('x1'); });
+    await zieh(page, 'a1', 'a8'); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 30000) && (await page.textContent('#ergText')).includes('Gelernt'), 'vierte richtige Lösung: gelernt');
+    ok(await page.evaluate(() => SC.kiste().length === 1 && SC.lager.lies('fehlerGelernt', 0) === 1 && !!SC.lager.lies('erfolge', {}).fehler), 'Fehler verlässt die Kiste, Zähler „gelernt“ und Erfolg');
+    await page.click('#eListe'); ok(await page.isVisible('#liste') && (await page.$$('.fkiste .fitem')).length === 1 && (await page.textContent('#listeText')).includes('Gelernt: 1'), 'Liste „Eigene Fehler“ mit Mini-Brett'); await page.evaluate(() => { document.getElementById('toast').className = ''; document.getElementById('erfolgBanner').classList.remove('an'); }); await page.waitForTimeout(400); await bild(page, '48-fehler-liste'); }
+  // Wiederholung im Eröffnungstraining
+  await page.evaluate(() => { SC.lager.schreib('eroeffnung', { '0-0': 3, '6-0': 2 }); SC.lager.schreib('eroeffWdh', { '0-0': { s: 1, f: 0 }, '6-0': { s: 0, f: 99999999 } }); SC.zeigeEröffnungen(); });
+  ok(await page.isVisible('#eWdhLos') && (await page.textContent('#eWdhLos')).includes('1 fällig') && (await page.$$('.efällig')).length === 1, 'Eröffnungen: „Wiederholen: 1 fällig“ und Markierung an der Linie'); await page.evaluate(() => { document.getElementById('toast').className = ''; document.getElementById('erfolgBanner').classList.remove('an'); }); await page.waitForTimeout(400); await bild(page, '49-eroeffnung-wdh');
+  await page.click('#eWdhLos'); for (const [a, b] of [['e2', 'e4'], ['g1', 'f3'], ['f1', 'c4'], ['c2', 'c3'], ['d2', 'd3'], ['e1', 'g1']]) { await warte(page, () => !SC.P.denkt && !SC.A.anim, null, 20000); await zieh(page, a, b); }
+  ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 20000) && await page.evaluate(() => SC.lager.lies('eroeffWdh', {})['0-0'].s === 2) && (await page.textContent('#ergText')).includes('in 4 Tagen'), 'fehlerfrei wiederholt: nächste Wiederholung in 4 Tagen');
+  await page.click('#eWeiter'); ok(await warte(page, () => SC.P.modus === 'computer' && SC.P.züge.length === 12 && SC.P.farbe === 0, null, 10000), '„Ab hier gegen den Computer weiterspielen“ übernimmt die 12 Halbzüge');
+  await page.evaluate(() => SC.zumMenü());
 
   console.log('Startseite');
   page = await neu('neu&ansicht=2d', page);
