@@ -41,6 +41,12 @@ const TABELLEN = [
   // Fernschach: status offen (Anfrage) | läuft | ende; frist = bis wann der zieht, der dran ist (bei „offen“: bis wann die Anfrage gilt)
   `CREATE TABLE IF NOT EXISTS fern (id TEXT PRIMARY KEY, weiss INTEGER NOT NULL, schwarz INTEGER NOT NULL, von INTEGER NOT NULL, zuege TEXT NOT NULL, tage INTEGER NOT NULL, frist INTEGER NOT NULL, status TEXT NOT NULL, sieger INTEGER, grund TEXT, remis INTEGER NOT NULL DEFAULT -1, dw INTEGER NOT NULL DEFAULT 0, ds INTEGER NOT NULL DEFAULT 0, turnier TEXT, erinnert INTEGER NOT NULL DEFAULT 0, erstellt INTEGER NOT NULL, ende INTEGER)`,
   `CREATE INDEX IF NOT EXISTS fern_w ON fern (weiss)`, `CREATE INDEX IF NOT EXISTS fern_s ON fern (schwarz)`, `CREATE INDEX IF NOT EXISTS fern_f ON fern (status, frist)`,
+  // Turnier unter Freunden: jeder gegen jeden als Fernschach. status offen (Einladung) | läuft | ende; Spieler-status eingeladen | ja
+  `CREATE TABLE IF NOT EXISTS turnier (id TEXT PRIMARY KEY, name TEXT NOT NULL, ersteller INTEGER NOT NULL, tage INTEGER NOT NULL, status TEXT NOT NULL, sieger INTEGER, erstellt INTEGER NOT NULL, start INTEGER, ende INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS turnier_spieler (turnier TEXT NOT NULL, nutzer INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY (turnier, nutzer))`,
+  `CREATE INDEX IF NOT EXISTS turnier_n ON turnier_spieler (nutzer)`, `CREATE INDEX IF NOT EXISTS fern_t ON fern (turnier)`,
+  // Wochen-Rangliste: woche = ISO-Woche „2026-W50“; tage = Tages-Aufgaben als Bits (Mo = 1 … So = 64); zeit = bestes „Aufgaben auf Zeit“; siege = Online- und Fern-Siege
+  `CREATE TABLE IF NOT EXISTS woche (woche TEXT NOT NULL, nutzer INTEGER NOT NULL, tage INTEGER NOT NULL DEFAULT 0, zeit INTEGER NOT NULL DEFAULT 0, siege INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (woche, nutzer))`,
   `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
 ];
 let tabellenDa = false;
@@ -144,11 +150,11 @@ async function fernLies(db, wo, ...werte) { const l = (await db.prepare(`SELECT 
 const fernSag = (env, an, id) => anLobby(env, '/sag', { an, nachricht: { art: 'fern', id } });
 async function fernEnde(env, f, sieger, grund) { const r = await werte(env, 'f' + f.id, f.weiss, f.schwarz, sieger, grund, JSON.parse(f.zuege), 'fern');
   await env.DB.prepare("UPDATE fern SET status = 'ende', sieger = ?, grund = ?, remis = -1, dw = ?, ds = ?, ende = ? WHERE id = ?").bind(sieger, grund, r.dw, r.ds, Date.now(), f.id).run();
-  for (const id of [f.weiss, f.schwarz]) await fernSag(env, id, f.id); return r; }
+  for (const id of [f.weiss, f.schwarz]) await fernSag(env, id, f.id); if (f.turnier) await turnierPrüfe(env, f.turnier); return r; }
 // stündlich (Cron) und im Test: Frist abgelaufen → wer dran war, verliert; 12 Stunden vorher Erinnerung; alte Anfragen verfallen
 async function fernUhr(env) { const db = env.DB, jetzt = Date.now(); await tabellen(db);
   for (const f of (await db.prepare("SELECT * FROM fern WHERE status = 'läuft' AND frist < ?").bind(jetzt).all()).results) { const z = JSON.parse(f.zuege), am = z.length % 2, st = new Stellung('normal', 1); for (const x of z) st.ziehe(x);
-    await fernEnde(env, f, z.length < 2 ? -1 : nurKönig(st, am ^ 1) ? -1 : am ^ 1, z.length < 2 ? 'abbruch' : 'zeit'); }
+    const kurz = z.length < 2 && !f.turnier; await fernEnde(env, f, kurz ? -1 : nurKönig(st, am ^ 1) ? -1 : am ^ 1, kurz ? 'abbruch' : 'zeit'); }
   await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run();
   for (const f of (await db.prepare("SELECT f.*, w.name AS wn, s.name AS sn FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE f.status = 'läuft' AND f.erinnert = 0 AND f.frist < ?").bind(jetzt + 12 * 3600000).all()).results) {
     const am = JSON.parse(f.zuege).length % 2; await db.prepare('UPDATE fern SET erinnert = 1 WHERE id = ?').bind(f.id).run();
@@ -182,8 +188,85 @@ async function fernApi(req, env, was, body, ich) { const db = env.DB, jetzt = Da
   if (was === 'remis') { if (züge.length < 2) return fehler('früh'); if (f.remis === (farbe ^ 1)) await fernEnde(env, f, -1, 'einigung');
     else { await db.prepare('UPDATE fern SET remis = ? WHERE id = ?').bind(farbe, f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
   if (was === 'remisNein') { if (f.remis === (farbe ^ 1)) { await db.prepare('UPDATE fern SET remis = -1 WHERE id = ?').bind(f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
-  if (was === 'aufgeben') { await fernEnde(env, f, züge.length < 2 ? -1 : farbe ^ 1, züge.length < 2 ? 'abbruch' : 'aufgabe'); return fertig(); }
+  if (was === 'aufgeben') { const kurz = züge.length < 2 && !f.turnier; await fernEnde(env, f, kurz ? -1 : farbe ^ 1, kurz ? 'abbruch' : 'aufgabe'); return fertig(); }
   return fehler('unbekannt', 404); }
+
+/* ---------- Turniere unter Freunden: 3–8 Spieler, jeder gegen jeden als Fernschach ---------- */
+const TURNIER_MAX = 8;
+async function turnierLies(db, id) {
+  const t = await db.prepare('SELECT t.*, n.name AS ename FROM turnier t LEFT JOIN nutzer n ON n.id = t.ersteller WHERE t.id = ?').bind(id).first(); if (!t) return null;
+  const sp = (await db.prepare('SELECT s.nutzer, s.status, n.name, n.figur, n.wertung FROM turnier_spieler s LEFT JOIN nutzer n ON n.id = s.nutzer WHERE s.turnier = ? ORDER BY s.rowid').bind(id).all()).results;
+  return { id: t.id, name: t.name, ersteller: { id: t.ersteller, name: t.ename || '?' }, tage: t.tage, status: t.status, sieger: t.sieger, erstellt: t.erstellt, start: t.start, ende: t.ende,
+    spieler: sp.map(s => ({ id: s.nutzer, name: s.name || '?', figur: s.figur || 2, wertung: s.wertung || 0, status: s.status })) }; }
+// Tabelle: Sieg 1 Punkt, Remis ½; bei Gleichstand zählen die Siege, dann der direkte Vergleich
+export function turnierTabelle(spieler, partien) {
+  const z = new Map(spieler.filter(s => s.status === 'ja').map(s => [s.id, { id: s.id, name: s.name, figur: s.figur, punkte: 0, siege: 0, remis: 0, nieder: 0, gespielt: 0, offen: 0 }]));
+  for (const p of partien) { const w = z.get(p.weiss.id), s = z.get(p.schwarz.id); if (!w || !s) continue; if (p.status !== 'ende') { w.offen++; s.offen++; continue; }
+    w.gespielt++; s.gespielt++; if (p.sieger < 0) { w.punkte += .5; s.punkte += .5; w.remis++; s.remis++; } else { const g = p.sieger === 0 ? w : s, v = p.sieger === 0 ? s : w; g.punkte++; g.siege++; v.nieder++; } }
+  const direkt = (a, b) => { const p = partien.find(p => p.status === 'ende' && p.sieger >= 0 && ((p.weiss.id === a.id && p.schwarz.id === b.id) || (p.weiss.id === b.id && p.schwarz.id === a.id)));
+    return !p ? 0 : (p.sieger === 0 ? p.weiss.id : p.schwarz.id) === a.id ? -1 : 1; };
+  return [...z.values()].sort((a, b) => b.punkte - a.punkte || b.siege - a.siege || direkt(a, b)); }
+async function turnierVoll(db, id) { const t = await turnierLies(db, id); if (!t) return null; if (t.status === 'offen') return { ...t, partien: [], tabelle: [] };
+  const partien = await fernLies(db, 'f.turnier = ? ORDER BY f.erstellt', id); return { ...t, partien, tabelle: turnierTabelle(t.spieler, partien) }; }
+const turnierSag = async (env, t, ausser) => { for (const s of t.spieler) if (s.id !== ausser) await anLobby(env, '/sag', { an: s.id, nachricht: { art: 'turnier', id: t.id } }); };
+// nach jeder beendeten Turnierpartie: sind alle fertig, steht der Sieger fest
+async function turnierPrüfe(env, id) { const db = env.DB, t = await turnierVoll(db, id); if (!t || t.status !== 'läuft' || t.partien.some(p => p.status !== 'ende')) return;
+  const sieger = t.tabelle.length ? t.tabelle[0].id : null;
+  const r = await db.prepare("UPDATE turnier SET status = 'ende', sieger = ?, ende = ? WHERE id = ? AND status = 'läuft'").bind(sieger, Date.now(), id).run(); if (r.meta.changes) await turnierSag(env, t); }
+async function turnierApi(req, env, was, body, ich) { const db = env.DB, jetzt = Date.now();
+  if (!was && req.method === 'GET') { const ids = (await db.prepare("SELECT t.id FROM turnier t JOIN turnier_spieler s ON s.turnier = t.id WHERE s.nutzer = ? AND (t.status != 'ende' OR t.ende > ?) ORDER BY t.status = 'ende', t.erstellt DESC LIMIT 20").bind(ich.id, jetzt - 30 * TAG).all()).results;
+    const liste = []; for (const x of ids) { const t = await turnierVoll(db, x.id); if (t) liste.push(t); } return antwort({ liste }); }
+  if (was === 'neu') { const name = filtere(body.name || '').slice(0, 30).trim(), tage = +body.tage, freunde = [...new Set((Array.isArray(body.freunde) ? body.freunde : []).map(Number))].filter(id => id && id !== ich.id);
+    if (!name) return fehler('turniername'); if (!FERNTAGE.includes(tage)) return fehler('tage');
+    if (freunde.length < 2 || freunde.length > TURNIER_MAX - 1) return fehler('turnierzahl');
+    for (const id of freunde) if (!(await befreundet(env, ich.id, id)) || await gesperrt(env, ich.id, id)) return fehler('freund', 403);
+    if ((await db.prepare("SELECT COUNT(*) AS n FROM turnier WHERE ersteller = ? AND status != 'ende'").bind(ich.id).first()).n >= 5) return fehler('turnierzuviel', 429);
+    const id = zufall(8);
+    await db.batch([db.prepare("INSERT INTO turnier (id, name, ersteller, tage, status, erstellt) VALUES (?, ?, ?, ?, 'offen', ?)").bind(id, name, ich.id, tage, jetzt),
+      db.prepare("INSERT INTO turnier_spieler VALUES (?, ?, 'ja')").bind(id, ich.id), ...freunde.map(f => db.prepare("INSERT INTO turnier_spieler VALUES (?, ?, 'eingeladen')").bind(id, f))]);
+    const t = await turnierVoll(db, id); await turnierSag(env, t, ich.id);
+    for (const f of freunde) if (!(await istDa(env, f))) await sendePush(env, f, 'turnierEinl', ich.name, './#turnier=' + id, 'turnier' + id);
+    return antwort({ ok: true, turnier: t }); }
+  const t = await turnierLies(db, String(was === 'antwort' || was === 'start' || was === 'loeschen' ? body.id || '' : was)), mich = t && t.spieler.find(s => s.id === ich.id);
+  if (!t || !mich) return fehler('unbekannt', 404);
+  if (req.method === 'GET') return antwort({ turnier: await turnierVoll(db, t.id) });
+  if (t.status !== 'offen') return fehler('status', 409);
+  if (was === 'antwort') { if (mich.status !== 'eingeladen') return fehler('status', 409);
+    if (body.ja) await db.prepare("UPDATE turnier_spieler SET status = 'ja' WHERE turnier = ? AND nutzer = ?").bind(t.id, ich.id).run();
+    else await db.prepare('DELETE FROM turnier_spieler WHERE turnier = ? AND nutzer = ?').bind(t.id, ich.id).run();
+    await turnierSag(env, t, ich.id); return antwort({ ok: true, turnier: body.ja ? await turnierVoll(db, t.id) : null }); }
+  if (t.ersteller.id !== ich.id) return fehler('ersteller', 403);
+  if (was === 'loeschen') { await db.batch([db.prepare('DELETE FROM turnier_spieler WHERE turnier = ?').bind(t.id), db.prepare('DELETE FROM turnier WHERE id = ?').bind(t.id)]); await turnierSag(env, t, ich.id); return antwort({ ok: true, turnier: null }); }
+  if (was === 'start') { const sp = t.spieler.filter(s => s.status === 'ja'); if (sp.length < 3) return fehler('turnierwenig');
+    // jeder gegen jeden; Farben ausgeglichen (bei ungerader Zahl gleich oft Weiß und Schwarz, sonst höchstens 1 Unterschied)
+    const neu = []; for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) { const [w, s] = (i + j) % 2 ? [sp[j], sp[i]] : [sp[i], sp[j]];
+      neu.push(db.prepare("INSERT INTO fern (id, weiss, schwarz, von, zuege, tage, frist, status, turnier, erstellt) VALUES (?, ?, ?, ?, '[]', ?, ?, 'läuft', ?, ?)").bind(zufall(8), w.id, s.id, ich.id, t.tage, jetzt + t.tage * TAG, t.id, jetzt)); }
+    const r = await db.prepare("UPDATE turnier SET status = 'läuft', start = ? WHERE id = ? AND status = 'offen'").bind(jetzt, t.id).run(); if (!r.meta.changes) return fehler('status', 409);
+    await db.batch([db.prepare("DELETE FROM turnier_spieler WHERE turnier = ? AND status != 'ja'").bind(t.id), ...neu]);
+    await turnierSag(env, t, ich.id); for (const s of sp) if (s.id !== ich.id && !(await istDa(env, s.id))) await sendePush(env, s.id, 'turnier', t.name, './#turnier=' + t.id, 'turnier' + t.id);
+    return antwort({ ok: true, turnier: await turnierVoll(db, t.id) }); }
+  return fehler('unbekannt', 404); }
+
+/* ---------- Wochen-Rangliste: Tages-Aufgabe ×3 (je Tag einmal) + bestes „Aufgaben auf Zeit“ + Online-/Fern-Siege ×2 ---------- */
+// Woche nach ISO (Montag bis Sonntag, Zeit UTC), z. B. „2026-W50“
+export function isoWoche(t = Date.now()) { const d = new Date(t); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); // Donnerstag dieser Woche
+  const j = d.getUTCFullYear(); return j + '-W' + String(Math.ceil(((d - Date.UTC(j, 0, 1)) / TAG + 1) / 7)).padStart(2, '0'); }
+const wochenEnde = (t = Date.now()) => { const d = new Date(t); d.setUTCHours(0, 0, 0, 0); return d.getTime() + (7 - (d.getUTCDay() + 6) % 7) * TAG; };
+const BITS = [0, 1, 2, 3, 4, 5, 6].map(i => `((w.tage >> ${i}) & 1)`).join(' + '), PUNKTE = `(3 * (${BITS}) + w.zeit + 2 * w.siege)`;
+const FREUNDE_VON = `(n.id = ? OR n.id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM freund WHERE (a = ? OR b = ?) AND status = 'ja'))`;
+async function wocheListe(db, woche, ich, freunde, n = 100) { const w = freunde ? [ich, ich, ich, ich] : [];
+  return (await db.prepare(`SELECT n.id, n.name, n.figur, w.tage, w.zeit, w.siege, ${PUNKTE} AS punkte FROM woche w JOIN nutzer n ON n.id = w.nutzer WHERE w.woche = ? AND n.gesperrt = 0 AND ${PUNKTE} > 0 ${freunde ? 'AND ' + FREUNDE_VON : ''} ORDER BY punkte DESC, w.siege DESC, n.klein LIMIT ${n}`).bind(woche, ...w).all()).results; }
+async function wocheSieg(db, nutzer) { await db.prepare('INSERT INTO woche (woche, nutzer, siege) VALUES (?, ?, 1) ON CONFLICT (woche, nutzer) DO UPDATE SET siege = siege + 1').bind(isoWoche(), nutzer).run(); }
+async function wocheApi(req, env, body, ich) { const db = env.DB, jetzt = Date.now(), woche = isoWoche(jetzt);
+  if (req.method === 'POST') { const art = body.art;
+    if (art === 'tag') { const bit = 1 << ((new Date(jetzt).getUTCDay() + 6) % 7); await db.prepare('INSERT INTO woche (woche, nutzer, tage) VALUES (?, ?, ?) ON CONFLICT (woche, nutzer) DO UPDATE SET tage = tage | excluded.tage').bind(woche, ich.id, bit).run(); }
+    else if (art === 'zeit') { const wert = Math.round(+body.wert); if (!(wert >= 0 && wert <= 40)) return fehler('wert'); // mehr als 40 Matt-Aufgaben in 3 Minuten schafft niemand
+      await db.prepare('INSERT INTO woche (woche, nutzer, zeit) VALUES (?, ?, ?) ON CONFLICT (woche, nutzer) DO UPDATE SET zeit = MAX(zeit, excluded.zeit)').bind(woche, ich.id, wert).run(); }
+    else return fehler('art'); }
+  const freunde = new URL(req.url).searchParams.get('art') === 'freunde', liste = await wocheListe(db, woche, ich.id, freunde), letzte = (await wocheListe(db, isoWoche(jetzt - 7 * TAG), ich.id, freunde, 1))[0] || null;
+  const mein = await db.prepare(`SELECT w.tage, w.zeit, w.siege, ${PUNKTE} AS punkte FROM woche w WHERE w.woche = ? AND w.nutzer = ?`).bind(woche, ich.id).first() || { tage: 0, zeit: 0, siege: 0, punkte: 0 };
+  const platz = mein.punkte > 0 ? (await db.prepare(`SELECT COUNT(*) AS n FROM woche w JOIN nutzer n ON n.id = w.nutzer WHERE w.woche = ? AND n.gesperrt = 0 AND (${PUNKTE} > ? OR (${PUNKTE} = ? AND w.siege > ?))`).bind(woche, mein.punkte, mein.punkte, mein.siege).first()).n + 1 : 0;
+  return antwort({ ok: true, woche, bis: wochenEnde(jetzt), liste, ich: mein, platz, letzte: letzte ? { id: letzte.id, name: letzte.name, punkte: letzte.punkte } : null }); }
 const istDa = async (env, id) => (await (await lobby(env).fetch('https://lobby/da?ids=' + id)).json()).includes(id);
 const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
@@ -252,10 +335,16 @@ async function api(req, env, pfad) {
       db.prepare('DELETE FROM push WHERE nutzer = ? AND endpoint NOT IN (SELECT endpoint FROM push WHERE nutzer = ? ORDER BY erstellt DESC LIMIT 5)').bind(ich.id, ich.id)]);
     return antwort({ ok: true }); }
   if (pfad === 'fern' || pfad.startsWith('fern/')) return fernApi(req, env, pfad.slice(5), body, ich);
+  if (pfad === 'turnier' || pfad.startsWith('turnier/')) return turnierApi(req, env, pfad.slice(8), body, ich);
+  if (pfad === 'woche') return wocheApi(req, env, body, ich);
   if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
+    const turniere = (await db.prepare('SELECT turnier FROM turnier_spieler WHERE nutzer = ?').bind(ich.id).all()).results.map(x => x.turnier);
+    await db.batch([db.prepare('DELETE FROM turnier_spieler WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM woche WHERE nutzer = ?').bind(ich.id),
+      db.prepare("DELETE FROM turnier_spieler WHERE turnier IN (SELECT id FROM turnier WHERE ersteller = ? AND status = 'offen')").bind(ich.id), db.prepare("DELETE FROM turnier WHERE ersteller = ? AND status = 'offen'").bind(ich.id)]);
     await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
       db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM fern WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
+    for (const t of turniere) await turnierPrüfe(env, t); // ohne seine Partien kann ein Turnier jetzt fertig sein
     await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
   if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
@@ -403,6 +492,7 @@ async function werte(env, id, weiss, schwarz, sieger, grund, züge, zeit) { cons
   if (!w || !s) return { dw, ds, gewertet: false }; const e = sieger < 0 ? .5 : sieger === 0 ? 1 : 0; dw = elo(w.wertung, s.wertung, e); ds = elo(s.wertung, w.wertung, 1 - e);
   await db.batch([db.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(dw, weiss), db.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(ds, schwarz),
     db.prepare('INSERT OR REPLACE INTO partie VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, weiss, schwarz, sieger, grund, JSON.stringify(züge), zeit, dw, ds, Date.now())]);
+  if (sieger >= 0) await wocheSieg(db, sieger === 0 ? weiss : schwarz); // zählt für die Wochen-Rangliste
   return { dw, ds, gewertet: true }; }
 // Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
 function nurKönig(st, c) { let n = 0; for (const f of st.b) if (f && (f >> 3) === c && (f & 7) !== 6) { if ((f & 7) !== 2 && (f & 7) !== 3) return false; n++; } return n <= 1; }

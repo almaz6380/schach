@@ -116,7 +116,41 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(r3.partie.status === 'ende' && r3.partie.sieger === -1 && r3.partie.grund === 'einigung', 'Remis angeboten und angenommen');
     const [, o4] = await api('fern/neu', { an: b.ich.id, tage: 3 }, a.schlüssel); await api('fern/aufgeben', { id: o4.partie.id }, a.schlüssel);
     ok(!(await api('fern', null, b.schlüssel))[1].liste.some(x => x.id === o4.partie.id), 'Anfrage zurückgezogen: verschwindet beim Freund');
-    const [, e1] = await api('anmelden', { wer: n + 'e', geheim: g }); await api('konto', { geheim: g }, e1.schlüssel, 'DELETE'); }
+    const [, e1] = await api('anmelden', { wer: n + 'e', geheim: g }); await api('konto', { geheim: g }, e1.schlüssel, 'DELETE');
+    // Turnier unter Freunden: einladen, zusagen/absagen, starten (jeder gegen jeden als Fernschach), Tabelle und Sieger
+    const c = await neuKonto(n + 'c'), d = await neuKonto(n + 'd'), f = await neuKonto(n + 'f'), einl = (await api('ich', null, a.schlüssel))[1].einlade;
+    for (const x of [c, d]) await api('freund', { code: einl }, x.schlüssel);
+    ok((await api('turnier/neu', { name: 'X', tage: 3, freunde: [b.ich.id] }, a.schlüssel))[1].fehler === 'turnierzahl', 'Turnier: mindestens 2 Freunde');
+    ok((await api('turnier/neu', { name: 'X', tage: 3, freunde: [b.ich.id, f.ich.id] }, a.schlüssel))[0] === 403, 'Turnier: nur mit Freunden');
+    const [t0, to] = await api('turnier/neu', { name: 'Familie', tage: 3, freunde: [b.ich.id, c.ich.id, d.ich.id] }, a.schlüssel), tid = to.turnier && to.turnier.id;
+    ok(t0 === 200 && to.turnier.status === 'offen' && (await api('turnier', null, c.schlüssel))[1].liste.some(t => t.id === tid && t.spieler.find(s => s.id === c.ich.id).status === 'eingeladen'), 'Turnier angelegt: Einladung steht bei den Freunden');
+    ok((await api('turnier/start', { id: tid }, a.schlüssel))[1].fehler === 'turnierwenig', 'Start erst, wenn 3 Spieler zugesagt haben');
+    for (const [x, ja] of [[b, true], [c, true], [d, false]]) await api('turnier/antwort', { id: tid, ja }, x.schlüssel);
+    ok(!(await api('turnier', null, d.schlüssel))[1].liste.some(t => t.id === tid), 'abgesagt: Turnier verschwindet beim Freund');
+    ok((await api('turnier/start', { id: tid }, b.schlüssel))[0] === 403, 'nur wer das Turnier angelegt hat, startet es');
+    const [s1, so] = await api('turnier/start', { id: tid }, a.schlüssel), T = so.turnier;
+    ok(s1 === 200 && T.status === 'läuft' && T.partien.length === 3 && [a, b, c].every(x => T.partien.filter(p => p.weiss.id === x.ich.id).length === 1), 'gestartet: 3 Partien, jeder einmal mit Weiß');
+    ok((await api('fern', null, c.schlüssel))[1].liste.filter(p => p.turnier === tid).length === 2, 'Turnierpartien stehen in der Fernschach-Liste');
+    const paar = (x, y) => T.partien.find(p => [p.weiss.id, p.schwarz.id].sort().join() === [x.ich.id, y.ich.id].sort().join()), wer = (p, id) => [a, b, c].find(x => x.ich.id === id);
+    const spiel = async (p, folge) => { let l = []; for (const [v, z] of folge) { const w = wer(p, l.length % 2 ? p.schwarz.id : p.weiss.id), zz = zug(l, v, z); await api('fern/zug', { id: p.id, zug: zz, nr: l.length }, w.schlüssel); l.push(zz); } return l; };
+    // a schlägt b (Matt), b–c Remis, c lässt gegen a die Frist verstreichen
+    const ab = paar(a, b); await spiel(ab, ab.weiss.id === b.ich.id ? [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']] : [['e2', 'e4'], ['f7', 'f6'], ['d2', 'd4'], ['g7', 'g5'], ['d1', 'h5']]);
+    const bc = paar(b, c); await spiel(bc, [['e2', 'e4'], ['e7', 'e5']]); await api('fern/remis', { id: bc.id }, wer(bc, bc.weiss.id).schlüssel); await api('fern/remis', { id: bc.id }, wer(bc, bc.schwarz.id).schlüssel);
+    let [, z1] = await api('turnier/' + tid, null, c.schlüssel); ok(z1.turnier.status === 'läuft' && z1.turnier.tabelle[0].id === a.ich.id && z1.turnier.tabelle[0].punkte === 1, 'Zwischenstand: Tabelle nach 2 Partien');
+    const ac = paar(a, c); if (ac.weiss.id === a.ich.id) await spiel(ac, [['e2', 'e4']]); await api('test/frist', { id: ac.id, frist: 1 });
+    const [, zE] = await api('turnier/' + tid, null, b.schlüssel), E = zE.turnier, acE = E.partien.find(p => p.id === ac.id);
+    ok(acE.status === 'ende' && acE.grund === 'zeit' && (acE.sieger === 0) === (acE.weiss.id === a.ich.id), 'Turnier: wer die Frist verstreichen lässt, verliert – auch ohne Zug');
+    ok(E.status === 'ende' && E.sieger === a.ich.id && E.tabelle.map(x => x.punkte).join() === '2,0.5,0.5' && E.tabelle[0].siege === 2, 'alle Partien fertig: Turnier beendet, Tabelle 2 · ½ · ½, Sieger steht fest');
+    ok((await api('turnier/' + tid, null, d.schlüssel))[0] === 404, 'wer abgesagt hat, sieht das Turnier nicht');
+    // Wochen-Rangliste: Tages-Aufgabe zählt einmal am Tag, bestes Zeit-Ergebnis, Siege zählt der Server
+    for (const o of [{ art: 'tag' }, { art: 'tag' }, { art: 'zeit', wert: 7 }, { art: 'zeit', wert: 5 }]) await api('woche', o, a.schlüssel);
+    ok((await api('woche', { art: 'zeit', wert: 99 }, a.schlüssel))[0] === 400, 'Woche: unglaubwürdiges Zeit-Ergebnis abgelehnt');
+    const [, w1] = await api('woche?art=freunde', null, a.schlüssel), wb = (await api('woche', null, b.schlüssel))[1];
+    ok(w1.ich.zeit === 7 && [0, 1, 2, 3, 4, 5, 6].filter(i => w1.ich.tage >> i & 1).length === 1 && w1.ich.siege >= 1 && w1.ich.punkte === 3 + 7 + 2 * w1.ich.siege, 'Woche: Tages-Aufgabe 1× gezählt, bestes Zeit-Ergebnis, Siege ×2');
+    ok(wb.ich.siege >= 2 && w1.liste.length >= 2 && w1.liste.every((x, i) => !i || w1.liste[i - 1].punkte >= x.punkte) && w1.liste.some(x => x.id === b.ich.id) && w1.platz >= 1, 'Woche (Freunde): Reihenfolge nach Punkten, Platz unter allen');
+    ok(/^\d{4}-W\d\d$/.test(w1.woche) && w1.bis > Date.now() && w1.bis - Date.now() <= 7 * 864e5, 'Woche: Wochenname und Ende stimmen');
+    for (const x of [c, d, f]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
+    ok((await api('turnier', null, a.schlüssel))[1].liste.some(t => t.id === tid), 'beendetes Turnier bleibt in der Liste, auch wenn ein Spieler sein Konto löscht'); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -172,6 +206,7 @@ async function handys() {
   await chatPartie(b, neu);
   await pushHandy(b);
   await fernHandys(b, neu);
+  await turnierHandys(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -312,6 +347,47 @@ async function fernHandys(b, neu) {
   await B.click('#kKontoIch'); await B.click('#oFern [data-zeige].dran'); await zug(B, 'd8', 'h4');
   await B.waitForSelector('#ergebnis.an', { timeout: 8000 }); await A.waitForSelector('#ergebnis.an', { timeout: 8000 });
   ok((await A.textContent('#ergTitel')).includes('Verloren') && (await B.textContent('#ergTitel')).includes('Gewonnen'), 'Matt: beide sehen das Ergebnis'); await bildVon(B, '64-fern-ende'); }
+// Turnier und Wochen-Rangliste in der App: anlegen (Name, Freunde, Zeit pro Zug), Einladung kommt sofort an, zusagen, starten, Tabelle, eigene Partie öffnen
+async function turnierHandys(b, neu) {
+  const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oTurniere'); };
+  const mit = (p, pfad, o) => p.evaluate(async ([pfad, o]) => (await fetch(SC.SERVER + '/api/' + pfad, { method: o ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel }, body: o ? JSON.stringify(o) : undefined })).json(), [pfad, o]);
+  const zuOnline = async p => { if (await p.isVisible('#oZurück')) await p.click('#oZurück'); if (!(await p.isVisible('#kKontoIch')) && !(await p.isVisible('#tOnline'))) { await p.screenshot({ path: '/tmp/claude-0/s/661461949910/scratchpad/tu/dbg.png' }); console.log(await p.evaluate(() => [document.body.className, [...document.querySelectorAll('.an')].map(x => x.id || x.className).join(',')])); } await p.click(await p.isVisible('#kKontoIch') ? '#kKontoIch' : '#tOnline'); };
+  const A = await neu(), B = await neu(); await reg(A, 'Kim' + r); await reg(B, 'Lou' + r);
+  const code = (await mit(A, 'freunde')).einlade; await mit(B, 'freund', { code });
+  // dritter Spieler nur über die Schnittstelle
+  const api = async (p, o, t) => { if (o && TK) o.test = TK; return (await fetch(S + '/api/' + p, { method: o ? 'POST' : 'GET', headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined })).json(); };
+  const mName = 'Mia' + r, c0 = await api('registrieren', { name: mName, email: mailVon(mName), geheim: 'm'.repeat(64) }), C = await api('bestaetigen', { email: mailVon(mName), code: c0.test }); await api('freund', { code }, C.schlüssel);
+  await zuOnline(A); await A.waitForSelector('#oTurnierNeu'); ok((await A.textContent('#oTurniere')).includes('Noch kein Turnier'), 'Profil: Abschnitt „Turniere“ mit Erklärung');
+  await A.click('#oTurnierNeu'); await A.waitForSelector('#tuWer .tuwahl'); ok(await A.isDisabled('#oLos'), 'Turnier anlegen: erst ab 2 Freunden möglich');
+  await A.fill('#tuName', 'Winterpokal'); for (const id of await A.$$eval('#tuWer .tuwahl', l => l.map(x => x.dataset.id))) await A.click(`#tuWer [data-id="${id}"]`);
+  await A.click('#tuTage [data-tage="1"]'); ok((await A.inputValue('#tuName')) === 'Winterpokal' && !(await A.isDisabled('#oLos')), 'Name bleibt beim Auswählen, Knopf wird frei'); await bildVon(A, '65-turnier-anlegen');
+  await A.click('#oLos'); await A.waitForSelector('#tuStart'); ok(await A.isDisabled('#tuStart'), 'angelegt: Starten erst nach Zusagen');
+  await B.waitForFunction(() => document.getElementById('oTurniere') && document.getElementById('oTurniere').textContent.includes('Winterpokal'), null, { timeout: 8000 }); ok((await B.textContent('#oTurniere')).includes('Einladung von Kim' + r), 'Freund sieht die Turnier-Einladung sofort');
+  await B.locator('#oTurniere').scrollIntoViewIfNeeded(); await bildVon(B, '66-turnier-einladung');
+  await B.click('#oTurniere [data-tu]'); await B.click('#tuJa'); ok(await B.waitForFunction(() => document.getElementById('tuSeite') && document.getElementById('tuSeite').textContent.includes('Du bist dabei'), null, { timeout: 8000 }).then(() => true, () => false), 'zugesagt: „Du bist dabei“');
+  const tid = (await mit(A, 'turnier')).liste[0].id; await api('turnier/antwort', { id: tid, ja: true }, C.schlüssel);
+  await A.waitForFunction(() => document.getElementById('tuStart') && !document.getElementById('tuStart').disabled, null, { timeout: 8000 }); ok(true, 'Ersteller sieht die Zusagen sofort, Starten wird frei'); await bildVon(A, '67-turnier-offen');
+  await A.click('#tuStart'); await A.waitForSelector('.tukopf'); ok((await A.textContent('#tuSeite')).includes('Noch 3 von 3 Partien offen'), 'gestartet: Tabelle und 3 offene Partien');
+  await B.waitForSelector('.tukopf', { timeout: 8000 }); ok(true, 'Freund sieht den Start sofort'); await bildVon(B, '68-turnier-tabelle');
+  // eigene Turnierpartie öffnen; die Partie steht auch in der Fernschach-Liste mit Turniernamen
+  const dran = await B.$('#tuMein .opartie.dran') || await A.$('#tuMein .opartie.dran'), P = dran && (await dran.ownerFrame()).page(); ok(!!dran, 'eigene Partien: „Du bist dran“ ist markiert');
+  await dran.click(); await P.waitForFunction(() => SC.P.modus === 'fern' && SC.P.aktiv, null, { timeout: 8000 }); ok(true, 'Turnierpartie öffnet sich auf dem Brett');
+  await P.evaluate(() => SC.zumMenü()); await P.click('#kKontoIch'); await P.waitForFunction(() => document.getElementById('oFern').textContent.includes('Winterpokal'), null, { timeout: 8000 }); ok(true, 'Fernschach-Liste nennt das Turnier');
+  // Wochen-Rangliste: Punkte melden (Tages-Aufgabe, Zeit), Reiter „Woche“, Platz auf der Startseite
+  await mit(A, 'woche', { art: 'tag' }); await mit(A, 'woche', { art: 'zeit', wert: 6 }); await mit(B, 'woche', { art: 'zeit', wert: 4 });
+  await zuOnline(A); await A.click('#oRangReiter [data-r="woche"]'); await A.waitForFunction(() => document.getElementById('oRang').textContent.includes('Deine Punkte: 9'), null, { timeout: 8000 });
+  const zeilen = await A.$$eval('#oRang .orang', l => l.map(x => x.textContent)); ok(zeilen.length >= 2 && zeilen[0].includes('Kim' + r) && zeilen[1].includes('Lou' + r), 'Reiter „Woche“: Freunde nach Punkten (9 vor 4)');
+  await A.locator('#oRangReiter').scrollIntoViewIfNeeded(); await bildVon(A, '69-woche');
+  await A.click('#oZurück'); await A.waitForFunction(() => /Woche: Platz \d+/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „Woche: Platz …“ in der Konto-Karte');
+  // Tages-Aufgabe in der App lösen meldet sich selbst bei der Wochen-Rangliste
+  const vorher = (await mit(B, 'woche')).ich.tage; await B.evaluate(() => { SC.zumMenü(); SC.lager.schreib('tag', null); SC.starteAufgabe(); });
+  const lös = await B.evaluate(() => { const a = SC.P.aufgabe.a, st = SC.Stellung.ausFEN(a.f), o = []; a.l.forEach((z, k) => { if (k % 2 === 0) o.push([SC.zVon(z), st.tippFeld(z), SC.zUmw(z)]); st.ziehe(z); }); return o; });
+  for (const [v, z, u] of lös) { await B.waitForFunction(() => SC.P.aufgabe.zu || (!SC.P.denkt && !SC.A.anim && SC.P.st.am === SC.P.farbe), null, { timeout: 30000 }); if (await B.evaluate(() => SC.P.aufgabe.zu)) break;
+    await B.evaluate(([v, z]) => { SC.tippe(v); SC.tippe(z); }, [v, z]); if (u) await B.click(`#umwandlung [data-umw="${u}"]`); }
+  await B.waitForFunction(() => SC.P.aufgabe.gelöst, null, { timeout: 30000 });
+  let nachher = 0; for (let i = 0; i < 40 && !nachher; i++) { await B.waitForTimeout(200); nachher = (await mit(B, 'woche')).ich.tage; }
+  ok(vorher === 0 && nachher > 0 && !(await B.evaluate(() => SC.lager.lies('wocheOffen', []).length)), 'Tages-Aufgabe in der App gelöst: zählt sofort für die Woche');
+}
 // Benachrichtigungen in der App: Schalter im Profil. Ein simuliertes Handy hat keinen echten Push-Dienst –
 // (und Chromium ohne Fenster sagt bei der Erlaubnis immer Nein) – darum liefert ein Ersatz Erlaubnis und Abo (mit echtem Schlüssel), der Rest (Erlaubnis, Server-Anmeldung, Ausschalten) läuft wie auf dem Handy.
 async function pushHandy(b) {

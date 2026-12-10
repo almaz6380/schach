@@ -84,10 +84,13 @@ Aufräumen nach Tests: alle Konten mit `@example.com` löschen mit `werkzeug/tes
 Tests: lokal `--var MAIL_TEST:1`; gegen den echten Server ein Secret `TEST_SCHLUESSEL` setzen und als Umgebungsvariable mitgeben, danach wieder löschen.
 Datenbank-Nummer steht in `server/wrangler.toml`. Testkonten nach Prüfungen gegen den echten Server löscht der Test selbst.
 
+**Turniere und Wochen-Rangliste (10.12.):** Tabellen `turnier` (status offen → läuft → ende, `sieger`) und `turnier_spieler` (eingeladen/ja). Anlegen nur mit 2–7 Freunden, höchstens 5 offene/laufende je Ersteller; Start durch den Ersteller ab 3 Zusagen, wer nicht zugesagt hat, fliegt raus. Start legt alle Paarungen als `fern` (status läuft, Spalte `turnier`) an, Farben ausgeglichen. In Turnierpartien zählt auch ohne Zug: Frist vorbei oder Aufgeben = verloren (sonst bliebe die Tabelle hängen); gewertet (Elo) wird wie immer erst ab 2 Zügen. Sind alle Partien fertig, setzt `turnierPrüfe` den Sieger. Push: `turnierEinl`, `turnier` (Link `#turnier=ID`).
+Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der gelösten Tages-Aufgaben, `zeit` = bestes Zeit-Ergebnis der Woche (Server nimmt höchstens 40 an), `siege` zählt `werte()`. Punkte = 3 × Tage + Zeit + 2 × Siege. Woche nach ISO in UTC. Schummeln ist nicht ganz ausgeschlossen (Tages-Aufgabe und Zeit meldet das Handy).
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
 3. **Online mit echten Freunden ausprobieren:** Mobilfunk, App im Hintergrund (nach 60 s weg = verloren), Einladungslink über WhatsApp.
    Gemeldete Chats ab und zu ansehen (siehe Abschnitt 8). Gratis-Kontingent von Cloudflare reicht für kleine Runden; bei vielen Spielern prüfen.
-4. Später möglich: eigene Figurensätze (z. B. Anigosha-Figuren), Online-Varianten (Schach 960 …), Push-Nachrichten (bräuchte Schlüssel), schönere Bilder für Marmor/Ebenholz.
+4. Später möglich: eigene Figurensätze, Online-Varianten (Schach 960 …), schönere Bilder für Marmor/Ebenholz. Turniere im K.-o.-System oder für Fremde.
