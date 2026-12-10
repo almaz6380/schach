@@ -95,6 +95,8 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 
 **Ligen (11.12.):** Tabellen `liga` (Stufe je Nutzer, ohne Zeile = Bronze), `liga_wechsel` (Auf-/Abstieg je Woche), `liga_lauf` (ausgewertete Wochen; Testläufe mit „:“ im Namen). `ligaUhr` läuft im Cron, wertet die Vorwoche genau einmal aus und schreibt erst, nachdem alle Ligen berechnet sind. Die App zeigt die Liga im Reiter „Woche“, auf der Konto-Karte und im Profil und feiert einen Wechsel einmal (`sc_ligaGesehen`).
 
+**Eigene Rätsel (11.12.):** `rätselFehler` steht im SIM-Block und wird über `werkzeug/server-hochladen.mjs` mit nach `server/regeln.js` exportiert, damit App und Server dieselbe Stellungsprüfung haben. Die Lösung (`l`) berechnet die App des Bauers mit `findeMatt` und schickt sie mit; der Server prüft nur Form und Länge. Der Empfänger löst im normalen Aufgaben-Modus (`art: 'freund'`), `merkeAufgabe` meldet das Ergebnis. Bricht er ab, bleibt das Rätsel offen.
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

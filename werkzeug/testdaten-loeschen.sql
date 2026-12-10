@@ -9,6 +9,7 @@ DELETE FROM meldung WHERE von IN (SELECT id FROM nutzer WHERE email LIKE '%@exam
 DELETE FROM mailcode WHERE email LIKE '%@example.com';
 DELETE FROM woche WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
 DELETE FROM duell WHERE von IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR an IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
+DELETE FROM raetsel WHERE von IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR an IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
 DELETE FROM liga WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
 DELETE FROM liga_wechsel WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
 DELETE FROM liga_lauf WHERE woche LIKE '%:%';

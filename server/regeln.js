@@ -476,6 +476,21 @@ function prüfeMatt(st, z, rest, r) {
   else if (rest > 1) { const x = r.suche(st, { tiefe: 2 * rest - 2, knoten: 400000, ohneNull: true }); ok = x.wert < -MATT + 500 && mattIn(x.wert) <= rest - 1; antwort = x.zug; }
   st.zurück(); return { ok, antwort };
 }
+// Selbst gebaute Rätsel-Stellung (Normal-Schach, ohne Rochade und en passant) prüfen: null = in Ordnung, sonst der Grund
+function rätselFehler(fen) {
+  const t = String(fen || '').trim().split(' '); if (t.length !== 6 || !/^[wb]$/.test(t[1]) || t[2] !== '-' || t[3] !== '-' || !/^\d{1,3}$/.test(t[4]) || !/^\d{1,3}$/.test(t[5])) return 'form';
+  const z = t[0].split('/'); if (z.length !== 8 || z.some(r => !/^[1-8pnbrqkPNBRQK]+$/.test(r) || [...r].reduce((n, ch) => n + (ch >= '1' && ch <= '8' ? +ch : 1), 0) !== 8)) return 'form';
+  const st = Stellung.ausFEN(fen), n = [0, 0];
+  for (let s = 0; s < 64; s++) { const p = st.b[s]; if (!p) continue; if ((p & 7) === 6) n[p >> 3]++; if ((p & 7) === 1 && (s < 8 || s >= 56)) return 'bauer'; }
+  if (n[0] !== 1 || n[1] !== 1) return 'könig';
+  if (st.schachFür(st.am ^ 1)) return 'schach';
+  return st.ergebnis() ? 'ende' : null; }
+// kürzestes erzwungenes Matt bis „max“ Züge suchen; Lösung: Angreifer setzt matt, Verteidiger wehrt sich am längsten
+function findeMatt(st, r, max = 3) { if (st.ergebnis()) return null;
+  for (let n = 1; n <= max; n++) { const x = r.suche(st, { tiefe: 2 * n - 1, knoten: 800000, ohneNull: true }); if (!(x.wert > MATT - 500 && mattIn(x.wert) <= n)) continue;
+    const k = mattIn(x.wert), l = []; for (let i = 0; i < 2 * k - 1; i++) { const y = i ? r.suche(st, { tiefe: 2 * k - 1 - i, knoten: 400000, ohneNull: true }) : x; if (!y.zug) break; l.push(y.zug); st.ziehe(y.zug); }
+    for (let i = 0; i < l.length; i++) st.zurück(); return { n: k, l }; }
+  return null; }
 // Eine Schnittstelle für Arbeiter und Seite
 let _rechner = null;
 function auftrag(m, melde) {
@@ -483,12 +498,13 @@ function auftrag(m, melde) {
   if (m.art === 'zug') { const st = baueStellung(m); return { zug: _rechner.wähle(st, m.stufe, mulberry32(m.zseed)) }; }
   if (m.art === 'analyse') return { liste: analysiere(m, melde) };
   if (m.art === 'matt') { const st = baueStellung(m); return prüfeMatt(st, m.zug, m.rest, _rechner); }
+  if (m.art === 'mattsuche') { const st = baueStellung(m); return findeMatt(st, _rechner, 3) || { n: 0, l: [] }; }
   if (m.art === 'bewerte') { const st = baueStellung(m); return { e: bewerteZug(st, m.zug, _rechner, m.knoten || 30000, 10, 0) }; }
   if (m.art === 'empfehlung') { const st = baueStellung(m); return { liste: empfehle(st, _rechner) }; }
   if (m.art === 'tipp') { const st = baueStellung(m); const x = _rechner.suche(st, { tiefe: 8, knoten: 60000 }); return { zug: x.zug }; }
   return {};
 }
 /* SIM-END */
-return { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw };
+return { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw, rätselFehler };
 })();
-export const { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw } = R;
+export const { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw, rätselFehler } = R;

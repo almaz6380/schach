@@ -102,7 +102,9 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     const p1 = await neuKonto(n + 'p1'), p2 = await neuKonto(n + 'p2'); await api('woche', { art: 'zeit', wert: 30 }, b.schlüssel); for (const x of [p1, p2]) await api('woche', { art: 'zeit', wert: 1 }, x.schlüssel); await api('test/push');
     await api('test/liga', { nur: [b.ich.id, p1.ich.id, p2.ich.id] }); const l4 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m4 = l4.length === 1 && await entschlüssele(l4[0].body).catch(() => null);
     ok(m4 && m4.text === 'Promu en Ligue Argent ! 🎉' && m4.url === './#woche', 'Liga: Aufstieg kommt als Benachrichtigung (Französisch, Name der Liga übersetzt)');
-    for (const x of [p1, p2]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
+    for (const x of [p1, p2]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE'); await api('test/push');
+    await api('raetsel/neu', { an: b.ich.id, fen: '8/7k/R7/1R6/8/8/8/4K3 w - - 0 1', n: 2, l: [1, 2, 3] }, a.schlüssel); const l5 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m5 = l5.length === 1 && await entschlüssele(l5[0].body).catch(() => null);
+    ok(m5 && m5.text === n + 'a t’envoie un problème de mat 🧩' && /^\.\/#raetsel=/.test(m5.url), 'Eigenes Rätsel: Benachrichtigung an den Freund (Französisch, Link zum Rätsel)');
     ok((await api('push', { endpoint: ep }, b.schlüssel, 'DELETE'))[0] === 200, 'Benachrichtigungen ausschalten'); await api('test/push'); await api('freund', { name: n + 'b' }, (await neuKonto(n + 'd')).schlüssel);
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
     await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
@@ -228,6 +230,22 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(t3.wechsel.length === 1 && t3.wechsel[0].id === ids[0] && t3.wechsel[0].nach === 0 && (await api('woche?art=liga', null, L[4].schlüssel))[1].liga.stufe === 0, 'Liga: ohne Punkte steigt man ab, unter Bronze geht es nicht');
     for (const x of L) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
   } catch (x) { ok(false, 'Liga: ' + x.message); }
+  // Eigene Rätsel: nur an Freunde, die Stellung prüft der Server, der Freund meldet einmal, offene verfallen nach 14 Tagen
+  try {
+    const fen = '8/7k/R7/1R6/8/8/8/4K3 w - - 0 1', neu = (o, t) => api('raetsel/neu', { an: b.ich.id, fen, n: 2, l: [11, 22, 33], ...o }, t || a.schlüssel);
+    const [r0, ro] = await neu({}), rt = ro.raetsel;
+    ok(r0 === 200 && rt.status === 'offen' && rt.n === 2 && rt.an.id === b.ich.id && (await api('raetsel', null, b.schlüssel))[1].liste.some(x => x.id === rt.id && x.fen === fen && x.l.length === 3), 'Eigenes Rätsel: geschickt, der Freund sieht Stellung und Lösung');
+    const fr = await neuKonto(n + 'r'); ok((await api('raetsel/neu', { an: fr.ich.id, fen, n: 2, l: [1, 2, 3] }, a.schlüssel))[0] === 403, 'Eigenes Rätsel: nur an Freunde');
+    const fehl = []; for (const f of ['8/7k/R7/1R6/8/8/8/4KK2 w - - 0 1', '4k3/8/8/8/8/8/4r3/4K3 b - - 0 1', '7P/7k/8/8/8/8/8/4K3 w - - 0 1', 'kaputt', '8/7k/R7/1R6/8/8/8/4K3 w KQ - 0 1']) fehl.push((await neu({ fen: f }))[1].fehler);
+    ok(fehl.every(x => x === 'fen'), 'Eigenes Rätsel: falsche Stellungen abgelehnt (zwei Könige, Schach für den Falschen, Bauer auf der 8. Reihe, Unsinn, Rochade)');
+    ok((await neu({ n: 4, l: [1, 2, 3, 4, 5, 6, 7] }))[0] === 400 && (await neu({ l: [1, 2] }))[0] === 400, 'Eigenes Rätsel: Matt in 1–3 mit passender Lösung');
+    ok((await api('raetsel/ergebnis', { id: rt.id, geloest: true }, a.schlüssel))[0] === 404 && (await api('raetsel/ergebnis', { id: rt.id, geloest: 'ja' }, b.schlüssel))[0] === 400, 'Eigenes Rätsel: nur der Empfänger meldet, und nur ja oder nein');
+    const [e1, e1o] = await api('raetsel/ergebnis', { id: rt.id, geloest: true }, b.schlüssel);
+    ok(e1 === 200 && e1o.raetsel.status === 'geloest' && (await api('raetsel/ergebnis', { id: rt.id, geloest: false }, b.schlüssel))[0] === 409 && (await api('raetsel', null, a.schlüssel))[1].liste.find(x => x.id === rt.id).status === 'geloest', 'Eigenes Rätsel: einmal gelöst, der Bauer sieht es');
+    const [, r2] = await neu({}); await api('test/frist', { raetsel: r2.raetsel.id, erstellt: 1 });
+    ok(!(await api('raetsel', null, b.schlüssel))[1].liste.some(x => x.id === r2.raetsel.id), 'Eigenes Rätsel: ungelöst nach 14 Tagen weg');
+    await api('konto', { geheim: g }, fr.schlüssel, 'DELETE');
+  } catch (x) { ok(false, 'Eigenes Rätsel: ' + x.message); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -285,6 +303,7 @@ async function handys() {
   await fernHandys(b, neu);
   await turnierHandys(b, neu);
   await duellHandys(b, neu);
+  await rätselHandys(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -525,6 +544,34 @@ async function duellHandys(b, neu) {
   await A.waitForFunction(() => SC.lager.lies('erfolge', {}).duell, null, { timeout: 8000 }); ok(true, 'Ole bekommt Bescheid und den Erfolg „Duellant“');
   await A.click('#eOnline'); await A.waitForFunction(() => document.getElementById('oDuelle') && /Sieg/.test(document.getElementById('oDuelle').textContent), null, { timeout: 8000 });
   ok((await A.textContent('#oDuelle')).includes('1 : 0'), 'Liste: „Sieg 1 : 0“'); await A.waitForTimeout(1500); await A.$eval('#oDuelle', e => e.scrollIntoView({ block: 'center' })); await bildVon(A, '82-duell-sieg');
+}
+// Eigenes Rätsel in der App: im Spielerprofil „Rätsel schicken“, Stellung im Editor bauen, Matt-Prüfung, Freund löst, Bauer sieht es
+async function rätselHandys(b, neu) {
+  const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oRaetsel'); };
+  const mit = (p, pfad, o) => p.evaluate(async ([pfad, o]) => (await fetch(SC.SERVER + '/api/' + pfad, { method: o ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel }, body: o ? JSON.stringify(o) : undefined })).json(), [pfad, o]);
+  const A = await neu(), B = await neu(); await reg(A, 'Rui' + r); await reg(B, 'Sam' + r);
+  ok((await A.textContent('#oRaetsel')).includes('Noch keine Rätsel'), 'Profil: Abschnitt „Rätsel von Freunden“ mit Knopf „Rätsel bauen“');
+  const code = (await mit(A, 'freunde')).einlade; await mit(B, 'freund', { code });
+  await A.waitForSelector('#oFreunde [data-spieler]', { timeout: 8000 }); await A.click('#oFreunde [data-spieler]'); await A.waitForSelector('#spRaetsel', { timeout: 8000 }); await A.click('#spRaetsel');
+  await A.waitForSelector('#bauSeite'); const status = t => A.waitForFunction(t => document.getElementById('bauStatus').textContent.includes(t), t, { timeout: 15000 });
+  await status('schon vorbei'); ok(true, 'Editor: zwei nackte Könige – „Partie schon vorbei“');
+  ok(await A.evaluate(() => document.querySelector('#bauAn .wahl.an') !== null), 'Editor: der Freund aus dem Profil ist schon ausgewählt');
+  const box = await A.$eval('#bauBrett', e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }), feld = async q => A.click('#bauBrett', { position: { x: ('abcdefgh'.indexOf(q[0]) + .5) / 8 * box.w, y: (8 - q[1] + .5) / 8 * box.h } });
+  await A.click('#bauLeer'); await status('genau einen König'); ok(true, 'Editor: „Leeren“ – ohne Könige geht es nicht');
+  await A.click('#bauLeiste [data-p="6"]'); await feld('e1'); await A.click('#bauLeiste [data-p="14"]'); await feld('h7'); await A.click('#bauLeiste [data-p="4"]'); await feld('a6'); await feld('b5');
+  await status('Weiß setzt in 2 Zügen matt ✓'); ok(await A.evaluate(() => !document.getElementById('bauLos').disabled && SC.bau().matt.n === 2), 'Editor: König, König, zwei Türme getippt – „Weiß setzt in 2 Zügen matt ✓“, Schicken frei');
+  await feld('b5'); await status('Kein Matt in 3'); ok(await A.evaluate(() => document.getElementById('bauLos').disabled), 'nochmal tippen nimmt den Turm weg: kein Matt, Schicken gesperrt'); await feld('b5'); await status('in 2 Zügen matt');
+  await A.$eval('#bauBrett', e => e.scrollIntoView({ block: 'center' })); await bildVon(A, '85-raetsel-bauen');
+  await A.click('#bauLos'); await A.waitForSelector('#oRaetsel', { timeout: 8000 }); await A.waitForFunction(() => /Wartet auf/.test(document.getElementById('oRaetsel').textContent), null, { timeout: 8000 }); ok(true, 'geschickt: in der Liste „Wartet auf …“');
+  await B.waitForSelector('#oRaetsel [data-loesen]', { timeout: 8000 }); ok(true, 'Freund sieht das Rätsel sofort'); await B.click('#oRaetsel [data-loesen]');
+  await B.waitForFunction(() => SC.P.modus === 'aufgabe' && SC.P.aufgabe.art === 'freund', null, { timeout: 8000 }); ok((await B.textContent('#status')).includes('Rui' + r), 'Rätsel läuft: oben steht, von wem es ist');
+  await B.waitForTimeout(600); await bildVon(B, '86-raetsel-loesen');
+  const l = await B.evaluate(() => { const a = SC.P.aufgabe.a, st = SC.Stellung.ausFEN(a.f), o = []; a.l.forEach((z, k) => { if (k % 2 === 0) o.push([SC.zVon(z), st.tippFeld(z)]); st.ziehe(z); }); return o; });
+  for (const [v, z] of l) { await B.waitForFunction(() => SC.P.aufgabe.zu || (!SC.P.denkt && !SC.A.anim && SC.P.st.am === SC.P.farbe), null, { timeout: 30000 }); if (await B.evaluate(() => SC.P.aufgabe.zu)) break; await B.evaluate(([v, z]) => { SC.tippe(v); SC.tippe(z); }, [v, z]); }
+  await B.waitForSelector('#ergebnis.an', { timeout: 15000 }); ok((await B.textContent('#ergText')).includes('Rui' + r) && await B.$('#eBauen'), 'gelöst: „Du hast das Matt in 2 von … gefunden“, Knopf „Eigenes Rätsel zurückschicken“');
+  await A.waitForFunction(() => /hat es gelöst/.test(document.getElementById('oRaetsel').textContent) && SC.lager.lies('erfolge', {}).raetsel, null, { timeout: 8000 }); ok(true, 'Bauer bekommt Bescheid und den Erfolg „Rätselmeister“');
+  await A.waitForTimeout(3000); await A.$eval('#oRaetsel', e => e.scrollIntoView({ block: 'center' })); await bildVon(A, '87-raetsel-geloest');
+  await B.click('#eBauen'); await B.waitForSelector('#bauSeite'); ok(await B.evaluate(() => document.querySelector('#bauAn .wahl.an').textContent) === 'Rui' + r, '„Zurückschicken“ öffnet den Editor mit dem Bauer als Empfänger');
 }
 async function pushHandy(b) {
   const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), p256dh = Buffer.from(await crypto.subtle.exportKey('raw', k.publicKey)).toString('base64url');

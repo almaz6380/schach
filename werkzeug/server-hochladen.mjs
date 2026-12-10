@@ -8,8 +8,8 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const ordner = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), html = fs.readFileSync(path.join(ordner, 'index.html'), 'utf8');
 export function regelnCode(h) { const code = h.slice(h.indexOf('/* SIM-START */'), h.indexOf('/* SIM-END */') + 13);
   return '// ERZEUGT von werkzeug/server-hochladen.mjs aus dem SIM-Block von index.html – nicht von Hand ändern.\n' +
-    'const R = (function () {\n' + code + '\nreturn { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw };\n})();\n' +
-    'export const { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw } = R;\n'; }
+    'const R = (function () {\n' + code + '\nreturn { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw, rätselFehler };\n})();\n' +
+    'export const { Stellung, baueStellung, VARIANTEN, zVon, zNach, zArt, zUmw, rätselFehler } = R;\n'; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   fs.writeFileSync(path.join(ordner, 'server', 'regeln.js'), regelnCode(html)); console.log('server/regeln.js geschrieben');
   if (process.argv[2] === 'hoch') {
