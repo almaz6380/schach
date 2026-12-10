@@ -99,6 +99,10 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     for (const w of [la, lb, lc]) w.close(); await new Promise(r => setTimeout(r, 500)); await api('test/push');
     await api('duell/neu', { an: b.ich.id }, a.schlüssel); const l3 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m3 = l3.length === 1 && await entschlüssele(l3[0].body).catch(() => null);
     ok(m3 && m3.text === n + 'a te défie en duel de problèmes' && /^\.\/#duell=/.test(m3.url), 'Rätsel-Duell: Benachrichtigung an den Freund (Französisch, Link zum Duell)');
+    const p1 = await neuKonto(n + 'p1'), p2 = await neuKonto(n + 'p2'); await api('woche', { art: 'zeit', wert: 30 }, b.schlüssel); for (const x of [p1, p2]) await api('woche', { art: 'zeit', wert: 1 }, x.schlüssel); await api('test/push');
+    await api('test/liga', { nur: [b.ich.id, p1.ich.id, p2.ich.id] }); const l4 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m4 = l4.length === 1 && await entschlüssele(l4[0].body).catch(() => null);
+    ok(m4 && m4.text === 'Promu en Ligue Argent ! 🎉' && m4.url === './#woche', 'Liga: Aufstieg kommt als Benachrichtigung (Französisch, Name der Liga übersetzt)');
+    for (const x of [p1, p2]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
     ok((await api('push', { endpoint: ep }, b.schlüssel, 'DELETE'))[0] === 200, 'Benachrichtigungen ausschalten'); await api('test/push'); await api('freund', { name: n + 'b' }, (await neuKonto(n + 'd')).schlüssel);
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
     await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
@@ -208,6 +212,22 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(y1 && y1.status === 'ende' && y1.sieger === a.ich.id && !l.some(x => x.id === x2.id), 'Rätsel-Duell: nach 48 Stunden gewinnt, wer gespielt hat; ungespielte Duelle verschwinden');
     await api('konto', { geheim: g }, fr.schlüssel, 'DELETE');
   } catch (x) { ok(false, 'Rätsel-Duell: ' + x.message); }
+  // Ligen: am Montag steigen die Besten auf, wer keine Punkte hat, steigt ab (im Test nur für die eigenen Testkonten)
+  try {
+    const L = []; for (let i = 0; i < 5; i++) L.push(await neuKonto(n + 'L' + i)); const ids = L.map(x => x.ich.id);
+    for (let i = 0; i < 4; i++) await api('woche', { art: 'zeit', wert: 20 - 5 * i }, L[i].schlüssel);
+    const [, w0] = await api('woche?art=liga', null, L[0].schlüssel), pos = ids.slice(0, 4).map(id => w0.liste.findIndex(x => x.id === id));
+    ok(w0.liga.stufe === 0 && w0.liga.platz >= 1 && pos.every((p, i) => p >= 0 && (!i || p > pos[i - 1])) && w0.liste.every((x, i) => !i || w0.liste[i - 1].punkte >= x.punkte), 'Liga: alle starten in Bronze, Liste nach Punkten');
+    ok((await api('test/liga', {}))[0] === 400, 'Liga: Testweg nur mit genannten Konten');
+    const [, t1] = await api('test/liga', { nur: ids }), [, t2] = await api('test/liga', { nur: ids });
+    ok(t1.wechsel.length === 1 && t1.wechsel[0].id === ids[0] && t1.wechsel[0].nach === 1 && t1.wechsel[0].platz === 1 && t2.wechsel.length === 0, 'Liga: von 4 Aktiven steigt der Beste auf; ein zweiter Lauf ändert nichts');
+    const [, w1] = await api('woche?art=liga', null, L[0].schlüssel), [, sp] = await api('spieler/' + ids[0], null, L[1].schlüssel);
+    ok(w1.liga.stufe === 1 && w1.liga.wechsel && w1.liga.wechsel.von === 0 && w1.liga.wechsel.nach === 1 && w1.liste.some(x => x.id === ids[0]) && !w1.liste.some(x => x.id === ids[1]) && sp.liga === 1, 'Liga: jetzt in Silber – Liste, Wechsel-Meldung und Profil stimmen');
+    const d = new Date(Date.now() - 7 * 864e5); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); const vor = d.getUTCFullYear() + '-W' + String(Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)).padStart(2, '0');
+    const [, t3] = await api('test/liga', { woche: vor, nur: [ids[0], ids[4]] });
+    ok(t3.wechsel.length === 1 && t3.wechsel[0].id === ids[0] && t3.wechsel[0].nach === 0 && (await api('woche?art=liga', null, L[4].schlüssel))[1].liga.stufe === 0, 'Liga: ohne Punkte steigt man ab, unter Bronze geht es nicht');
+    for (const x of L) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
+  } catch (x) { ok(false, 'Liga: ' + x.message); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -452,13 +472,18 @@ async function turnierHandys(b, neu) {
   await P.evaluate(() => SC.zumMenü()); await P.click('#kKontoIch'); await P.waitForFunction(() => document.getElementById('oFern').textContent.includes('Winterpokal'), null, { timeout: 8000 }); ok(true, 'Fernschach-Liste nennt das Turnier');
   // Wochen-Rangliste: Punkte melden (Tages-Aufgabe, Zeit), Reiter „Woche“, Platz auf der Startseite
   await mit(A, 'woche', { art: 'tag' }); await mit(A, 'woche', { art: 'zeit', wert: 6 }); await mit(B, 'woche', { art: 'zeit', wert: 4 });
-  await zuOnline(A); await A.click('#oRangReiter [data-r="woche"]'); await A.waitForFunction(() => document.getElementById('oRang').textContent.includes('Deine Punkte: 9'), null, { timeout: 8000 });
+  await zuOnline(A); await A.click('#oRangReiter [data-r="woche"]'); await A.waitForFunction(() => document.querySelector('#oRang .ligakopf') && document.getElementById('oRang').textContent.includes('Deine Punkte: 9'), null, { timeout: 8000 });
+  ok((await A.textContent('#oRang .ligakopf')).includes('Bronze-Liga'), 'Reiter „Woche“ zeigt zuerst die eigene Liga (Bronze)');
+  await A.locator('#oRangReiter').scrollIntoViewIfNeeded(); await bildVon(A, '83-liga');
+  await A.click('#oWocheReiter [data-w="freunde"]'); await A.waitForFunction(() => !document.querySelector('#oRang .ligakopf') && document.getElementById('oRang').textContent.includes('Deine Punkte: 9'), null, { timeout: 8000 });
   const zeilen = await A.$$eval('#oRang .orang', l => l.map(x => x.textContent)); ok(zeilen.length >= 2 && zeilen[0].includes('Kim' + r) && zeilen[1].includes('Lou' + r), 'Reiter „Woche“: Freunde nach Punkten (9 vor 4)');
   await A.locator('#oRangReiter').scrollIntoViewIfNeeded(); await bildVon(A, '69-woche');
   // Tipp auf einen Namen öffnet das Spielerprofil
   await A.click(`#oRang [data-spieler]:text("Lou${r}")`); await A.waitForSelector('#spSeite .ktitel'); ok((await A.textContent('#spSeite')).includes('Lou' + r) && (await A.textContent('#spSeite')).includes('Herausfordern'), 'Tipp auf einen Namen: Spielerprofil mit „Herausfordern“');
   await bildVon(A, '70-spielerprofil'); await A.click('#oAbbr'); await A.waitForSelector('#oRangReiter'); ok(true, 'Profil: „Zurück“ führt zur Online-Seite');
-  await A.click('#oZurück'); await A.waitForFunction(() => /Woche: Platz \d+/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „Woche: Platz …“ in der Konto-Karte');
+  await A.click('#oZurück'); await A.waitForFunction(() => /Bronze-Liga · Platz \d+ · 9 Punkte/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „🥉 Bronze-Liga · Platz … · 9 Punkte“ in der Konto-Karte');
+  await A.evaluate(() => SC.ligaFeier({ woche: '2026-W01', von: 0, nach: 1, platz: 2 })); await A.waitForSelector('#ligaFenster.an'); ok((await A.textContent('#ligaFenster')).includes('Silber-Liga') && await A.evaluate(() => !!SC.lager.lies('erfolge', {}).aufsteiger), 'Aufstieg: Fenster „Aufgestiegen!“ mit neuer Liga, Erfolg „Aufsteiger“');
+  await A.waitForTimeout(3200); await bildVon(A, '84-aufstieg'); await A.click('#ligaOk'); await A.evaluate(() => SC.ligaFeier({ woche: '2026-W01', von: 0, nach: 1, platz: 2 })); ok(!(await A.$('#ligaFenster.an')), 'Aufstieg wird nur einmal gefeiert');
   // Tages-Aufgabe in der App lösen meldet sich selbst bei der Wochen-Rangliste
   const vorher = (await mit(B, 'woche')).ich.tage; await B.evaluate(() => { SC.zumMenü(); SC.lager.schreib('tag', null); SC.starteAufgabe(); });
   const lös = await B.evaluate(() => { const a = SC.P.aufgabe.a, st = SC.Stellung.ausFEN(a.f), o = []; a.l.forEach((z, k) => { if (k % 2 === 0) o.push([SC.zVon(z), st.tippFeld(z), SC.zUmw(z)]); st.ziehe(z); }); return o; });

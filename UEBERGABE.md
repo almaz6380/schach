@@ -93,6 +93,8 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 
 **Rätsel-Duell (10.12. spätabends):** Tabelle `duell` (von, an, seed, von_wert, an_wert, status `offen`/`ende`, sieger, -1 = Gleichstand). `duellApi` in `server/worker.js`: GET Liste, `neu` (nur Freunde, max. 10 offen), `ergebnis` (0–40, einmal). `duellUhr` im stündlichen Cron beendet Duelle nach 48 h. In der App spielt `starteZeit({seed})` die feste Liste `zeitListe(seed)`; `duellZeitEnde` meldet das Ergebnis. Abschnitt „Rätsel-Duelle“ auf der Online-Seite, Knopf im Spielerprofil, dritter Reiter beim Herausfordern.
 
+**Ligen (11.12.):** Tabellen `liga` (Stufe je Nutzer, ohne Zeile = Bronze), `liga_wechsel` (Auf-/Abstieg je Woche), `liga_lauf` (ausgewertete Wochen; Testläufe mit „:“ im Namen). `ligaUhr` läuft im Cron, wertet die Vorwoche genau einmal aus und schreibt erst, nachdem alle Ligen berechnet sind. Die App zeigt die Liga im Reiter „Woche“, auf der Konto-Karte und im Profil und feiert einen Wechsel einmal (`sc_ligaGesehen`).
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

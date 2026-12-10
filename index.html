@@ -204,6 +204,9 @@
   #spKurve { width: 100%; height: 120px; display: block; } .kkarte.sp { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .sperf { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; } .sperf span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 26px; padding: 8px 4px; border-radius: 14px; background: rgba(255,255,255,.04); }
   .sperf small { font-size: 11px; color: var(--leise); text-align: center; line-height: 1.2; }
+  .orang.auf .nr, .orang.auf .zahl { color: #34D399; } .orang.ab .nr, .orang.ab .zahl { color: var(--rot); } .ligatrenn { font-size: 11.5px; color: var(--leise); text-align: center; margin: 2px 0; border-top: 1px dashed var(--linie); padding-top: 3px; }
+  .ligakopf { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; } .ligakopf .sym { font-size: 40px; line-height: 1; } .ligakopf b { display: block; font-size: 18px; color: var(--elfenbein); } .ligakopf small { color: var(--leise); font-size: 13px; }
+  #ligaFenster .karte { text-align: center; } #ligaFenster .sym { font-size: 72px; line-height: 1.1; }
   .tusieger { font-weight: 800; color: var(--gold); font-size: 17px; } .tusieger.klein { font-size: 14px; margin: 4px 0; }
   .ozwei { display: flex; gap: 8px; } .ozwei > * { flex: 1; }
   .okarte .klein { height: auto; min-height: 52px; line-height: 1.15; padding: 2px 4px; } /* lange Texte (z. B. „Neuen Code schicken“) brechen sauber in zwei Zeilen */
@@ -465,6 +468,10 @@
   <button class="holz gross" id="los" data-t>Los geht's</button>
 </div></div>
 
+<div id="ligaFenster" class="fenster"><div class="karte">
+  <div class="sym" id="ligaSym"></div><h2 id="ligaTitel"></h2><p id="ligaText"></p>
+  <button class="gold" id="ligaOk">OK</button>
+</div></div>
 <div id="ergebnis" class="fenster"><div class="karte">
   <h2 id="ergTitel"></h2><p id="ergText"></p>
   <div id="balken"><i></i></div>
@@ -1512,6 +1519,8 @@ const ERFOLGE = [
   ['clip', '🎬', 'Regisseur', 'Nimm einen Clip deiner Partie auf.'],
   ['turnier', '🏆', 'Turniersieger', 'Gewinne ein Turnier unter Freunden.'],
   ['duell', '⚔️', 'Duellant', 'Gewinne ein Rätsel-Duell gegen einen Freund.'],
+  ['aufsteiger', '⬆️', 'Aufsteiger', 'Steige in die nächste Liga auf.'],
+  ['diamant', '💎', 'Diamant', 'Erreiche die Diamant-Liga.'],
 ];
 let bannerSchlange = [], bannerLäuft = false;
 function erfolg(id) { const e = lager.lies('erfolge', {}); if (e[id] || !ERFOLGE.some(x => x[0] === id)) return; e[id] = datumHeute(); lager.schreib('erfolge', e); bannerSchlange.push(id); if (!bannerLäuft) zeigeBanner(); }
@@ -2013,7 +2022,7 @@ function zeigePush() { const el = $('oPush'); if (!el) return; const st = pushSt
       <button class="${st === 'an' ? 'holz klein' : 'gold'}" id="oPushKnopf">${tx(st === 'an' ? 'Benachrichtigungen ausschalten' : 'Benachrichtigungen einschalten')}</button>`;
   const b = $('oPushKnopf'); if (b) b.onclick = async () => { b.disabled = true; if (st === 'an') { await pushAus(); toast(tx('Benachrichtigungen aus')); } else toast(tx(await pushAn() ? 'Benachrichtigungen an ✓' : 'Das hat nicht geklappt. Versuch es gleich noch einmal.')); zeigePush(); }; }
 // Tipp auf eine Benachrichtigung, während die App schon offen ist
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.art !== 'push') return; const m = /#fern=([0-9a-f]+)/.exec(e.data.url || ''), t = /#turnier=([0-9a-f]+)/.exec(e.data.url || ''); if (m && KONTO) öffneFern(m[1]); else if (t && KONTO) { TU.liste = null; ladeTurniere(); öffneTurnier(t[1]); } else if (/#online|#duell=/.test(e.data.url || '')) zeigeOnline('profil'); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.art !== 'push') return; const m = /#fern=([0-9a-f]+)/.exec(e.data.url || ''), t = /#turnier=([0-9a-f]+)/.exec(e.data.url || ''); if (m && KONTO) öffneFern(m[1]); else if (t && KONTO) { TU.liste = null; ladeTurniere(); öffneTurnier(t[1]); } else if (/#woche/.test(e.data.url || '') && KONTO) { O.rangArt = 'woche'; O.wocheArt = 'liga'; zeigeOnline('profil'); ladeWoche(); } else if (/#online|#duell=/.test(e.data.url || '')) zeigeOnline('profil'); });
 function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich, email: o.email }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); verbindeLobby(); freundPerLink(); pushErneuern(); ladeFern(); ladeTurniere(); wocheSende(); ladeWoche(); }
 
 function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt'); zeichneKonto();
@@ -2098,7 +2107,7 @@ function zeigeEmailForm(el) {
 // Konto-Karte auf der Startseite: angemeldet → Name und Wertung; sonst Konto anlegen / Anmelden / Gast
 function zeichneKonto() { const el = $('kKonto'), pfeil = '<svg class="ik"><use href="#iRechts"/></svg>';
   if (KONTO) { const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, figur: 2 };
-    el.innerHTML = `<button class="kreihe" id="kKontoIch"><canvas id="kKontoBild" width="112" height="112"></canvas><span class="ktext"><small>${tx('Angemeldet als')}</small><b>${esc(ich.name)}</b><small>${tx('Wertung {0}', ich.wertung)} · ${tx('Online spielen')}</small>${KONTO.woche && KONTO.woche.woche === wocheJetzt() && KONTO.woche.platz ? `<small>${tx('Woche: Platz {0}', KONTO.woche.platz)} · ${tx('{0} Punkte', KONTO.woche.punkte)}</small>` : ''}${fernDranZahl() ? `<small class="kdran">${tx(fernDranZahl() === 1 ? 'Du bist dran in 1 Fernpartie' : 'Du bist dran in {0} Fernpartien', fernDranZahl())}</small>` : ''}${duellDranZahl() ? `<small class="kdran">⚔️ ${tx('Ein Rätsel-Duell wartet auf dich')}</small>` : ''}</span>${pfeil}</button>`;
+    el.innerHTML = `<button class="kreihe" id="kKontoIch"><canvas id="kKontoBild" width="112" height="112"></canvas><span class="ktext"><small>${tx('Angemeldet als')}</small><b>${esc(ich.name)}</b><small>${tx('Wertung {0}', ich.wertung)} · ${tx('Online spielen')}</small>${KONTO.woche && KONTO.woche.woche === wocheJetzt() ? `<small>${ligaName(KONTO.woche.liga || 0)}${KONTO.woche.ligaPlatz ? ' · ' + tx('Platz {0}', KONTO.woche.ligaPlatz) + ' · ' + tx('{0} Punkte', KONTO.woche.punkte) : ''}</small>` : ''}${fernDranZahl() ? `<small class="kdran">${tx(fernDranZahl() === 1 ? 'Du bist dran in 1 Fernpartie' : 'Du bist dran in {0} Fernpartien', fernDranZahl())}</small>` : ''}${duellDranZahl() ? `<small class="kdran">⚔️ ${tx('Ein Rätsel-Duell wartet auf dich')}</small>` : ''}</span>${pfeil}</button>`;
     try { $('kKontoBild').getContext('2d').drawImage(figurBild(ich.figur || 2, 90), 11, 8, 90, 90); } catch {}
     $('kKontoIch').onclick = () => zeigeOnline('profil'); return; }
   if (lager.lies('gast', false)) { el.innerHTML = `<button class="kreihe" id="kKontoGast"><span class="ksym"><svg class="ik"><use href="#iPerson"/></svg></span><span class="ktext"><b>${tx('Gast')}</b><small>${tx('Tippe hier, um ein Konto anzulegen oder dich anzumelden.')}</small></span>${pfeil}</button>`;
@@ -2406,7 +2415,7 @@ async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten
     else if (d.freund === 'gefragt') knöpfe += `<p class="oleer">${tx('Anfrage geschickt')}</p>`;
     else knöpfe += `<button class="gold" id="spFreund">${tx('Freund hinzufügen')}</button>`; }
   const erf = ERFOLGE.filter(e => d.erfolge.includes(e[0]));
-  el.innerHTML = `<div class="okarte" id="spSeite"><div class="kkarte rang sp"><canvas class="oFigur" id="spBild" width="184" height="184"></canvas><div class="ktext"><b>${esc(s.name)}</b><small>${tx('Wertung {0}', s.wertung)} · ${tx('{0} Online-Partien', s.partien)}</small><small>${tx('Dabei seit {0}', seit)}${ich ? '' : ' · ' + zuletztText(s.zuletzt)}</small>${d.woche ? `<small>${tx('Diese Woche: {0} Punkte', d.woche)}</small>` : ''}</div></div>
+  el.innerHTML = `<div class="okarte" id="spSeite"><div class="kkarte rang sp"><canvas class="oFigur" id="spBild" width="184" height="184"></canvas><div class="ktext"><b>${esc(s.name)}</b><small>${tx('Wertung {0}', s.wertung)} · ${tx('{0} Online-Partien', s.partien)}</small><small>${tx('Dabei seit {0}', seit)}${ich ? '' : ' · ' + zuletztText(s.zuletzt)}</small><small>${ligaName(d.liga || 0)}${d.woche ? ' · ' + tx('Diese Woche: {0} Punkte', d.woche) : ''}</small></div></div>
     ${knöpfe ? `<div class="ozwei">${knöpfe}</div>` : ''}${!ich && d.freund === 'ja' ? `<button class="holz klein" id="spDuell">⚔️ ${tx('Rätsel-Duell')}</button>` : ''}
     <div class="ktitel"><span>${tx('Wertungsverlauf')}</span></div>${d.verlauf.length >= 2 ? `<canvas id="spKurve" width="680" height="240"></canvas>` : `<p class="oleer">${tx('Noch keine gewertete Online-Partie.')}</p>`}
     ${!ich && nb ? `<div class="ktitel"><span>${tx('Gegen dich')}</span></div><p>${tx('Bilanz: {0} Siege · {1} Remis · {2} Niederlagen', b.sieg, b.remis, b.niederlage)}</p>` : ''}
@@ -2523,20 +2532,40 @@ async function wocheSende() { if (!KONTO || W.sendet) return; W.sendet = true;
   try { let l = lager.lies('wocheOffen', []).filter(x => x.woche === wocheJetzt()); while (l.length) { const o = await rufe('woche', { art: l[0].art, wert: l[0].wert }); W.daten = { ...o, art: 'alle' }; l = l.slice(1); lager.schreib('wocheOffen', l); merkeWochenPlatz(o); } lager.schreib('wocheOffen', []); }
   catch {} finally { W.sendet = false; } if (onlineSichtbar()) ladeRang(); }
 const W = { daten: null, sendet: false };
-function merkeWochenPlatz(o) { if (!KONTO || !o) return; KONTO.woche = { woche: o.woche, platz: o.platz, punkte: o.ich.punkte }; lager.schreib('konto', KONTO); if (!$('online').classList.contains('an')) zeichneKonto(); }
-async function ladeWoche() { if (!KONTO) return; const art = O.wocheArt || 'freunde'; try { const o = await rufe('woche' + (art === 'freunde' ? '?art=freunde' : '')); W.daten = { ...o, art }; merkeWochenPlatz(o); } catch { return; } if (onlineSichtbar()) zeigeRang(); }
-function zeigeWoche(el) { const w = W.daten, art = O.wocheArt || 'freunde';
-  let h = `<div class="oreiter klein" id="oWocheReiter"><button class="wahl${art === 'freunde' ? ' an' : ''}" data-w="freunde">${tx('Freunde')}</button><button class="wahl${art === 'alle' ? ' an' : ''}" data-w="alle">${tx('Alle')}</button></div>`;
+function merkeWochenPlatz(o) { if (!KONTO || !o) return; KONTO.woche = { woche: o.woche, platz: o.platz, punkte: o.ich.punkte, liga: o.liga ? o.liga.stufe : 0, ligaPlatz: o.liga ? o.liga.platz : 0 }; if (o.liga) ligaFeier(o.liga.wechsel); lager.schreib('konto', KONTO); if (!$('online').classList.contains('an')) zeichneKonto(); }
+async function ladeWoche() { if (!KONTO) return; const art = O.wocheArt || 'liga'; try { const o = await rufe('woche' + (art === 'alle' ? '' : '?art=' + art)); W.daten = { ...o, art }; merkeWochenPlatz(o); } catch { return; } if (onlineSichtbar()) zeigeRang(); }
+function zeigeWoche(el) { const w = W.daten, art = O.wocheArt || 'liga';
+  let h = `<div class="oreiter klein" id="oWocheReiter"><button class="wahl${art === 'liga' ? ' an' : ''}" data-w="liga">${tx('Liga')}</button><button class="wahl${art === 'freunde' ? ' an' : ''}" data-w="freunde">${tx('Freunde')}</button><button class="wahl${art === 'alle' ? ' an' : ''}" data-w="alle">${tx('Alle')}</button></div>`;
   if (!w || w.art !== art) { el.innerHTML = h + `<p class="oleer">${tx('Lädt …')}</p>`; }
   else { const tage = Math.max(1, Math.ceil((w.bis - Date.now()) / 864e5)), ich = meineId();
     if (w.letzte) h += `<p class="tusieger klein">${tx('Sieger letzte Woche: {0}', esc(w.letzte.name))} 🏆</p>`;
     h += `<p class="oleer">${tx(tage === 1 ? 'Noch 1 Tag' : 'Noch {0} Tage', tage)} · ${tx('Montags geht es von vorn los.')}</p>`;
-    h += w.liste.length ? w.liste.map((n, i) => `<div class="orang${n.id === ich ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer" data-spieler="${n.id}">${esc(n.name)}<small>${wocheDetail(n)}</small></span><span class="zahl">${n.punkte}</span></div>`).join('')
+    if (art === 'liga') h += ligaHtml(w);
+    else h += w.liste.length ? w.liste.map((n, i) => `<div class="orang${n.id === ich ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer" data-spieler="${n.id}">${esc(n.name)}<small>${wocheDetail(n)}</small></span><span class="zahl">${n.punkte}</span></div>`).join('')
       : `<p class="oleer">${tx('Diese Woche hat noch niemand Punkte.')}</p>`;
     h += `<p class="oleer" style="margin-top:6px">${w.ich.punkte ? tx('Deine Punkte: {0}', w.ich.punkte) + (w.platz ? ' · ' + tx('Platz {0} von allen', w.platz) : '') : tx('Du hast diese Woche noch keine Punkte.')}</p>`
       + `<p class="oklein">${tx('Punkte: Tages-Aufgabe gelöst 3 (einmal pro Tag) · bestes Ergebnis bei „Aufgaben auf Zeit“ · Sieg in einer Online- oder Fernpartie 2.')}</p>`;
     el.innerHTML = h; }
   $('oWocheReiter').onclick = ev => { const b = ev.target.closest('button'); if (b && b.dataset.w !== art) { O.wocheArt = b.dataset.w; zeigeRang(); ladeWoche(); } }; }
+// Ligen: Stufe 0–3; Liste mit Aufstiegs- (grün) und Abstiegszone (rot), wie der Server am Montag rechnet
+const LIGA = ['🥉', '🥈', '🥇', '💎'], ligaN = st => [tx('Bronze-Liga'), tx('Silber-Liga'), tx('Gold-Liga'), tx('Diamant-Liga')][st] || '';
+const ligaName = st => LIGA[st] ? LIGA[st] + ' ' + ligaN(st) : '';
+function ligaHtml(w) { const g = w.liga || { stufe: 0, auf: 0, ab: 0, aktiv: 0 }, ich = meineId(), l = w.liste, aktiv = l.filter(n => n.punkte > 0).length;
+  let h = `<div class="ligakopf"><span class="sym">${LIGA[g.stufe]}</span><span><b>${ligaN(g.stufe)}</b><small>${g.stufe < 3 ? tx('Die besten {0} steigen am Montag auf.', g.auf || 1) : tx('Die höchste Liga!')}${g.stufe > 0 ? ' ' + tx('Wer keine Punkte hat, steigt ab.') : ''}</small></span></div>`;
+  if (!l.length) return h + `<p class="oleer">${tx('Diese Woche hat noch niemand Punkte.')}</p>`;
+  l.forEach((n, i) => { const zone = n.punkte <= 0 ? (g.stufe > 0 ? ' ab' : '') : i < g.auf ? ' auf' : i >= aktiv - g.ab ? ' ab' : '';
+    if (i === g.auf && g.auf) h += `<p class="ligatrenn">⬆️ ${tx('Aufstiegszone')}</p>`;
+    if (g.stufe > 0 && i === (g.ab ? aktiv - g.ab : aktiv) && i < l.length) h += `<p class="ligatrenn">⬇️ ${tx('Abstiegszone')}</p>`;
+    h += `<div class="orang${n.id === ich ? ' ich' : ''}${zone}"><span class="nr">${i + 1}.</span><span class="wer" data-spieler="${n.id}">${esc(n.name)}<small>${wocheDetail(n)}</small></span><span class="zahl">${n.punkte}</span></div>`; });
+  if (aktiv < 3) h += `<p class="oklein">${tx('Auf- und Abstieg gibt es, sobald mindestens 3 Spieler in der Liga Punkte haben.')}</p>`;
+  return h; }
+// einmal zeigen, wenn der Server am Montag auf- oder abgestuft hat
+function ligaFeier(w) { if (!w || lager.lies('ligaGesehen', '') === w.woche + ':' + w.nach) return; if (!($('menü').classList.contains('an') || onlineSichtbar()) || document.querySelector('.fenster.an')) return;
+  lager.schreib('ligaGesehen', w.woche + ':' + w.nach); const auf = w.nach > w.von;
+  $('ligaSym').textContent = LIGA[w.nach]; $('ligaTitel').textContent = tx(auf ? 'Aufgestiegen! 🎉' : 'Neue Liga');
+  $('ligaText').textContent = auf ? tx('Platz {0} letzte Woche – jetzt spielst du in der {1}.', w.platz, ligaN(w.nach)) : tx('Diese Woche spielst du in der {0}. Nächste Woche klappt’s wieder!', ligaN(w.nach));
+  $('ligaFenster').classList.add('an'); ton(auf ? 'sieg' : 'ende'); if (auf) erfolg('aufsteiger'); if (w.nach === 3) erfolg('diamant'); }
+$('ligaOk').onclick = () => $('ligaFenster').classList.remove('an');
 const wocheDetail = n => { const t = [0, 1, 2, 3, 4, 5, 6].filter(i => n.tage >> i & 1).length; return [t ? tx('☀️ {0}× Tages-Aufgabe', t) : '', n.zeit ? tx('⏱️ {0} auf Zeit', n.zeit) : '', n.siege ? tx('🏆 {0} Siege', n.siege) : ''].filter(Boolean).join(' · '); };
 
 /* ---------- Online: Live-Partie ---------- */
@@ -2838,13 +2867,14 @@ zeigeStellung(new Stellung(E.vname, 1), null);
 // aus einer Benachrichtigung geöffnet (#online): gleich die Online-Seite zeigen
 if (location.hash === '#online') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => zeigeOnline('profil'), 0); }
 { const m = /^#fern=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneFern(m[1]), 0); } }
-{ if (/^#duell=[0-9a-f]+$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => zeigeOnline('profil'), 0); } }
+{ if (location.hash === '#woche') { history.replaceState(null, '', location.pathname + location.search); if (KONTO) { O.rangArt = 'woche'; O.wocheArt = 'liga'; setTimeout(() => zeigeOnline('profil'), 0); } }
+  if (/^#duell=[0-9a-f]+$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => zeigeOnline('profil'), 0); } }
 { const m = /^#turnier=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneTurnier(m[1]), 0); } }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Glas-Look: liegt eine Seite über dem Brett, wird das Brett (bzw. die Startseite) versteckt, damit nichts durchs Glas schimmert
 { const ebenen = () => { const b = document.body.classList; b.toggle('menüAn', $('menü').classList.contains('an')); b.toggle('seiteAn', !!document.querySelector('.seite.an')); };
   const beob = new MutationObserver(ebenen); for (const el of [$('menü'), ...document.querySelectorAll('.seite')]) beob.observe(el, { attributes: true, attributeFilter: ['class'] }); ebenen(); }
-window.SC = { bereit: true, SERVER, toast, strecke, online: () => G, duelle: () => DU, zeitListe, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, SERVER, toast, strecke, online: () => G, duelle: () => DU, ligaFeier, zeitListe, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }
