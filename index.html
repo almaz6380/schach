@@ -1414,7 +1414,7 @@ function gefahren(st, c) { const o = [], b = st.b; if (st.v.räuber) return o; c
   for (const [n, w] of min) { const t = b[n] & 7; if (t !== 6 && (!st.angegriffen(n, c) || w < WERT[t])) o.push(n); } return o; }
 function zeigeStellung(st, letzter) { A.w = st.w; A.h = st.h; if (A.b.length !== st.b.length) A.b = new Int8Array(st.b.length); A.b.set(st.b); A.hügel = !!st.v.hügel; A.schach = st.imSchach() ? st.kp[st.am] : -1;
   A.gefahr = E.gefahr && st === P.st && (P.modus === 'computer' || P.modus === 'zwei') && !P.rück ? gefahren(st, P.modus === 'zwei' ? st.am : P.farbe) : []; A.wahl = -1; A.ziele = []; A.letzter = letzter || null; A.pfeile = []; A.kippe = null; neuZeichnen(); }
-function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.halt && !P.rück && !clipLäuft && !A.anim && !AUTO && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu) && !(P.taktik && P.taktik.zu); }
+function menschDran() { return P.aktiv && !P.ende && !P.denkt && !P.halt && !P.rück && !clipLäuft && !A.anim && !AUTO && P.modus !== 'zuschauen' && (P.modus === 'zwei' || P.st.am === P.farbe) && !(P.aufgabe && P.aufgabe.zu) && !(P.taktik && P.taktik.zu); }
 function neuePartie(o) {
   if (o.modus !== 'online' && typeof onlineLäuft === 'function' && onlineLäuft()) toast(tx('Deine Online-Partie läuft weiter – die Uhr auch!'), 3500);
   P.lauf++; if (raum) raum.blickZurück(); Object.assign(P, { aktiv: true, modus: o.modus, vname: o.vname, seed: o.seed, farbe: o.farbe || 0, stufe: o.stufe || 3, fen: o.fen || null, züge: [], texte: [], ende: null, denkt: false, rück: null, aufgabe: o.aufgabe || null, analyse: null, clip: null, training: !!o.training, halt: false, eröff: o.eröff || null, taktik: o.taktik || null, endspiel: o.endspiel || null });
@@ -1422,7 +1422,7 @@ function neuePartie(o) {
   P.st = baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen });
   for (const z of o.züge || []) { P.texte.push(P.st.notation(z)); P.st.ziehe(z); P.züge.push(z); }
   P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
-  A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe' || P.modus === 'taktik'); document.body.classList.toggle('schule', P.modus === 'schule' || P.modus === 'eröffnung'); $('leListe').querySelector('small').textContent = tx(P.modus === 'eröffnung' ? 'Eröffnungen' : 'Lektionen'); document.body.classList.toggle('training', P.training || !!P.endspiel); document.body.classList.toggle('online', P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'fern'); document.body.classList.toggle('fern', P.modus === 'fern'); document.body.classList.toggle('ansicht', P.modus === 'ansicht');
+  A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe' || P.modus === 'taktik'); document.body.classList.toggle('schule', P.modus === 'schule' || P.modus === 'eröffnung'); $('leListe').querySelector('small').textContent = tx(P.modus === 'eröffnung' ? 'Eröffnungen' : 'Lektionen'); document.body.classList.toggle('training', P.training || !!P.endspiel); document.body.classList.toggle('online', P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'zuschauen' || P.modus === 'fern'); document.body.classList.toggle('fern', P.modus === 'fern'); document.body.classList.toggle('ansicht', P.modus === 'ansicht' || P.modus === 'zuschauen');
   if (P.training) trainer(tx('Ich schaue dir über die Schulter: Bei einem Fehler warne ich dich, und mit „Tipp“ zeige ich dir die drei besten Züge.'));
   $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an');
   P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
@@ -1431,17 +1431,17 @@ function neuePartie(o) {
 // zeit: '0' ohne, '5' = 5 Minuten, '3+2' = 3 Minuten und 2 Sekunden je Zug
 function neueUhr(zeit, rest) { if (!zeit || zeit === '0') return null; const [m, plus] = String(zeit).split('+').map(Number);
   return { zeit: String(zeit), rest: rest ? rest.slice() : [m * 60000, m * 60000], plus: (plus || 0) * 1000, seit: performance.now() }; }
-function uhrLäuft() { if (P.modus === 'online') return P.uhr && P.aktiv && !P.ende && P.züge.length >= 2; // Online: der Server führt die Uhr, hier nur die Anzeige
+function uhrLäuft() { if (P.modus === 'online' || P.modus === 'zuschauen') return P.uhr && P.aktiv && !P.ende && P.züge.length >= 2; // Online: der Server führt die Uhr, hier nur die Anzeige
   return P.uhr && P.aktiv && !P.ende && !P.rück && !clipLäuft && P.modus !== 'aufgabe' && !$('menü').classList.contains('an') && !document.hidden; }
 function uhrTick(jetzt) { const u = P.uhr; if (!u) return; const d = jetzt - u.seit; u.seit = jetzt; if (!uhrLäuft()) return;
-  const c = P.st.am; u.rest[c] -= d * TEMPO; if (u.rest[c] <= 0) { u.rest[c] = 0; if (P.modus !== 'online') { P.lauf++; beende({ sieger: c ^ 1, grund: 'zeit' }); } } }
+  const c = P.st.am; u.rest[c] -= d * TEMPO; if (u.rest[c] <= 0) { u.rest[c] = 0; if (P.modus !== 'online' && P.modus !== 'zuschauen') { P.lauf++; beende({ sieger: c ^ 1, grund: 'zeit' }); } } }
 function uhrText(ms) { const s = Math.ceil(ms / 1000); return s < 20 && ms > 0 ? (ms / 1000).toFixed(1) : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function zeigeUhr() { if (!P.uhr || !P.aktiv) return; for (const el of document.querySelectorAll('.streifen .uhr')) { const c = +el.dataset.c, t = uhrText(P.uhr.rest[c]);
   if (el.textContent !== t) el.textContent = t; el.classList.toggle('knapp', P.uhr.rest[c] < 20000); } }
 function zähleFiguren(st) { const n = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]; for (const p of st.b) if (p) n[p >> 3][p & 7]++; return n; }
 function zielFeld(st, z) { if (zArt(z) < 3) return zNach(z); return st.rochadeZiele(z).kz; }
 function weiter() {
-  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'fern') return; if (P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung' || P.modus === 'taktik') return;
+  const e = P.st.ergebnis(); aktualisiere(); if (P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'zuschauen' || P.modus === 'fern') return; if (P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung' || P.modus === 'taktik') return;
   if (e) return beende(e);
   if (P.endspiel && endspielDame()) return beende({ sieger: P.farbe, grund: 'umwandlung' });
   speicherePartie(); passeDrehung();
@@ -1559,7 +1559,7 @@ function zeigeStatistik() {
 $('sStat').onclick = zeigeStatistik; $('statZurück').onclick = () => $('statistik').classList.remove('an');
 $('statistik').addEventListener('click', e => { if (e.target === $('statistik')) $('statistik').classList.remove('an'); });
 function zeigeErgebnis() {
-  const e = P.ende; if (!e) return; if (P.endspiel) return endspielErgebnis(e); if (P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'fern') return onlineErgebnis(e); const ich = P.modus === 'computer' && e.sieger >= 0 ? (e.sieger === P.farbe ? 1 : -1) : 0;
+  const e = P.ende; if (!e) return; if (P.endspiel) return endspielErgebnis(e); if (P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'zuschauen' || P.modus === 'fern') return onlineErgebnis(e); const ich = P.modus === 'computer' && e.sieger >= 0 ? (e.sieger === P.farbe ? 1 : -1) : 0;
   $('ergTitel').textContent = tx(e.sieger < 0 ? 'Unentschieden' : P.modus === 'computer' ? (ich > 0 ? 'Gewonnen! 🎉' : 'Verloren') : (e.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt'));
   let text = grundText(e.grund) + '.'; if (ich > 0 && P.stufe < 10) text += ' ' + (P.statSerie >= 3 ? tx('{0} Siege in Folge auf Stufe {1} – Zeit für Stufe {2}!', P.statSerie, P.stufe, P.stufe + 1) : tx('Stufe {0} geschafft – trau dich an Stufe {1}.', P.stufe, P.stufe + 1));
   $('ergText').textContent = text; $('balken').style.display = 'none';
@@ -1582,7 +1582,7 @@ function beute(farbe) { // was diese Farbe geschlagen hat
 }
 function aktualisiere() {
   if (!P.aktiv) return; const st = P.st, unten = A.dreh ? 1 : 0, oben = unten ^ 1;
-  const name = c => P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'fern' ? esc(P.spieler[c].name) + ` <small>${P.spieler[c].wertung}</small>` : P.modus === 'computer' ? (c === P.farbe ? tx('Du') : tx('Computer · Stufe {0}', P.stufe)) : P.modus === 'aufgabe' || P.modus === 'taktik' ? tx(c === P.farbe ? 'Du' : 'Gegner') : tx(c ? 'Schwarz' : 'Weiß');
+  const name = c => P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'zuschauen' || P.modus === 'fern' ? esc(P.spieler[c].name) + ` <small>${P.spieler[c].wertung}</small>` : P.modus === 'computer' ? (c === P.farbe ? tx('Du') : tx('Computer · Stufe {0}', P.stufe)) : P.modus === 'aufgabe' || P.modus === 'taktik' ? tx(c === P.farbe ? 'Du' : 'Gegner') : tx(c ? 'Schwarz' : 'Weiß');
   for (const [el, c] of [[$('sOben'), oben], [$('sUnten'), unten]]) { const [s, wert] = beute(c);
     el.querySelector('.wer').innerHTML = `<i style="background:${c ? '#2e2a28' : '#f4ecda'}"></i>${name(c)}`; el.querySelector('.beute').innerHTML = s + (wert > 0 ? `<b>+${wert}</b>` : '');
     el.querySelector('.extra').innerHTML = (st.v.dreiSchach ? tx('Schach|Gebot') + ' ' + '●'.repeat(st.sch[c]) + '○'.repeat(3 - st.sch[c]) : '') + (P.uhr && P.modus !== 'aufgabe' ? `<span class="uhr" data-c="${c}"></span>` : ''); el.classList.toggle('dran', !P.ende && st.am === c); }
@@ -1594,13 +1594,13 @@ function aktualisiere() {
   else if (P.modus === 'eröffnung') { s = tx('Eröffnungstraining'); klein = etrT(P.eröff.o).n; }
   else if (P.modus === 'taktik') { const t = P.taktik; s = t.zu ? tx(t.gelöst ? 'Gelöst! 🎉' : 'Lösung') : tx(P.farbe ? 'Schwarz zieht und gewinnt Material' : 'Weiß zieht und gewinnt Material'); klein = tx('Taktik {0} von {1}', t.nr + 1, TAKTIK.length); }
   else if (P.endspiel && !P.ende) { s = P.denkt ? tx('Computer überlegt …') : tx('Du bist am Zug'); if (st.imSchach()) s += ' · ' + tx('Schach!'); klein = tx('Endspiel · Zug {0} von höchstens {1}', Math.ceil((P.züge.length + 1) / 2), ENDSPIELE[P.endspiel.nr].grenze); }
-  else if (P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'fern') { s = P.ende ? (P.ende.fremd && P.ende.sieger >= 0 ? tx('{0} gewinnt', esc(P.spieler[P.ende.sieger].name)) : tx(P.ende.sieger < 0 ? 'Unentschieden' : P.ende.sieger === P.farbe ? 'Gewonnen! 🎉' : 'Verloren')) : st.am === P.farbe ? tx('Du bist am Zug') : tx('{0} ist am Zug', esc(P.spieler[st.am].name));
+  else if (P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'zuschauen' || P.modus === 'fern') { s = P.ende ? (P.ende.fremd && P.ende.sieger >= 0 ? tx('{0} gewinnt', esc(P.spieler[P.ende.sieger].name)) : tx(P.ende.sieger < 0 ? 'Unentschieden' : P.ende.sieger === P.farbe ? 'Gewonnen! 🎉' : 'Verloren')) : st.am === P.farbe && P.modus !== 'zuschauen' ? tx('Du bist am Zug') : tx('{0} ist am Zug', esc(P.spieler[st.am].name));
     if (!P.ende && st.imSchach()) s += ' · ' + tx('Schach!'); klein = P.modus === 'ansicht' ? P.ansicht.klein : P.modus === 'fern' ? fernKlein() : onlineKlein(); }
   else if (P.ende) s = tx(P.ende.sieger < 0 ? 'Unentschieden' : P.ende.sieger ? 'Schwarz gewinnt' : 'Weiß gewinnt');
   else { s = P.denkt ? tx('Computer überlegt …') : P.modus === 'computer' ? tx('Du bist am Zug') : tx(st.am ? 'Schwarz ist am Zug' : 'Weiß ist am Zug'); if (st.imSchach()) s += ' · ' + tx('Schach!'); const ö = eröffnung(); klein = P.training ? tx('Trainingspartie') + (ö ? ' · ' + (SPR === 'de' ? ö.de : ö.en) : '') : ö ? (SPR === 'de' ? ö.de : ö.en) : tx(VARIANTEN[P.vname].name) + (st.v.hügel ? ' · ' + tx('König in die goldene Mitte') : P.vname === 'normal' || P.vname === 's960' || P.vname === 'mini' ? '' : ' · ' + tx(VARIANTEN[P.vname].kurz)); }
   $('status').innerHTML = s + (klein ? `<small>${klein}</small>` : '');
-  $('bZurück').disabled = !P.züge.length; $('bTipp').disabled = !!P.ende; $('bAufgeben').disabled = !!P.ende && P.modus !== 'aufgabe';
-  $('bAufgeben').innerHTML = P.modus === 'taktik' ? (P.taktik.zu ? ik('iHaken') + `<small>${tx('Fertig')}</small>` : ik('iAuge') + `<small>${tx('Lösung')}</small>`) : P.modus === 'aufgabe' ? (P.aufgabe.art === 'zeit' ? ik('iRechts') + `<small>${tx('Weiter')}</small>` : P.aufgabe.zu ? ik('iHaken') + `<small>${tx('Fertig')}</small>` : ik('iAuge') + `<small>${tx('Lösung')}</small>`) : ik('iFahne') + `<small>${tx('Aufgeben')}</small>`;
+  $('bZurück').disabled = !P.züge.length; $('bTipp').disabled = !!P.ende; $('bAufgeben').disabled = !!P.ende && P.modus !== 'aufgabe' && P.modus !== 'zuschauen';
+  $('bAufgeben').innerHTML = P.modus === 'taktik' ? (P.taktik.zu ? ik('iHaken') + `<small>${tx('Fertig')}</small>` : ik('iAuge') + `<small>${tx('Lösung')}</small>`) : P.modus === 'aufgabe' ? (P.aufgabe.art === 'zeit' ? ik('iRechts') + `<small>${tx('Weiter')}</small>` : P.aufgabe.zu ? ik('iHaken') + `<small>${tx('Fertig')}</small>` : ik('iAuge') + `<small>${tx('Lösung')}</small>`) : P.modus === 'zuschauen' ? ik('iZurück') + `<small>${tx('Verlassen')}</small>` : ik('iFahne') + `<small>${tx('Aufgeben')}</small>`;
   zeichneZugliste();
 }
 function zeichneZugliste() {
@@ -1693,7 +1693,7 @@ $('bMenü').onclick = zumMenü;
 $('bTipp').onclick = async () => { if (P.training) return empfehlung(); if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast(tx('Ich suche einen guten Zug …'), 900);
   const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;
   A.pfeile = [{ von: zVon(r.zug), nach: zielFeld(P.st, r.zug), farbe: '#2F80ED' }]; neuZeichnen(); };
-$('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'online') return onlineAufgeben(); if (P.modus === 'fern') return fernAufgeben(); if (P.modus === 'taktik') return P.taktik.zu ? zeigeTaktikErgebnis() : taktikLösung();
+$('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'zuschauen') return verlasseZuschauen(); if (P.modus === 'online') return onlineAufgeben(); if (P.modus === 'fern') return fernAufgeben(); if (P.modus === 'taktik') return P.taktik.zu ? zeigeTaktikErgebnis() : taktikLösung();
   if (P.modus === 'aufgabe') { if (P.aufgabe.art === 'zeit') { P.lauf++; return nächsteZeitAufgabe(); } if (P.aufgabe.zu) return zeigeAufgabeErgebnis(); return aufgabeFalsch(true); }
   if (P.ende) return; if (!P.züge.length) return zumMenü();
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
@@ -2031,7 +2031,7 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (O.ansicht === 'spieler') return zeigeSpieler(el);
   zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; KONTO.email = o.email; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
     .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
-const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Die E-Mail brauchen wir nur für den Bestätigungs-Code und „Passwort vergessen“ – keine Werbung, keine Weitergabe. Die Mails verschickt der Dienst Resend (USA, mit EU-Standardvertragsklauseln). Schaltest du Benachrichtigungen ein, gehen sie verschlüsselt über den Push-Dienst deines Handys (Apple, Google oder Mozilla) – nur Name und Anlass. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.') + ' ' + tx('Andere Spieler sehen auf deinem Profil: Name, Wertung, Online-Partien, Wochenpunkte und deine Erfolge.');
+const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Die E-Mail brauchen wir nur für den Bestätigungs-Code und „Passwort vergessen“ – keine Werbung, keine Weitergabe. Die Mails verschickt der Dienst Resend (USA, mit EU-Standardvertragsklauseln). Schaltest du Benachrichtigungen ein, gehen sie verschlüsselt über den Push-Dienst deines Handys (Apple, Google oder Mozilla) – nur Name und Anlass. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.') + ' ' + tx('Andere Spieler sehen auf deinem Profil: Name, Wertung, Online-Partien, Wochenpunkte und deine Erfolge.') + ' ' + tx('Deine Freunde können deinen Live-Partien zuschauen.');
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 const feld = (id, text, typ, auto, extra) => `<label for="${id}">${text}</label><input id="${id}" type="${typ}" autocomplete="${auto}" autocapitalize="off" spellcheck="false"${extra || ''}>`;
 const pwPrüf = (pw, pw2) => pw.length < 6 ? tx('Das Passwort braucht mindestens 6 Zeichen.') : pw !== pw2 ? tx('Die beiden Passwörter sind nicht gleich.') : '';
@@ -2185,6 +2185,7 @@ function lobbyNachricht(m) { const ich = meineId();
   else if (m.art === 'einladung') { L.einl = L.einl.filter(x => x.nr !== m.e.nr).concat([m.e]); ton('schach'); zeigePost(m.e); }
   else if (m.art === 'fern') { fernNachricht(m.id); if ((TU.liste || []).some(t => t.status === 'läuft')) ladeTurniere(); }
   else if (m.art === 'turnier') ladeTurniere();
+  else if (m.art === 'spielt') ladeFreunde();
   else if (m.art === 'eingeladen') { L.einl = L.einl.filter(x => x.nr !== m.e.nr).concat([m.e]); toast(tx('Einladung geschickt')); }
   else if (m.art === 'abgelehnt') { const e = L.einl.find(x => x.nr === m.nr); L.einl = L.einl.filter(x => x.nr !== m.nr); schließePost(m.nr);
     if (e && m.von.id !== ich) toast(e.an === ich ? tx('{0} hat die Einladung zurückgezogen.', m.von.name) : tx('{0} hat abgelehnt.', m.von.name)); }
@@ -2215,10 +2216,11 @@ async function ladeFreunde() { if (!KONTO) return; try { const [o, b] = await Pr
 function bilanzText(id) { const b = O.bilanz && O.bilanz[id]; return b ? `<br>${tx('Bilanz: {0} Siege · {1} Remis · {2} Niederlagen', b.sieg, b.remis, b.niederlage)}` : ''; }
 function zuletztText(t) { const d = (Date.now() - t) / 60000; return d < 60 ? tx('vor {0} Min', Math.max(1, Math.round(d))) : d < 1440 ? tx('vor {0} Std', Math.round(d / 60)) : tx('vor {0} Tagen', Math.round(d / 1440)); }
 function zeigeFreunde() { const el = $('oFreunde'); if (!el || !O.freunde) return; const l = O.freunde.slice().sort((a, b) => (b.status === 'anfrage') - (a.status === 'anfrage') || b.da - a.da || b.zuletzt - a.zuletzt);
-  el.innerHTML = l.length ? l.map(f => `<div class="ofreund"><span class="punkt${f.da ? ' da' : ''}"></span><span class="wer" data-spieler="${f.id}"><b>${esc(f.name)}</b><small>${tx('Wertung {0}', f.wertung)} · ${f.status === 'anfrage' ? tx('möchte dein Freund sein') : f.status === 'gefragt' ? tx('Anfrage geschickt') : f.da ? tx('gerade da') : zuletztText(f.zuletzt)}${bilanzText(f.id)}</small></span>` +
-    (f.status === 'anfrage' ? `<button class="gold" data-ja="${f.id}">${tx('Annehmen')}</button><button class="wahl" data-nein="${f.id}">${tx('Nein')}</button>` : f.status === 'ja' ? `<button class="gold" data-fordern="${f.id}">${tx('Herausfordern')}</button>` : '') + '</div>').join('')
+  el.innerHTML = l.length ? l.map(f => `<div class="ofreund"><span class="punkt${f.da ? ' da' : ''}"></span><span class="wer" data-spieler="${f.id}"><b>${esc(f.name)}</b><small>${tx('Wertung {0}', f.wertung)} · ${f.status === 'anfrage' ? tx('möchte dein Freund sein') : f.status === 'gefragt' ? tx('Anfrage geschickt') : f.spielt ? tx('spielt gerade') : f.da ? tx('gerade da') : zuletztText(f.zuletzt)}${bilanzText(f.id)}</small></span>` +
+    (f.status === 'anfrage' ? `<button class="gold" data-ja="${f.id}">${tx('Annehmen')}</button><button class="wahl" data-nein="${f.id}">${tx('Nein')}</button>` : f.status === 'ja' ? (f.spielt ? `<button class="wahl" data-schauen="${f.spielt}">👁 ${tx('Zuschauen')}</button>` : `<button class="gold" data-fordern="${f.id}">${tx('Herausfordern')}</button>`) : '') + '</div>').join('')
     : `<p class="oleer">${tx('Noch keine Freunde. Füge jemanden hinzu oder schick deinen Einladungslink.')}</p>`;
   el.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.schauen) return starteZuschauen(b.dataset.schauen);
     if (b.dataset.fordern) { O.gegner = O.freunde.find(f => f.id === +b.dataset.fordern); return zeigeOnline('fordern'); }
     try { await rufe('freund', { id: +(b.dataset.ja || b.dataset.nein), tun: b.dataset.nein ? 'ablehnen' : '' }); } catch (e) { toast(fehlerText(e)); } ladeFreunde(); }; }
 function zeigeSuche(el) { el.innerHTML = `<div class="okarte"><h3>${tx('Freund hinzufügen')}</h3><p>${tx('Gib den Namen ein, den dein Freund in der App hat.')}</p>
@@ -2389,7 +2391,7 @@ async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten
     try { d = O.spielerDaten = await rufe('spieler/' + id); } catch (e) { toast(e.message === 'unbekannt' ? tx('Diesen Spieler gibt es nicht mehr.') : fehlerText(e)); return zeigeOnline(O.spielerZurück || 'profil'); } if (O.ansicht !== 'spieler' || O.spielerId !== id) return; }
   const s = d.spieler, ich = id === meineId(), b = d.bilanz, nb = b.sieg + b.remis + b.niederlage, seit = new Date(s.erstellt).toLocaleDateString(SPR, { month: 'long', year: 'numeric' });
   let knöpfe = '';
-  if (!ich) { if (d.freund === 'ja') knöpfe += `<button class="gold" id="spFordern">${tx('Herausfordern')}</button>`;
+  if (!ich) { if (d.spielt) knöpfe += `<button class="gold" id="spSchauen">👁 ${tx('Zuschauen')}</button>`; else if (d.freund === 'ja') knöpfe += `<button class="gold" id="spFordern">${tx('Herausfordern')}</button>`;
     else if (d.freund === 'anfrage') knöpfe += `<button class="gold" id="spJa">${tx('Freundschaft annehmen')}</button>`;
     else if (d.freund === 'gefragt') knöpfe += `<p class="oleer">${tx('Anfrage geschickt')}</p>`;
     else knöpfe += `<button class="gold" id="spFreund">${tx('Freund hinzufügen')}</button>`; }
@@ -2407,6 +2409,7 @@ async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten
   if ($('spKurve')) maleKurve($('spKurve'), d.verlauf.map(x => x.w));
   $('oAbbr').onclick = () => zeigeOnline(O.spielerZurück || 'profil');
   $('spPartien').onclick = ev => { const x = ev.target.closest('.opartie'); if (!x) return; const p = d.partien[+x.dataset.i], mit = p.weiss === meineId() || p.schwarz === meineId(); zeigeOnlinePartie(mit ? p : { ...p, fremd: true }); };
+  if ($('spSchauen')) $('spSchauen').onclick = () => starteZuschauen(d.spielt);
   if ($('spFordern')) $('spFordern').onclick = () => { O.gegner = (O.freunde || []).find(f => f.id === id) || s; zeigeOnline('fordern'); };
   const freund = async tun => { try { const o = await rufe('freund', { id, tun }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', s.name) : tx('Anfrage an {0} geschickt', s.name), 3000); ladeFreunde(); O.spielerDaten = null; zeigeSpieler(el); } catch (e) { toast(e.message === 'gesperrt' ? tx('Das geht leider nicht.') : fehlerText(e)); } };
   if ($('spFreund')) $('spFreund').onclick = () => freund(''); if ($('spJa')) $('spJa').onclick = () => freund('');
@@ -2530,13 +2533,15 @@ const onlineLäuft = () => P.modus === 'online' && P.aktiv && !P.ende && !!G;
 function starteOnline(id, still) { if (G && G.id === id && G.ws && G.ws.readyState <= 1 && (still || (P.modus === 'online' && P.onlineId === id))) { if (!still) { $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'liste']) $(f).classList.remove('an'); } return; }
   if (G && G.ws) { G.zu = true; try { G.ws.close(); } catch {} } G = { id, still: !!still, versuch: 0, verbunden: false, weg: 0, remis: -1, revanche: [false, false] }; lager.schreib('online', id); verbindePartie(); }
 function verbindePartie() { const g = G; if (!g || g.zu || !KONTO) return; let ws; try { ws = new WebSocket(wsAdresse('/ws/partie/' + g.id)); } catch { return; } g.ws = ws;
-  ws.onopen = () => { g.verbunden = true; g.versuch = 0; g.gehört = Date.now(); if (P.onlineId === g.id) aktualisiere(); };
+  ws.onopen = () => { g.verbunden = true; g.jeOffen = true; g.versuch = 0; g.gehört = Date.now(); if (P.onlineId === g.id) aktualisiere(); };
   ws.onmessage = e => { g.gehört = Date.now(); if (G !== g) return; let m; try { m = JSON.parse(e.data); } catch { return; } partieNachricht(m); };
-  ws.onclose = () => { if (G !== g || (g.ws && g.ws !== ws)) return; g.verbunden = false; if (g.zu) return; if (P.onlineId === g.id) aktualisiere(); setTimeout(verbindePartie, Math.min(8000, 700 * 2 ** g.versuch++)); }; }
+  ws.onclose = () => { if (G !== g || (g.ws && g.ws !== ws)) return; g.verbunden = false; if (g.zu) return;
+    if (g.zuschauer && !g.jeOffen && g.versuch >= 1) { g.zu = true; G = null; return toast(tx('Zuschauen geht nur bei laufenden Partien deiner Freunde.'), 3500); } if (P.onlineId === g.id) aktualisiere(); setTimeout(verbindePartie, Math.min(8000, 700 * 2 ** g.versuch++)); }; }
 const partieSende = o => { if (G && G.ws && G.ws.readyState === 1) { G.ws.send(JSON.stringify(o)); return true; } toast(tx('Keine Verbindung – ich verbinde neu …')); return false; };
 function uhrSetzen(rest) { if (P.uhr && rest) { P.uhr.rest = rest.slice(); P.uhr.seit = performance.now(); zeigeUhr(); } }
 function partieNachricht(m) {
-  if (m.art === 'zustand') { G.ich = m.ich; G.gegner = m.ich ? m.weiss : m.schwarz; G.freunde = !!m.freunde; G.textAn = m.textAn || [false, false]; G.chat = G.chat || []; G.neu = G.neu || 0; G.remis = m.remis; G.revanche = m.revanche || [false, false]; G.ende = m.ende;
+  if (G.zuschauer) return zuschauNachricht(m);
+  if (m.art === 'zustand') { G.zahl = m.zuschauer || 0; G.ich = m.ich; G.gegner = m.ich ? m.weiss : m.schwarz; G.freunde = !!m.freunde; G.textAn = m.textAn || [false, false]; G.chat = G.chat || []; G.neu = G.neu || 0; G.remis = m.remis; G.revanche = m.revanche || [false, false]; G.ende = m.ende;
     if (m.ende && (G.still || (P.onlineId === m.id && P.ende))) { if (G.still) { G.zu = true; try { G.ws.close(); } catch {} lager.schreib('online', null); } return; }
     if (P.modus !== 'online' || P.onlineId !== m.id || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) {
       P.spieler = [m.weiss, m.schwarz];
@@ -2552,16 +2557,37 @@ function partieNachricht(m) {
   if (m.art === 'gegnerWeg') { G.weg = Date.now(); return aktualisiere(); }
   if (m.art === 'gegnerDa') { G.weg = 0; return aktualisiere(); }
   if (m.art === 'revanche') { G.revanche[m.von] = true; if (m.von !== P.farbe) toast(tx('{0} möchte eine Revanche', P.spieler[m.von].name), 3000); if ($('ergebnis').classList.contains('an')) onlineErgebnis(P.ende); return; }
+  if (m.art === 'zuschauer') { G.zahl = m.n; return aktualisiere(); }
   if (m.art === 'chat') return chatNachricht(m);
   if (m.art === 'textAn') { G.textAn = m.textAn; return zeigeChat(); }
   if (m.art === 'fehler' && m.text === 'textAus') return toast(tx('Freier Text ist noch aus – nur Sticker.'));
   if (m.art === 'partie') { G.zu = true; try { G.ws.close(); } catch {} schließeChat(); starteOnline(m.id); } }
 function onlineKlein() { if (!G) return ''; let k = tx('Online') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5');
   if (!P.ende && !G.verbunden) k = tx('Verbindung weg – ich verbinde neu …'); else if (!P.ende && G.weg) k = tx('{0} ist weg – noch {1} s, dann hast du gewonnen', P.spieler[P.farbe ^ 1].name, Math.max(0, 60 - Math.round((Date.now() - G.weg) / 1000)));
-  else if (!P.ende && P.züge.length < 2) k += ' · ' + tx('die Uhr startet nach dem ersten Zug'); return k; }
+  else if (!P.ende && P.züge.length < 2) k += ' · ' + tx('die Uhr startet nach dem ersten Zug');
+  if (G.zuschauer) k = (G.verbunden || P.ende ? tx('Du schaust zu') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5') : k) + (G.zahl > 1 ? ' · ' + tx('👁 Zuschauer: {0}', G.zahl) : '');
+  else if (!P.ende && G.zahl) k += ' · ' + tx('👁 Zuschauer: {0}', G.zahl); return k; }
 setInterval(() => { if (onlineLäuft() && (G.weg || !G.verbunden)) aktualisiere(); }, 1000);
 function onlineZug(z) { if (!G || !G.ws || G.ws.readyState !== 1) return toast(tx('Keine Verbindung – ich verbinde neu …'));
   const nr = P.züge.length; spiele(z); partieSende({ art: 'zug', zug: z, nr }); if (G.remis === (P.farbe ^ 1)) { G.remis = -1; zeigeRemis(); } }
+// Zuschauen: Live-Partie eines Freundes nur ansehen (Brett von Weiß, Uhr läuft mit, keine Züge, kein Chat)
+function starteZuschauen(id) { if (onlineLäuft()) return toast(tx('Erst die eigene Partie beenden.'));
+  if (G && G.ws) { G.zu = true; try { G.ws.close(); } catch {} } G = { id, zuschauer: true, versuch: 0, verbunden: false, weg: 0, remis: -1, revanche: [false, false], zahl: 0 }; verbindePartie(); }
+function verlasseZuschauen() { if (G && G.zuschauer) { G.zu = true; try { G.ws.close(); } catch {} G = null; } zumMenü(); zeigeOnline('profil'); }
+function zuschauNachricht(m) { const hier = P.modus === 'zuschauen' && P.onlineId === G.id;
+  if (G.gezeigt && !hier) { G.zu = true; try { G.ws.close(); } catch {} G = null; return; } // schon woanders hin gegangen
+  if (m.art === 'zustand') { G.zahl = m.zuschauer || 0;
+    if (!hier || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) { P.spieler = [m.weiss, m.schwarz];
+      neuePartie({ modus: 'zuschauen', vname: 'normal', seed: 1, farbe: 0, züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.gezeigt = true;
+      for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.ende) toast(tx('Du schaust {0} gegen {1} zu', m.weiss.name, m.schwarz.name), 2500); }
+    uhrSetzen(m.rest); if (m.ende) return zuschauEnde(m.ende, m.rest); return aktualisiere(); }
+  if (!hier) return;
+  if (m.art === 'zug') { if (m.nr === P.züge.length + 1) spiele(m.zug); else if (m.nr > P.züge.length + 1) { try { G.ws.close(); } catch {} return; } uhrSetzen(m.rest); return; }
+  if (m.art === 'ende') return zuschauEnde(m.ende, m.rest);
+  if (m.art === 'zuschauer') { G.zahl = m.n; return aktualisiere(); }
+  if (m.art === 'partie') { toast(tx('Revanche! Du schaust weiter zu.'), 2500); return starteZuschauen(m.id); } }
+function zuschauEnde(e, rest) { if (P.ende) return; uhrSetzen(rest); P.lauf++; P.ende = { sieger: e.sieger, grund: e.grund, ansicht: true, fremd: true }; aktualisiere(); zeigeRemis();
+  const lauf = P.lauf; setTimeout(() => { if (lauf === P.lauf && P.modus === 'zuschauen') { ton('gut'); zeigeErgebnis(); } }, AUTO ? 50 : 800 / TEMPO); }
 let aufgebenBald = 0;
 function onlineAufgeben() { if (P.ende) return; if (!aufgebenBald || performance.now() - aufgebenBald > 3000) { aufgebenBald = performance.now(); return toast(tx(P.züge.length < 2 ? 'Nochmal tippen zum Abbrechen' : 'Nochmal tippen zum Aufgeben'), 3000); } aufgebenBald = 0; partieSende({ art: 'aufgeben' }); }
 function zeigeRemis() { const fp = P.modus === 'fern' ? fernAktuell() : null, r = fp ? fp.remis : G ? G.remis : -1, b = $('bRemis'), angebot = r === (P.farbe ^ 1) && !P.ende; b.classList.toggle('angebot', angebot); b.disabled = !!P.ende || r === P.farbe;

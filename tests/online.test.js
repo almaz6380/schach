@@ -53,15 +53,22 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     la.send(JSON.stringify({ art: 'einladen', an: b.ich.id, zeit: '5', farbe: 0 })); const e = await warte(lb, 'einladung'); ok(e.e.von.id === a.ich.id && e.e.zeit === '5', 'Einladung kommt beim Freund sofort an');
     lb.send(JSON.stringify({ art: 'annehmen', nr: e.e.nr })); const pa = await warte(la, 'partie'); await warte(lb, 'partie'); ok(pa.weiss.id === a.ich.id, 'Einladung angenommen: Partie beginnt, Einlader hat Weiß');
     const A = await ws('/ws/partie/' + pa.id, a.schlüssel), B = await ws('/ws/partie/' + pa.id, b.schlüssel); await warte(A, 'zustand'); await warte(B, 'zustand');
+    const z = await neuKonto(n + 'z'), y = await neuKonto(n + 'y'); await api('freund', { name: n + 'a' }, z.schlüssel); await api('freund', { name: n + 'z' }, a.schlüssel);
+    ok(((await api('freunde', null, z.schlüssel))[1].liste.find(f => f.id === a.ich.id) || {}).spielt === pa.id, 'Zuschauen: Freundesliste zeigt, dass ein Freund gerade spielt');
+    ok(await ws('/ws/partie/' + pa.id, y.schlüssel).then(w => (w.close(), false), () => true), 'Zuschauen: Fremde dürfen nicht zuschauen');
+    const Zs = await ws('/ws/partie/' + pa.id, z.schlüssel), zz0 = await warte(Zs, 'zustand');
+    ok(zz0.ich === -1 && zz0.zuschauer === 1 && (await warte(A, 'zuschauer')).n === 1 && (await warte(B, 'zuschauer')).n === 1, 'Zuschauen: Freund bekommt die Partie, beide Spieler sehen „1 Zuschauer“');
     const R = await import(path.join(wurzel, 'server', 'regeln.js')), st = new R.Stellung('normal', 1), F = s => 'abcdefgh'.indexOf(s[0]) + (s[1] - 1) * 8;
     const Z = (v, z) => st.züge().find(x => R.zVon(x) === F(v) && R.zNach(x) === F(z)) ?? (F(v) | F(z) << 6);
     B.send(JSON.stringify({ art: 'zug', zug: Z('e7', 'e5'), nr: 0 })); ok((await warte(B, 'zustand')).züge.length === 0, 'Schwarz darf nicht zuerst ziehen');
     A.send(JSON.stringify({ art: 'zug', zug: Z('e2', 'e5'), nr: 0 })); ok((await warte(A, 'zustand')).züge.length === 0, 'unerlaubter Zug wird vom Server abgelehnt');
-    let nr = 0; for (const [w, v, z] of [[A, 'f2', 'f3'], [B, 'e7', 'e5'], [A, 'g2', 'g4'], [B, 'd8', 'h4']]) { const zz = Z(v, z); w.send(JSON.stringify({ art: 'zug', zug: zz, nr })); await warte(A, 'zug'); await warte(B, 'zug'); st.ziehe(zz); nr++; }
+    let nr = 0; for (const [w, v, z] of [[A, 'f2', 'f3'], [B, 'e7', 'e5'], [A, 'g2', 'g4'], [B, 'd8', 'h4']]) { const zz = Z(v, z); w.send(JSON.stringify({ art: 'zug', zug: zz, nr })); await warte(A, 'zug'); await warte(B, 'zug'); await warte(Zs, 'zug'); if (!nr) Zs.send(JSON.stringify({ art: 'zug', zug: Z('e7', 'e5'), nr: 1 })); st.ziehe(zz); nr++; }
     const en = (await warte(A, 'ende')).ende; ok(en.sieger === 1 && en.grund === 'matt' && en.dw === -16 && en.ds === 16, 'Matt erkannt, Wertung ±16');
+    ok((await warte(Zs, 'ende')).ende.grund === 'matt' && !Zs.q.some(m => m.art === 'zug'), 'Zuschauen: Zuschauer bekommt das Ende, sein eigener Zugversuch wurde ignoriert');
+    let frei = false; for (let i = 0; i < 40 && !frei; i++) { frei = !((await api('freunde', null, z.schlüssel))[1].liste.find(f => f.id === a.ich.id) || {}).spielt; if (!frei) await new Promise(r => setTimeout(r, 100)); } ok(frei, 'Zuschauen: nach dem Ende spielt der Freund nicht mehr');
     B.send(JSON.stringify({ art: 'text', text: 'du arschloch' })); ok((await warte(A, 'chat')).text === 'du *********', 'Chat unter Freunden mit Schimpfwort-Filter');
     ok((await api('partien', null, a.schlüssel))[1].liste[0].grund === 'matt' && (await api('bilanz', null, a.schlüssel))[1].liste[0].niederlage === 1, 'Partie gespeichert, Bilanz stimmt');
-    for (const w of [la, lb, A, B]) w.close();
+    for (const w of [la, lb, A, B, Zs]) w.close();
   } catch (x) { ok(false, 'Live-Partie: ' + x.message); }
   // Benachrichtigungen: Abo anmelden, Server verschlüsselt (RFC 8291), Test entschlüsselt; kein Push, solange man in der App ist
   if ((await api('test/push'))[0] === 200) {
@@ -236,19 +243,29 @@ async function freundePartie(b, neu) {
   ok(await A.evaluate(() => SC.P.farbe) === 0 && await B.evaluate(() => SC.P.farbe) === 1, 'Partie startet auf beiden Handys mit den gewünschten Farben');
   await zug(A, 'e2', 'e4'); await züge(B, 1); await zug(B, 'e7', 'e5'); await züge(A, 2); await zug(A, 'f1', 'c4'); await züge(B, 3); await zug(B, 'b8', 'c6'); await züge(A, 4);
   ok(await A.evaluate(() => SC.P.st.fen()) === await B.evaluate(() => SC.P.st.fen()), 'beide Handys zeigen dieselbe Stellung');
+  // Cem (Freund von Anna) schaut zu
+  const C = await neu('#freund=' + code); await C.waitForSelector('#oRNeu.an', { timeout: 5000 }); await regForm(C, 'Cem' + r);
+  await C.waitForSelector('[data-schauen]', { timeout: 8000 }); await C.waitForTimeout(2500); await C.$eval('#oFreunde', e => e.scrollIntoView({ block: 'center' })); await C.screenshot(bild('72-freund-spielt')); ok((await C.textContent('#oFreunde')).includes('spielt gerade'), 'Zuschauen: Freundesliste zeigt „spielt gerade · Zuschauen“');
+  await C.click('[data-schauen]'); await C.waitForFunction(() => SC.P.modus === 'zuschauen' && SC.P.züge.length === 4, null, { timeout: 10000 });
+  ok(await C.evaluate(() => SC.P.st.fen()) === await A.evaluate(() => SC.P.st.fen()), 'Zuschauen: drittes Handy sieht dieselbe Stellung');
+  await A.waitForFunction(() => /Zuschauer: 1/.test(document.getElementById('status').textContent), null, { timeout: 5000 }); await A.screenshot(bild('75-spieler-sieht-zuschauer')); ok(true, 'Zuschauen: Spieler sehen „👁 Zuschauer: 1“');
+  ok(!(await C.evaluate(() => { const n = SC.P.züge.length; SC.tippe(12); SC.tippe(28); SC.tippe(11); SC.tippe(27); return SC.P.züge.length !== n; })), 'Zuschauen: Zuschauer kann nicht ziehen');
   ok(!(await B.evaluate(() => { const n = SC.P.züge.length; SC.tippe(12); SC.tippe(28); return SC.P.züge.length !== n; })), 'wer nicht am Zug ist, kann nicht ziehen');
   await A.click('#bRemis'); await B.waitForFunction(() => document.getElementById('bRemis').classList.contains('angebot'), null, { timeout: 5000 }); ok(true, 'Remis-Angebot kommt an');
   // Ben geht ins Menü und spielt kurz gegen den Computer – die Online-Partie bleibt
   await B.click('#bMenü'); await B.click('#tOnline'); await B.waitForSelector('#oZurSpiel', { timeout: 5000 }); await B.screenshot(bild('42-laeuft')); ok(true, 'Online-Seite zeigt die laufende Partie');
-  await zug(A, 'd1', 'h5'); await B.click('#oZurSpiel'); await züge(B, 5); ok(await B.evaluate(() => !document.getElementById('menü').classList.contains('an') && SC.P.modus === 'online'), 'Weiterspielen: zurück im Brett mit dem neuen Zug');
+  await zug(A, 'd1', 'h5'); await züge(C, 5); await C.waitForTimeout(400); await C.screenshot(bild('73-zuschauen')); ok(true, 'Zuschauen: neuer Zug kommt beim Zuschauer an'); await B.click('#oZurSpiel'); await züge(B, 5); ok(await B.evaluate(() => !document.getElementById('menü').classList.contains('an') && SC.P.modus === 'online'), 'Weiterspielen: zurück im Brett mit dem neuen Zug');
   await zug(B, 'g8', 'f6');
   await B.context().setOffline(true); await B.evaluate(() => SC.online().ws.close()); await A.waitForFunction(() => /ist weg/.test(document.getElementById('status').textContent), null, { timeout: 10000 }); await A.screenshot(bild('43-gegner-weg'));
   ok(true, 'Verbindung weg: Gegner sieht den Countdown'); await B.context().setOffline(false);
   await zug(A, 'h5', 'f7'); for (const p of [A, B]) await p.waitForSelector('#ergebnis.an', { timeout: 20000 });
   ok((await A.textContent('#ergText')).includes('+16') && (await B.textContent('#ergText')).includes('-16'), 'Matt: Sieger +16, Verlierer −16'); await A.screenshot(bild('44-gewonnen'));
+  await C.waitForSelector('#ergebnis.an', { timeout: 10000 }); await C.screenshot(bild('74-zuschauen-ende')); ok((await C.textContent('#ergTitel')).includes('Anna' + r) && !!(await C.$('#eErklär')), 'Zuschauen: Ergebnis „Anna gewinnt“ mit „Partie erklären“');
   await B.click('#eRevanche'); await A.waitForFunction(() => document.getElementById('eRevanche').textContent.includes('annehmen'), null, { timeout: 5000 }); await A.click('#eRevanche');
   for (const p of [A, B]) await p.waitForFunction(() => SC.P.aktiv && !SC.P.ende && SC.P.züge.length === 0, null, { timeout: 10000 });
   ok(await A.evaluate(() => SC.P.farbe) === 1, 'Revanche mit getauschten Farben');
+  await C.waitForFunction(() => SC.P.modus === 'zuschauen' && !SC.P.ende && SC.P.züge.length === 0, null, { timeout: 10000 }); ok(true, 'Zuschauen: bei der Revanche schaut der Zuschauer weiter zu');
+  await C.click('#bAufgeben'); await C.waitForSelector('#oFreunde', { timeout: 8000 }); ok(await C.evaluate(() => !SC.online()), 'Zuschauen: „Verlassen“ führt zur Online-Seite und trennt die Verbindung');
   await zug(B, 'd2', 'd4'); await züge(A, 1); await zug(A, 'd7', 'd5'); await züge(B, 2);
   await A.goto(A.url().replace(/&neu/, '')); await A.waitForFunction('window.SC && SC.bereit'); await A.waitForFunction(() => SC.P.modus === 'online' && SC.P.züge.length === 2, null, { timeout: 10000 }); ok(true, 'App neu geöffnet: Partie geht weiter');
   await B.click('#bRemis'); await A.waitForFunction(() => document.getElementById('bRemis').classList.contains('angebot'), null, { timeout: 5000 }); await A.click('#bRemis');
@@ -261,7 +278,7 @@ async function freundePartie(b, neu) {
   await A.waitForSelector('#eOnline'); await A.click('#eOnline'); await A.waitForTimeout(500); await A.screenshot(bild('45-online-profil'));
   ok((await A.textContent('#oInhalt')).includes('3 Online-Partien'), 'Profil zählt die Online-Partien');
   // Testkonten wieder löschen
-  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
+  for (const p of [A, B, C]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
 // Etappe 3: Gegner suchen (Fremde), Rangliste, Bilanz, letzte Partien ansehen und erklären
 async function fremdePartie(b, neu) {

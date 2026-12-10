@@ -354,7 +354,7 @@ async function api(req, env, pfad) {
   if (pfad === 'freunde') {
     const roh = (await db.prepare(`SELECT n.id, n.name, n.wertung, n.partien, n.figur, n.zuletzt, f.status, f.a, f.b FROM freund f JOIN nutzer n ON n.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ?`).bind(ich.id, ich.id, ich.id).all()).results;
     const da = await (await lobby(env).fetch('https://lobby/da?ids=' + roh.map(x => x.id).join(','))).json(), spielt = {};
-    for (const p of await (await lobby(env).fetch('https://lobby/läuft')).json()) { spielt[p.weiss.id] = p.id; spielt[p.schwarz.id] = p.id; }
+    for (const p of await (await lobby(env).fetch('https://lobby/laeuft')).json()) { spielt[p.weiss.id] = p.id; spielt[p.schwarz.id] = p.id; }
     return antwort({ liste: roh.map(x => ({ id: x.id, name: x.name, wertung: x.wertung, partien: x.partien, figur: x.figur, zuletzt: x.zuletzt, da: da.includes(x.id), spielt: spielt[x.id] || null, status: x.status === 'ja' ? 'ja' : x.status === String(ich.id) ? 'gefragt' : 'anfrage' })), einlade: ich.einlade }); }
   if (pfad === 'freund') { // anfragen (name) / per Einladungscode (code) / annehmen, ablehnen, entfernen (id)
     let an = null;
@@ -409,7 +409,7 @@ async function api(req, env, pfad) {
     let erfolge = {}; try { erfolge = (JSON.parse(n.sicherung || '{}') || {}).erfolge || {}; } catch {}
     return antwort({ spieler: { ...öffentlich(n), erstellt: n.erstellt, zuletzt: n.zuletzt }, verlauf, partien: roh.slice(0, 10).map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende })),
       bilanz: { sieg: b.s || 0, remis: b.r || 0, niederlage: (b.n || 0) - (b.s || 0) - (b.r || 0) }, freund: fr === 'ja' || fr === 'ich' ? fr : fr ? (fr === String(ich.id) ? 'gefragt' : 'anfrage') : null,
-      spielt: fr === 'ja' ? ((await (await lobby(env).fetch('https://lobby/läuft')).json()).find(p => p.weiss.id === id || p.schwarz.id === id) || {}).id || null : null,
+      spielt: fr === 'ja' ? ((await (await lobby(env).fetch('https://lobby/laeuft')).json()).find(p => p.weiss.id === id || p.schwarz.id === id) || {}).id || null : null,
       woche: wo ? wo.punkte : 0, erfolge: Object.keys(erfolge).filter(k => typeof k === 'string' && k.length < 20).slice(0, 50) }); }
   return fehler('unbekannt', 404);
 }
@@ -452,7 +452,7 @@ export class Lobby {
     const url = new URL(req.url);
     if (url.pathname === '/da') return Response.json((url.searchParams.get('ids') || '').split(',').filter(Boolean).map(Number).filter(id => this.da(id)));
     if (url.pathname === '/sag') { const o = await req.json(); this.sag(o.an, o.nachricht); return Response.json({ ok: true }); }
-    if (url.pathname === '/läuft') { const l = await this.läuft(); if (req.method === 'POST') { const o = await req.json(); l[o.id] = o; await this.merkeLäuft(); await this.sagFreunden([o.weiss.id, o.schwarz.id]); } return Response.json(Object.values(l)); }
+    if (url.pathname === '/laeuft') { const l = await this.läuft(); if (req.method === 'POST') { const o = await req.json(); l[o.id] = o; await this.merkeLäuft(); await this.sagFreunden([o.weiss.id, o.schwarz.id]); } return Response.json(Object.values(l)); }
     if (url.pathname === '/ende') { const o = await req.json(), l = await this.läuft(), p = l[o.id]; if (p) { delete l[o.id]; await this.merkeLäuft(); await this.sagFreunden([p.weiss.id, p.schwarz.id]); } return Response.json({ ok: true }); }
     if (url.pathname === '/weg') { const o = await req.json(); for (const ws of this.socks(o.id)) ws.close(1000, 'weg'); const l = await this.einladungen(); this.einl = l.filter(e => e.von.id !== o.id && e.an !== o.id); await this.merke(); return Response.json({ ok: true }); }
     const ich = JSON.parse(req.headers.get('x-nutzer')), paar = new WebSocketPair();
@@ -594,7 +594,7 @@ export class Partie {
     if (m.art === 'revanche') { if (!p.ende || p.neu) return; p.revanche[farbe] = true; await this.merke();
       if (p.revanche[0] && p.revanche[1]) { const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
         await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, freunde: p.freunde }) });
-        p.neu = id; await this.merke(); try { await anLobby(this.env, '/läuft', { id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, seit: Date.now() }); } catch {}
+        p.neu = id; await this.merke(); try { await anLobby(this.env, '/laeuft', { id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, seit: Date.now() }); } catch {}
         return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit }); }
       return this.alle({ art: 'revanche', von: farbe }); }
     if (m.art === 'textAn') { p.textAn[farbe] = !!m.an; await this.merke(); return this.spieler({ art: 'textAn', textAn: p.textAn }); }
