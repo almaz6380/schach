@@ -2112,7 +2112,7 @@ function teile(text) { P.geteilt = text; if (navigator.share) navigator.share({ 
 /* ---------- Partie als Link teilen ---------- */
 // Link: …/#p=<Variante>.<Seed>.<Züge zur Basis 36, mit „-“ getrennt>[.<Start-Stellung>]
 function partieLink() { const teile = [P.vname, P.seed || 1, P.züge.map(z => z.toString(36)).join('-')]; if (P.fen) teile.push(encodeURIComponent(P.fen));
-  return location.origin + location.pathname + '#p=' + teile.join('.'); }
+  return APP_URL() + '#p=' + teile.join('.'); }
 function teilePartie() { if (!P.aktiv || P.modus === 'aufgabe' || P.modus === 'schule' || P.modus === 'eröffnung' || P.modus === 'taktik') return; const url = partieLink(), text = '♞ ' + tx('Meine Schachpartie ({0}, {1} Halbzüge) – spiel weiter:', tx(VARIANTEN[P.vname].name), P.texte.length); P.geteilt = url;
   if (navigator.share) navigator.share({ title: tx('Schach'), text, url }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tx('Link kopiert – jetzt einfügen und verschicken')), () => toast(url, 5000)); else toast(url, 5000); }
@@ -2205,6 +2205,10 @@ function zeigeLektionen() { const fertig = lager.lies('lektionen', []);
   el.onclick = e => { const b = e.target.closest('button'); if (b) { $('liste').classList.remove('an'); starteLektion(+b.dataset.nr); } }; }
 /* ---------- Online: Konto ---------- */
 // Eigener Server (server/worker.js). sc_konto = { name, schlüssel, ich } – das Passwort selbst wird nie gespeichert.
+// Wo die App läuft: als Store-App (Capacitor), eingebettet auf wellapps.app oder als Web-App. Links zum Teilen zeigen außerhalb der Web-App immer auf die Web-Adresse.
+const IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const EINGEBETTET = (() => { try { return window.top !== window; } catch { return true; } })();
+const WEB_URL = 'https://almaz6380.github.io/schach/', APP_URL = () => (IN_APP || /\.wellapps\.app$/.test(location.hostname) ? WEB_URL : location.origin + location.pathname);
 const SERVER = (Q.get('server') || 'https://schach.j-gallab.workers.dev').replace(/\/$/, '');
 const SICHERN = ['eroeffWdh', 'fehlerKiste', 'fehlerGelernt', 'sterne', 'sammlung', 'aufgabenGelöst', 'endspiel', 'erfolge', 'eroeffnung', 'geschafft', 'lektionen', 'quiz', 'rekord', 'serie', 'statistik', 'taktik', 'verlauf', 'tag'];
 let KONTO = lager.lies('konto', null), O = { ansicht: 'anmelden' };
@@ -2243,9 +2247,10 @@ async function pushAn() { if (!pushGeht() || !KONTO) return false; if (await Not
 async function pushAus() { lager.schreib('push', false); try { const a = await pushAbo(false); if (a) { await rufe('push', { endpoint: a.endpoint }, 'DELETE').catch(() => {}); await a.unsubscribe(); } } catch {} }
 // nach dem Anmelden (auch auf einem neuen Handy) das Abo dem Konto zuordnen, wenn die Erlaubnis schon da ist
 async function pushErneuern() { if (!pushGeht() || !KONTO || !lager.lies('push', false) || Notification.permission !== 'granted') return; try { const a = await pushAbo(true); await rufe('push', { abo: a.toJSON(), sprache: SPR }); } catch {} }
-const pushStand = () => !pushGeht() ? (istIOS() && !vomHome() ? 'home' : 'nein') : Notification.permission === 'denied' ? 'verboten' : lager.lies('push', false) && Notification.permission === 'granted' ? 'an' : 'aus';
+const pushStand = () => IN_APP || EINGEBETTET ? 'woanders' : !pushGeht() ? (istIOS() && !vomHome() ? 'home' : 'nein') : Notification.permission === 'denied' ? 'verboten' : lager.lies('push', false) && Notification.permission === 'granted' ? 'an' : 'aus';
 function zeigePush() { const el = $('oPush'); if (!el) return; const st = pushStand();
-  el.innerHTML = st === 'home' ? `<p>${tx('Auf dem iPhone gehen Benachrichtigungen nur, wenn die App auf dem Home-Bildschirm liegt: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Öffne die App danach von dort.')}</p>`
+  el.innerHTML = st === 'woanders' ? `<p>${tx('Benachrichtigungen gehen hier nicht – nur in der Web-Version der App:')} <a href="${WEB_URL}" target="_blank" rel="noopener">${WEB_URL.replace('https://', '')}</a></p>`
+    : st === 'home' ? `<p>${tx('Auf dem iPhone gehen Benachrichtigungen nur, wenn die App auf dem Home-Bildschirm liegt: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Öffne die App danach von dort.')}</p>`
     : st === 'nein' ? `<p>${tx('Dieser Browser kann keine Benachrichtigungen.')}</p>`
     : st === 'verboten' ? `<p>${tx('Du hast Benachrichtigungen für diese App ausgeschaltet. Du kannst sie in den Einstellungen deines Handys wieder erlauben.')}</p>`
     : `<p>${tx(st === 'an' ? 'Benachrichtigungen sind an. Du erfährst es, wenn dich jemand herausfordert oder dein Freund sein möchte – auch wenn die App zu ist.' : 'Willst du es erfahren, wenn dich jemand herausfordert oder dein Freund sein möchte – auch wenn die App zu ist?')}</p>
@@ -2274,7 +2279,9 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; KONTO.email = o.email; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
     .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
 const BETREIBER = 'Josef Gallab, St. Johann in Tirol, Österreich';
-const RECHT = () => `<p class="orecht"><a href="impressum.html" target="_blank" rel="noopener">${tx('Impressum')}</a> · <a href="datenschutz.html" target="_blank" rel="noopener">${tx('Datenschutz')}</a></p>`;
+// In der Store-App öffnen sich die Rechtstexte im Browser (Web-Adresse), sonst als eigene Seite
+const RECHT = () => `<p class="orecht"><a href="${IN_APP ? WEB_URL : ''}impressum.html" target="_blank" rel="noopener">${tx('Impressum')}</a> · <a href="${IN_APP ? WEB_URL : ''}datenschutz.html" target="_blank" rel="noopener">${tx('Datenschutz')}</a></p>`;
+if (IN_APP) document.querySelectorAll('#einst .orecht a').forEach(a => { a.href = WEB_URL + a.getAttribute('href'); });
 const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde, deine Ergebnisse in Woche, Liga, Verein und Arena sowie eine Sicherung deines Fortschritts. Der Server läuft bei Cloudflare, die Daten bleiben in der EU (mit Vertrag zur Auftragsverarbeitung). Die E-Mail brauchen wir nur für den Bestätigungs-Code und „Passwort vergessen“ – keine Werbung, keine Weitergabe. Die Mails verschickt der Dienst Resend (USA, mit EU-Standardvertragsklauseln). Schaltest du Benachrichtigungen ein, gehen sie verschlüsselt über den Push-Dienst deines Handys (Apple, Google oder Mozilla) – nur Name und Anlass. Der Chat in der Partie wird nicht gespeichert, der Vereins-Chat höchstens 30 Tage, gemeldete Nachrichten höchstens 90 Tage. „Konto löschen“ entfernt alles vom Server.') + ' ' + tx('Andere Spieler sehen auf deinem Profil: Name, Wertung, Online-Partien, Wochenpunkte und deine Erfolge.') + ' ' + tx('Deine Freunde können deinen Live-Partien zuschauen.') + ' ' + tx('Verantwortlich: {0}. Alles Weitere steht in der Datenschutzerklärung.', BETREIBER);
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 const feld = (id, text, typ, auto, extra) => `<label for="${id}">${text}</label><input id="${id}" type="${typ}" autocomplete="${auto}" autocapitalize="off" spellcheck="false"${extra || ''}>`;
@@ -2495,7 +2502,7 @@ function zeigeSuche(el) { el.innerHTML = `<div class="okarte"><h3>${tx('Freund h
     try { const o = await rufe('freund', { name: b.dataset.name }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', o.freund.name) : tx('Anfrage an {0} geschickt', o.freund.name), 3000); ladeFreunde(); b.replaceWith(Object.assign(document.createElement('small'), { textContent: tx(o.status === 'ja' ? 'schon dabei' : 'Anfrage geschickt') })); }
     catch (e) { b.disabled = false; toast(e.message === 'gesperrt' ? tx('Das geht leider nicht.') : fehlerText(e)); } }; }
 async function teileEinladung() { if (!O.einlade) await ladeFreunde(); if (!O.einlade) return toast(tx(FEHLER.netz));
-  const url = location.origin + location.pathname + '#freund=' + O.einlade, text = '♞ ' + tx('Spiel Schach mit mir! Öffne den Link, dann sind wir Freunde in der App:');
+  const url = APP_URL() + '#freund=' + O.einlade, text = '♞ ' + tx('Spiel Schach mit mir! Öffne den Link, dann sind wir Freunde in der App:');
   if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast(tx('Link kopiert – füge ihn in eine Nachricht ein.'), 3000); } catch { prompt(tx('Einladungslink'), url); } }
 // Einladungslink #freund=CODE: merken, nach dem Anmelden Freundschaft schließen
@@ -2990,7 +2997,7 @@ async function vereinTun(pfad, daten, ok) { try { VE.daten = await rufe(pfad, da
 async function vereinPerLink() { const code = lager.lies('vereinCode', null); if (!code || !KONTO) return; lager.schreib('vereinCode', null);
   try { const o = await rufe('verein/beitreten', { code }); VE.daten = o; erfolg('verein'); toast(tx('Willkommen im Verein {0}! 🛡️', o.verein.name), 3500); zeigeVerein(); }
   catch (e) { toast(e.message === 'unbekannt' ? tx('Dieser Einladungslink gilt nicht mehr.') : fehlerText(e), 4000); } }
-async function teileVerein() { const v = VE.daten && VE.daten.verein; if (!v) return; const url = location.origin + location.pathname + '#verein=' + v.code, text = '♞ ' + tx('Komm in meinen Schach-Verein „{0}“! Öffne den Link:', v.name);
+async function teileVerein() { const v = VE.daten && VE.daten.verein; if (!v) return; const url = APP_URL() + '#verein=' + v.code, text = '♞ ' + tx('Komm in meinen Schach-Verein „{0}“! Öffne den Link:', v.name);
   if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast(tx('Link kopiert – füge ihn in eine Nachricht ein.'), 3000); } catch { prompt(tx('Einladungslink'), url); } }
 function vereinChatHtml(v) { const c = VE.chat, ich = meineId(); if (!c) return `<p class="vlein">${tx('Vereins-Chat')}</p><p class="oleer">${tx('Lädt …')}</p>`;
@@ -3311,11 +3318,11 @@ if (location.hash === '#online') { history.replaceState(null, '', location.pathn
 { if (location.hash === '#woche') { history.replaceState(null, '', location.pathname + location.search); if (KONTO) { O.rangArt = 'woche'; O.wocheArt = 'liga'; setTimeout(() => zeigeOnline('profil'), 0); } }
   if (/^#(duell|raetsel)=[0-9a-f]+$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => zeigeOnline('profil'), 0); } }
 { const m = /^#turnier=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneTurnier(m[1]), 0); } }
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !IN_APP && !EINGEBETTET && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Glas-Look: liegt eine Seite über dem Brett, wird das Brett (bzw. die Startseite) versteckt, damit nichts durchs Glas schimmert
 { const ebenen = () => { const b = document.body.classList; b.toggle('menüAn', $('menü').classList.contains('an')); b.toggle('seiteAn', !!document.querySelector('.seite.an')); };
   const beob = new MutationObserver(ebenen); for (const el of [$('menü'), ...document.querySelectorAll('.seite')]) beob.observe(el, { attributes: true, attributeFilter: ['class'] }); ebenen(); }
-window.SC = { bereit: true, kiste, starteFehler, zeigeFehlerKiste, zeigeEröffnungen, starteLinie, verein: () => VE, ladeVerein, ziel, zieleHeute, sterne, sterneBuchen, zeigeSammlung, besitz, GEGNER, gegnerWahl, SERVER, toast, strecke, online: () => G, duelle: () => DU, ligaFeier, rätsel: () => RT, bau: () => BAU, zeitListe, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, ort: () => ({ IN_APP, EINGEBETTET, push: pushStand(), url: APP_URL() }), kiste, starteFehler, zeigeFehlerKiste, zeigeEröffnungen, starteLinie, verein: () => VE, ladeVerein, ziel, zieleHeute, sterne, sterneBuchen, zeigeSammlung, besitz, GEGNER, gegnerWahl, SERVER, toast, strecke, online: () => G, duelle: () => DU, ligaFeier, rätsel: () => RT, bau: () => BAU, zeitListe, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }

@@ -34,6 +34,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `server/regeln.js` | **Erzeugt** aus dem SIM-Block: nach jeder Regeländerung `node werkzeug/server-hochladen.mjs` (mit `hoch` auch hochladen) |
 | `sw.js` | Hilfsprogramm für den Betrieb ohne Internet (speichert alle Dateien, lädt im Hintergrund nach) |
 | `aufgaben.js` | Tages-Aufgaben (`f` Stellung, `n` Matt in n, `l` Lösung als Zugzahlen), vom Werkzeug erzeugt |
+| `werkzeug/paket.mjs` | `node werkzeug/paket.mjs` – baut `paket/` (nur die App-Dateien, ohne tests/server/werkzeug/Doku) für wellapps.app und die Store-App. `paket/` steht nicht im Repo. Die App erkennt `IN_APP` (Store-App, Capacitor) und `EINGEBETTET` (iframe, z. B. wellapps.app): Teilen-Links zeigen dann auf die Web-Adresse, Push und Service Worker sind dort aus |
 | `werkzeug/baue-aufgaben.mjs` | `node werkzeug/baue-aufgaben.mjs 45 1 ziel.js` – sammelt eindeutige Matt-in-2/3-Stellungen |
 | `tests/regeln.test.js` | Regeln (Zählprobe), Varianten, Stufen, Erklär-Modus, Aufgaben – ohne Browser |
 | `tests/schach.test.js` | Simuliertes Handy: Menü, Bedienung 2D/3D, Umwandlung, Rochade, alle Varianten, Erklären, Clip, Aufgaben, Uhr, Lernen, Erfolge, Flugmodus, Teilen, Sprachen |
