@@ -99,6 +99,8 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 
 **Computer-Gegner mit Charakter (11.12.):** Nur App, kein Server. `GEGNER` in `index.html`; der Stil geht als `stil` an den Rechen-Arbeiter (`Rechner.wähle`, `stilWert` im SIM-Block). Die Stärke bleibt die der Stufe, der Stil wählt nur unter fast gleich guten Zügen. Die Porträts sind keine Bilddateien, sondern werden aus den Figurenbildern gemalt. Freischaltung in `sc_gegner`, Bilanz in `sc_gegnerStat`; Partie speichert `gegner`.
 
+**Tagesziele, Sammlung, Zeugnis, Vereine (11.12.):** Tagesziele und Sammlung laufen nur in der App (`ZIELE`, `BRETTER`, `FIGUREN`); Sterne und Sammlung werden mit dem Konto gesichert. Die Figuren-Farben gibt es nur in 2D, die 3D-Figuren bleiben, wie sie sind. Das Zeugnis rechnet aus der vorhandenen Analyse (`analysiere` im SIM-Block), es braucht keinen neuen Rechner-Code. Vereine: `vereinApi` in `server/worker.js`, Tabellen `verein`/`verein_mitglied` (auch in `werkzeug/testdaten-loeschen.sql`); die Vereinspunkte sind die Summe der Wochenpunkte (`PUNKTE`) der heutigen Mitglieder.
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

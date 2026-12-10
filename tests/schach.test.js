@@ -87,7 +87,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Erklär-Modus');
   page = await neu('start&auto&tempo=25&variante=normal&stufe=5&spielerStufe=1&seed=4&ansicht=2d', page);
   await warte(page, () => !!SC.info().ende, null, 180000); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an')), 'Ergebnis-Fenster erscheint'); await bild(page, '7-ergebnis');
-  await page.click('#eErklär'); ok(await warte(page, () => SC.info().rück >= 0, null, 180000), 'Auswertung läuft durch und der Rückblick öffnet sich');
+  await page.click('#eErklär'); ok(await warte(page, () => !!document.getElementById('zZüge'), null, 180000), 'Auswertung läuft durch, das Zeugnis erscheint');
+  { const t = await page.textContent('#ergText'); ok(/Genauigkeit/.test(t) && /\d+ %/.test(t) && /Brillant|Sehr gut|Gut|Befriedigend|Ausbaufähig|Weiter üben/.test(t) && await page.isVisible('#zFehler'), 'Zeugnis zeigt Genauigkeit, Note und den größten Fehler: ' + t.replace(/\s+/g, ' ').slice(0, 120)); }
+  ok(await page.evaluate(() => SC.P.modus === 'zwei' ? /Weiß.*Schwarz/.test(document.getElementById('ergText').textContent) : SC.lager.lies('zeugnisse', []).length === 1), 'zu zweit: Note für Weiß und Schwarz, sonst wird die Genauigkeit gemerkt'); await bild(page, '7b-zeugnis');
+  await page.click('#zZüge'); ok(await warte(page, () => SC.info().rück >= 0, null, 20000), '„Zug für Zug ansehen“ öffnet den Rückblick');
   i = await info(page); const grob = i.analyse.filter(e => e.note >= 2); ok(grob.length > 0, `Stufe 1 hat Fehler gemacht, die gefunden wurden (${grob.length})`);
   const text = await page.textContent('#rückText'); ok(/Besser war|Matt/.test(text) && SC_pfeile(await page.evaluate(() => SC.A.pfeile.length)), 'größter Fehler wird mit Satz und zwei Pfeilen gezeigt: ' + text.replace(/\s+/g, ' ').slice(0, 110));
   await bild(page, '8-erklaeren');
@@ -248,6 +251,25 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       const st = SC.Stellung.ausFEN(fen), legal = st.züge(); return { r, alle: Object.values(r).every(z => legal.includes(z)) }; });
     ok(z.alle && new Set(Object.values(z.r)).size >= 3, 'gleiche Stellung, verschiedene Stile wählen verschiedene, aber erlaubte Züge: ' + new Set(Object.values(z.r)).size + ' verschiedene'); }
   await page.evaluate(() => { SC.lager.schreib('gegner', 0); SC.lager.schreib('gegnerStat', {}); SC.E.gegnerArt = 'stufe'; SC.zumMenü(); });
+
+  console.log('Tagesziele, Sterne und Sammlung');
+  page = await neu('neu&ansicht=2d&tag=2026-12-11', page);
+  { const z = await page.evaluate(() => SC.zieleHeute()); ok(z.ids.length === 3 && new Set(z.ids).size === 3 && (await page.$$('#kZiele .ziel')).length === 3, 'Startseite zeigt 3 verschiedene Tagesziele: ' + z.ids.join(', '));
+    const z2 = await page.evaluate(() => { localStorage.removeItem('sc_ziele'); return SC.zieleHeute().ids; }); ok(z2.join() === z.ids.join(), 'am selben Tag immer dieselben Ziele');
+    await page.evaluate(id => SC.ziel(id), z.ids[0]); const d = await page.evaluate(() => SC.zieleHeute());
+    ok(d.n[z.ids[0]] === 1 && (await page.textContent('#kZiele')).length > 0, 'Fortschritt wird gezählt');
+    await page.evaluate(ids => { for (const id of ids) SC.ziel(id, 9); }, z.ids); await page.waitForTimeout(400);
+    ok(await page.evaluate(() => SC.sterne() > 25 && !!SC.lager.lies('erfolge', {}).fleiss), 'alle drei geschafft: Sterne mit Bonus und Erfolg „Fleißig“ (' + await page.evaluate(() => SC.sterne()) + ' ★)');
+    const vorher = await page.evaluate(() => SC.sterne()); await page.evaluate(ids => SC.ziel(ids[0]), z.ids); ok(await page.evaluate(() => SC.sterne()) === vorher, 'ein fertiges Ziel bringt keine Sterne mehr');
+    ok((await page.textContent('#kSterneZahl')) === String(vorher), 'Sterne stehen oben auf der Startseite'); }
+  await page.evaluate(() => document.getElementById('kZiele').scrollIntoView({ block: 'center' })); await bild(page, '43-tagesziele');
+  await page.evaluate(() => SC.sterneBuchen(0, SC.sterne() - 70)); await page.click('#kSterne'); ok(await page.isVisible('#liste') && (await page.$$('.sitem')).length === 13, 'Sammlung zeigt 7 Bretter und 6 Figuren-Farben');
+  await page.click('[data-k="ozean"]'); ok(await page.evaluate(() => SC.E.stil === 'flach' && !SC.besitz().bretter.length), 'zu wenig Sterne: Ozean (80 ★) bleibt gesperrt');
+  await page.click('[data-k="smaragd"]'); ok(await page.evaluate(() => SC.E.stil === 'smaragd' && SC.sterne() === 10 && SC.besitz().bretter.includes('smaragd') && !!SC.lager.lies('erfolge', {}).sammler), 'Smaragd für 60 ★ gekauft und gleich benutzt, Erfolg „Sammler“');
+  await page.evaluate(() => SC.sterneBuchen(100)); await page.click('[data-k="bernstein"]'); ok(await page.evaluate(() => SC.E.figuren === 'bernstein'), 'Figuren „Bernstein“ gekauft'); await bild(page, '44-sammlung');
+  await page.click('#listeZurück'); await page.click('#sEinst'); ok((await page.$$('#wStil .stilwahl')).length === 5 && (await page.$$('#wFiguren button')).length === 2, 'Einstellungen zeigen nur eigene Bretter und Figuren');
+  await page.click('#einstZurück'); await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); await ruhe(page); await bild(page, '45-smaragd-bernstein');
+  await page.evaluate(() => { SC.E.stil = 'flach'; SC.E.figuren = 'klassisch'; SC.lager.schreib('einst', SC.E); SC.zumMenü(); });
 
   console.log('Startseite');
   page = await neu('neu&ansicht=2d', page);

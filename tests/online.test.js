@@ -105,6 +105,9 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     for (const x of [p1, p2]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE'); await api('test/push');
     await api('raetsel/neu', { an: b.ich.id, fen: '8/7k/R7/1R6/8/8/8/4K3 w - - 0 1', n: 2, l: [1, 2, 3] }, a.schlüssel); const l5 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m5 = l5.length === 1 && await entschlüssele(l5[0].body).catch(() => null);
     ok(m5 && m5.text === n + 'a t’envoie un problème de mat 🧩' && /^\.\/#raetsel=/.test(m5.url), 'Eigenes Rätsel: Benachrichtigung an den Freund (Französisch, Link zum Rätsel)');
+    { const [, vv] = await api('verein/neu', { name: 'Club ' + n.slice(1) + 'p' }, b.schlüssel); await api('test/push'); await api('verein/beitreten', { code: vv.verein.code }, a.schlüssel);
+      const l6 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m6 = l6.length === 1 && await entschlüssele(l6[0].body).catch(() => null);
+      ok(m6 && m6.text === n + 'a a rejoint ton club 🤝', 'Verein: Benachrichtigung an den Gründer, wenn jemand beitritt (Französisch)'); await api('verein/verlassen', {}, a.schlüssel); await api('verein/verlassen', {}, b.schlüssel); }
     ok((await api('push', { endpoint: ep }, b.schlüssel, 'DELETE'))[0] === 200, 'Benachrichtigungen ausschalten'); await api('test/push'); await api('freund', { name: n + 'b' }, (await neuKonto(n + 'd')).schlüssel);
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
     await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
@@ -246,6 +249,26 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(!(await api('raetsel', null, b.schlüssel))[1].liste.some(x => x.id === r2.raetsel.id), 'Eigenes Rätsel: ungelöst nach 14 Tagen weg');
     await api('konto', { geheim: g }, fr.schlüssel, 'DELETE');
   } catch (x) { ok(false, 'Eigenes Rätsel: ' + x.message); }
+  // Vereine: gründen, beitreten, Wochenpunkte zusammen, entfernen, verlassen
+  try { const vn = 'Klub ' + n.slice(1);
+    ok((await api('verein/neu', { name: 'ab' }, a.schlüssel))[0] === 400, 'Verein: zu kurzer Name wird abgelehnt');
+    const [v0, vo] = await api('verein/neu', { name: vn }, a.schlüssel), code = vo.verein && vo.verein.code;
+    ok(v0 === 200 && vo.verein.name === vn && vo.verein.ersteller === a.ich.id && vo.verein.mitglieder.length === 1, 'Verein: gegründet, der Gründer ist Mitglied');
+    const vc = await neuKonto(n + 'v'); ok((await api('verein/neu', { name: vn.toUpperCase() }, vc.schlüssel))[1].fehler === 'vereinvergeben', 'Verein: derselbe Name geht nicht zweimal');
+    ok((await api('verein/neu', { name: vn + '2' }, a.schlüssel))[1].fehler === 'schonverein', 'Verein: nur ein Verein pro Spieler');
+    const [i0, io] = await api('verein/info', { code }, b.schlüssel); ok(i0 === 200 && io.verein.name === vn && io.verein.mitglieder === 1 && (await api('verein/info', { code: 'nichts' }, b.schlüssel))[0] === 404, 'Verein: Einladungslink zeigt den Verein, falscher Code nicht');
+    const [j0, jo] = await api('verein/beitreten', { code }, b.schlüssel); ok(j0 === 200 && jo.verein.mitglieder.length === 2 && (await api('verein/beitreten', { code }, b.schlüssel))[0] === 200, 'Verein: Beitritt per Code (doppelt schadet nicht)');
+    await api('woche', { art: 'zeit', wert: 7 }, b.schlüssel); await api('woche', { art: 'zeit', wert: 5 }, a.schlüssel); const [, g1] = await api('verein', null, a.schlüssel);
+    { const wa = (await api('woche', null, a.schlüssel))[1].ich.punkte, wb = (await api('woche', null, b.schlüssel))[1].ich.punkte;
+      ok(wa >= 5 && wb >= 7 && g1.verein.punkte === wa + wb && g1.rangliste.some(x => x.id === g1.verein.id && x.punkte === wa + wb && x.mitglieder === 2), `Verein: Wochenpunkte der Mitglieder zählen zusammen (${wa} + ${wb} = ${g1.verein.punkte}) und stehen in der Vereins-Rangliste`); }
+    ok((await api('spieler/' + b.ich.id, null, a.schlüssel))[1].verein === vn, 'Verein: steht im Spielerprofil');
+    ok((await api('verein/entfernen', { id: a.ich.id }, b.schlüssel))[0] === 403, 'Verein: nur der Gründer darf jemanden entfernen');
+    const [k0, ko] = await api('verein/entfernen', { id: b.ich.id }, a.schlüssel); ok(k0 === 200 && ko.verein.mitglieder.length === 1 && !(await api('verein', null, b.schlüssel))[1].verein, 'Verein: Gründer entfernt ein Mitglied');
+    await api('verein/beitreten', { code }, b.schlüssel); const [, l1] = await api('verein/verlassen', {}, a.schlüssel);
+    ok(!l1.verein && (await api('verein', null, b.schlüssel))[1].verein.ersteller === b.ich.id, 'Verein: verlässt der Gründer den Verein, übernimmt das nächste Mitglied');
+    await api('verein/verlassen', {}, b.schlüssel); ok((await api('verein/info', { code }, b.schlüssel))[0] === 404, 'Verein: verlässt der Letzte den Verein, ist er weg');
+    await api('konto', { geheim: g }, vc.schlüssel, 'DELETE');
+  } catch (x) { ok(false, 'Verein: ' + x.message); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -304,6 +327,7 @@ async function handys() {
   await turnierHandys(b, neu);
   await duellHandys(b, neu);
   await rätselHandys(b, neu);
+  await vereinHandys(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -387,7 +411,7 @@ async function fremdePartie(b, neu) {
   ok((await w.textContent('#oRang')).includes(await w.evaluate(() => SC.lager.lies('konto').name)), 'Rangliste Alle enthält mich'); await w.evaluate(() => document.getElementById('oRang').scrollIntoView()); await w.screenshot(bild('47-rangliste'));
   await w.waitForSelector('.opartie'); ok((await w.textContent('#oPartien')).includes('Niederlage'), 'letzte Online-Partien: Niederlage mit −16');
   await w.click('.opartie'); await w.waitForSelector('#ergebnis.an'); ok(await w.evaluate(() => SC.P.modus === 'ansicht' && SC.P.züge.length === 4), 'Partie öffnet sich zum Ansehen');
-  await w.click('#eErklär'); await w.waitForFunction(() => document.body.classList.contains('rück'), null, { timeout: 60000 }); await w.screenshot(bild('48-erklaert')); ok(true, '„Partie erklären“ läuft');
+  await w.click('#eErklär'); await w.waitForSelector('#zZüge', { timeout: 60000 }); ok((await w.textContent('#ergText')).includes('Genauigkeit'), 'Zeugnis der Online-Partie'); await w.click('#zZüge'); await w.waitForFunction(() => document.body.classList.contains('rück'), null, { timeout: 60000 }); await w.screenshot(bild('48-erklaert')); ok(true, '„Partie erklären“ läuft');
   ok(await w.evaluate(() => SC.lager.lies('statistik', null) === null), 'Online-Partien zählen nicht in die Statistik gegen den Computer');
   for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
@@ -546,6 +570,20 @@ async function duellHandys(b, neu) {
   ok((await A.textContent('#oDuelle')).includes('1 : 0'), 'Liste: „Sieg 1 : 0“'); await A.waitForTimeout(1500); await A.$eval('#oDuelle', e => e.scrollIntoView({ block: 'center' })); await bildVon(A, '82-duell-sieg');
 }
 // Eigenes Rätsel in der App: im Spielerprofil „Rätsel schicken“, Stellung im Editor bauen, Matt-Prüfung, Freund löst, Bauer sieht es
+async function vereinHandys(b, neu) {
+  const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oVerein #vGruenden'); };
+  const A = await neu(), B = await neu(); await reg(A, 'Uli' + r); await reg(B, 'Vera' + r);
+  ok((await A.textContent('#oVerein')).includes('Gründe einen Verein'), 'Profil: Abschnitt „Mein Verein“ mit „Verein gründen“');
+  await A.fill('#vName', 'Springer ' + r); await A.click('#vGruenden'); await A.waitForSelector('#oVerein .vkopf', { timeout: 8000 });
+  const code = await A.evaluate(() => SC.verein().daten.verein.code); ok(!!code && (await A.textContent('#oVerein')).includes('Springer ' + r), 'Verein in der App gegründet');
+  { const u = B.url().split('#')[0].replace(/([?&])neu(&|$)/, '$1'); await B.goto(u + (u.includes('?') ? '&' : '?') + 'v=1#verein=' + code); } await B.waitForFunction('window.SC && SC.bereit'); await B.waitForFunction(() => SC.verein().daten && SC.verein().daten.verein, null, { timeout: 10000 });
+  ok(await B.evaluate(() => !!SC.lager.lies('erfolge', {}).verein), 'Einladungslink: B ist dem Verein beigetreten (Erfolg „Vereinsmitglied“)');
+  await A.waitForFunction(() => SC.verein().daten.verein.mitglieder.length === 2, null, { timeout: 10000 }); ok(true, 'A sieht das neue Mitglied sofort');
+  await A.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/woche', { method: 'POST', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ art: 'zeit', wert: 9 }) }); await SC.ladeVerein(); });
+  await A.waitForTimeout(3500); await A.evaluate(() => { for (const id of ['toast', 'erfolgBanner']) document.getElementById(id).classList.remove('an'); document.getElementById('oVerein').scrollIntoView({ block: 'start' }); document.getElementById('oInhalt').scrollBy && document.getElementById('oInhalt').scrollBy(0, -60); }); await A.waitForTimeout(300); await bildVon(A, '88-verein');
+  ok((await A.textContent('#oVerein')).includes('9 Punkte'), 'Vereinspunkte in der App: ' + (await A.textContent('#oVerein .vkopf small')));
+  for (const p of [A, B]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
+  for (const p of [A, B]) await p.context().close(); }
 async function rätselHandys(b, neu) {
   const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oRaetsel'); };
   const mit = (p, pfad, o) => p.evaluate(async ([pfad, o]) => (await fetch(SC.SERVER + '/api/' + pfad, { method: o ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel }, body: o ? JSON.stringify(o) : undefined })).json(), [pfad, o]);

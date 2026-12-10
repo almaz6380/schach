@@ -15,4 +15,6 @@ DELETE FROM liga_wechsel WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE
 DELETE FROM liga_lauf WHERE woche LIKE '%:%';
 DELETE FROM turnier_spieler WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR turnier IN (SELECT id FROM turnier WHERE ersteller IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com'));
 DELETE FROM turnier WHERE ersteller IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com') OR id NOT IN (SELECT turnier FROM turnier_spieler);
+DELETE FROM verein_mitglied WHERE nutzer IN (SELECT id FROM nutzer WHERE email LIKE '%@example.com');
+DELETE FROM verein WHERE id NOT IN (SELECT verein FROM verein_mitglied);
 DELETE FROM nutzer WHERE email LIKE '%@example.com';
