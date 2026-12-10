@@ -225,6 +225,30 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok((await info(page)).dreh === false && !(await page.evaluate(() => SC.A.drehLauf)), 'Schalter aus: das Brett bleibt stehen');
   await page.evaluate(() => { SC.E.autoDreh = true; });
 
+  console.log('Computer-Gegner mit Charakter');
+  page = await neu('neu&ansicht=2d', page);
+  await page.click('#mSpielen'); await page.click('[data-ga="gegner"]');
+  ok((await page.$$('#wGegner .gkarte')).length === 8 && (await page.$$('#wGegner .gkarte.zu')).length === 7 && !(await page.isVisible('#stufe')), '8 Gegner-Karten, nur Bauer Ben ist frei, die Stufen-Wahl ist versteckt');
+  ok(await page.evaluate(() => { const c = document.querySelector('#wGegner canvas').getContext('2d').getImageData(0, 0, 96, 96).data; let n = 0; for (let i = 3; i < c.length; i += 4) n += c[i] > 0; return n > 5000; }), 'Porträt von Ben ist gezeichnet');
+  await page.click('[data-g="max"]'); ok(await page.evaluate(() => SC.gegnerWahl().id === 'ben'), 'gesperrter Gegner lässt sich nicht wählen');
+  await page.evaluate(() => { document.getElementById('toast').className = ''; document.getElementById('wGegner').scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(300); await bild(page, '40-gegner-wahl');
+  await page.click('[data-farbe="weiss"]'); await page.click('#los');
+  ok(await warte(page, () => SC.P.gegner && SC.P.gegner.id === 'ben' && SC.P.stufe === 1, null, 10000), 'Partie gegen Bauer Ben startet mit Stufe 1');
+  ok(await warte(page, () => { const b = document.querySelector('.streifen .sagt.an'); return b && b.textContent.includes('Ben'); }, null, 10000), 'Ben begrüßt dich in einer Sprechblase');
+  ok((await page.textContent('#sOben')).includes('Bauer Ben'), 'Streifen zeigt den Namen statt „Computer · Stufe“'); await page.evaluate(() => document.querySelector('.streifen .sagt').classList.add('an')); await page.waitForTimeout(300); await bild(page, '41-gegner-spricht');
+  await zieh(page, 'e2', 'e4'); ok(await warte(page, () => SC.P.züge.length === 2, null, 30000), 'Ben antwortet mit einem Zug');
+  await page.evaluate(() => SC.zumMenü()); ok((await page.textContent('#weiterText')).includes('Bauer Ben'), '„Partie fortsetzen“ nennt den Gegner');
+  // Sieg gegen Ben (Matt in 1 aufgebaut) schaltet Lea frei
+  await page.evaluate(() => SC.neuePartie({ modus: 'computer', vname: 'normal', seed: 1, fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', farbe: 0, stufe: 1, gegner: 'ben', zeit: '0' }));
+  await zieh(page, 'a1', 'a8'); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 15000) && (await page.textContent('#ergebnis')).includes('Nächster Gegner: Lea Vorsicht'), 'Sieg: „Du hast Bauer Ben besiegt! Nächster Gegner: Lea Vorsicht.“');
+  ok(await page.evaluate(() => SC.lager.lies('gegner', 0) === 1 && SC.lager.lies('gegnerStat', {}).ben[0] === 1), 'Lea ist freigeschaltet, Bilanz gegen Ben zählt den Sieg'); await bild(page, '42-gegner-besiegt');
+  await page.click('#eHöher'); ok(await warte(page, () => SC.P.gegner && SC.P.gegner.id === 'lea' && SC.P.stufe === 2 && SC.P.züge.length === 0, null, 10000), '„Gegen Lea Vorsicht spielen“ startet die nächste Partie');
+  { const z = await page.evaluate(async () => { const fen = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', r = {};
+      for (const stil of [null, 'bauer', 'angriff', 'springer', 'läufer', 'turm', 'dame', 'vorsicht']) { const a = await SC.frage({ art: 'zug', vname: 'normal', seed: 1, fen, züge: [], stufe: 4, stil, zseed: 7 }); r[stil || 'ohne'] = a.zug; }
+      const st = SC.Stellung.ausFEN(fen), legal = st.züge(); return { r, alle: Object.values(r).every(z => legal.includes(z)) }; });
+    ok(z.alle && new Set(Object.values(z.r)).size >= 3, 'gleiche Stellung, verschiedene Stile wählen verschiedene, aber erlaubte Züge: ' + new Set(Object.values(z.r)).size + ' verschiedene'); }
+  await page.evaluate(() => { SC.lager.schreib('gegner', 0); SC.lager.schreib('gegnerStat', {}); SC.E.gegnerArt = 'stufe'; SC.zumMenü(); });
+
   console.log('Startseite');
   page = await neu('neu&ansicht=2d', page);
   ok(await page.isVisible('#kTag') && await page.isVisible('#leiste') && (await page.textContent('#verlauf')).includes('Noch keine Partie'), 'Startseite: Karte Tages-Aufgabe, Leiste unten, noch keine Partien');

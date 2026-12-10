@@ -97,6 +97,8 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 
 **Eigene Rätsel (11.12.):** `rätselFehler` steht im SIM-Block und wird über `werkzeug/server-hochladen.mjs` mit nach `server/regeln.js` exportiert, damit App und Server dieselbe Stellungsprüfung haben. Die Lösung (`l`) berechnet die App des Bauers mit `findeMatt` und schickt sie mit; der Server prüft nur Form und Länge. Der Empfänger löst im normalen Aufgaben-Modus (`art: 'freund'`), `merkeAufgabe` meldet das Ergebnis. Bricht er ab, bleibt das Rätsel offen.
 
+**Computer-Gegner mit Charakter (11.12.):** Nur App, kein Server. `GEGNER` in `index.html`; der Stil geht als `stil` an den Rechen-Arbeiter (`Rechner.wähle`, `stilWert` im SIM-Block). Die Stärke bleibt die der Stufe, der Stil wählt nur unter fast gleich guten Zügen. Die Porträts sind keine Bilddateien, sondern werden aus den Figurenbildern gemalt. Freischaltung in `sc_gegner`, Bilanz in `sc_gegnerStat`; Partie speichert `gegner`.
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

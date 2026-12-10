@@ -380,14 +380,28 @@ class Rechner {
     return best < -MATT ? stand : best;
   }
   // Zug für eine Spielstufe; rng entscheidet über Zufallszüge und die Abwechslung in der Eröffnung
-  wähle(st, stufe, rng) {
+  // Zug für eine Spielstufe; stil = Charakter eines Computer-Gegners (wählt unter fast gleich guten Zügen den passenden)
+  wähle(st, stufe, rng, stil) {
     const S = STUFEN[Math.max(1, Math.min(10, stufe)) - 1], zs = st.züge(); if (!zs.length) return 0;
-    if (rng() < S.fehler) return zs[(rng() * zs.length) | 0];
-    const r = this.suche(st, { tiefe: S.tiefe, knoten: S.knoten, streuung: st.nr <= 5 ? 25 : 0 });
+    if (rng() < S.fehler) { if (!stil) return zs[(rng() * zs.length) | 0];
+      let b = 0, bw = -1e9; for (let i = 0; i < 3; i++) { const z = zs[(rng() * zs.length) | 0], w = this.stilWert(st, z, stil) + rng(); if (w > bw) { bw = w; b = z; } } return b; }
+    const r = this.suche(st, { tiefe: S.tiefe, knoten: S.knoten, streuung: Math.max(st.nr <= 5 ? 25 : 0, stil ? (stufe >= 7 ? 15 : 30) : 0) });
     // Bei gleich guten Umwandlungen immer die Dame nehmen
     const k = r.kandidaten.filter(z => !zUmw(z) || zUmw(z) === st.umw[0] || !r.kandidaten.includes((z & 0x7FFF) | st.umw[0] << 15));
+    if (stil && k.length > 1) { let b = k[0], bw = -1e9; for (const z of k) { const w = this.stilWert(st, z, stil) + rng() * .8; if (w > bw) { bw = w; b = z; } } return b; }
     return k.length > 1 ? k[(rng() * k.length) | 0] : (k[0] || r.zug);
   }
+  // wie gut ein Zug zum Stil passt: Bauern schieben, vorsichtig tauschen, angreifen, Springer, Läufer, Türme, Dame
+  stilWert(st, z, stil) { const von = zVon(z), nach = zNach(z), p = st.b[von] & 7, opfer = st.istSchlag(z) ? (st.b[nach] & 7) || 1 : 0, vor = ((nach >> 3) - (von >> 3)) * (st.am ? -1 : 1);
+    st.ziehe(z); const schach = st.imSchach(); st.zurück();
+    if (stil === 'bauer') return (p === 1 ? 3 : 0) + vor * .3;
+    if (stil === 'vorsicht') return (opfer ? 2 : 0) - vor * .5 - (p === 6 ? 1 : 0);
+    if (stil === 'angriff') return (schach ? 3 : 0) + (opfer ? 2 : 0) + vor * .5;
+    if (stil === 'springer') return p === 2 ? 3 : 0;
+    if (stil === 'läufer') return p === 3 ? 3 : 0;
+    if (stil === 'turm') return p === 4 ? 3 : 0;
+    if (stil === 'dame') return (p === 5 ? 2.5 : 0) + (schach ? 2 : 0) + (opfer ? 1 : 0);
+    return 0; }
 }
 
 function baueStellung(m) { const st = m.fen ? Stellung.ausFEN(m.fen, m.vname) : new Stellung(m.vname, m.seed); for (const z of (m.züge || [])) st.ziehe(z); return st; }
@@ -495,7 +509,7 @@ function findeMatt(st, r, max = 3) { if (st.ergebnis()) return null;
 let _rechner = null;
 function auftrag(m, melde) {
   if (!_rechner) _rechner = new Rechner(18);
-  if (m.art === 'zug') { const st = baueStellung(m); return { zug: _rechner.wähle(st, m.stufe, mulberry32(m.zseed)) }; }
+  if (m.art === 'zug') { const st = baueStellung(m); return { zug: _rechner.wähle(st, m.stufe, mulberry32(m.zseed), m.stil || null) }; }
   if (m.art === 'analyse') return { liste: analysiere(m, melde) };
   if (m.art === 'matt') { const st = baueStellung(m); return prüfeMatt(st, m.zug, m.rest, _rechner); }
   if (m.art === 'mattsuche') { const st = baueStellung(m); return findeMatt(st, _rechner, 3) || { n: 0, l: [] }; }
