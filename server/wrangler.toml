@@ -5,8 +5,9 @@ compatibility_date = "2025-11-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "schach"
-database_id = "ae9cfe29-ff4c-4584-9298-73e255b79151"
+# Datenbank mit EU-Jurisdiktion (Daten bleiben in der EU), angelegt mit: npx wrangler d1 create schach-eu --jurisdiction eu
+database_name = "schach-eu"
+database_id = "b624f999-7534-4c61-8ed2-760ff0880b86"
 
 [durable_objects]
 bindings = [

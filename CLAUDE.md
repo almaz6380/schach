@@ -30,7 +30,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 | `eroeffnungstraining.js` | 12 Eröffnungen `{farbe, linien: ['e4 e5 …'], de: {n, i, l: [Liniennamen]}}`, Übersetzung unter `training` |
 | `taktik.js` | 114 Taktik-Aufgaben `{f, l: Lösung als Zugzahlen, m: Motiv, g: gewonnene Figuren}`, vom Werkzeug erzeugt |
 | `werkzeug/baue-taktik.mjs` | `node werkzeug/baue-taktik.mjs 60 1 ziel.js` – sammelt Stellungen, in denen genau ein Zug Material gewinnt |
-| `server/worker.js` | Online-Server: Schnittstelle `/api/…` (Konto mit E-Mail-Code, Passwort vergessen, Freunde, Rangliste, Bilanz), Datenbank D1, `Lobby` (wer ist da, Einladungen, Gegnersuche), `Partie` (Züge prüfen, Uhr, Chat, Elo). Adresse `https://schach.j-gallab.workers.dev`, in der App mit `?server=…` änderbar |
+| `server/worker.js` | Online-Server: Schnittstelle `/api/…` (Konto mit E-Mail-Code, Passwort vergessen, Freunde, Rangliste, Bilanz), Datenbank D1 `schach-eu` (EU-Jurisdiktion; Lobby und Partien ebenfalls in der EU über `EU`/`PAR`), `Lobby` (wer ist da, Einladungen, Gegnersuche), `Partie` (Züge prüfen, Uhr, Chat, Elo). Adresse `https://schach.j-gallab.workers.dev`, in der App mit `?server=…` änderbar |
 | `server/regeln.js` | **Erzeugt** aus dem SIM-Block: nach jeder Regeländerung `node werkzeug/server-hochladen.mjs` (mit `hoch` auch hochladen) |
 | `sw.js` | Hilfsprogramm für den Betrieb ohne Internet (speichert alle Dateien, lädt im Hintergrund nach) |
 | `aufgaben.js` | Tages-Aufgaben (`f` Stellung, `n` Matt in n, `l` Lösung als Zugzahlen), vom Werkzeug erzeugt |

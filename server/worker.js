@@ -462,7 +462,9 @@ async function arenaApi(req, env, was, body, ich) { const db = env.DB, jetzt = D
   const offen = (await db.prepare('SELECT COALESCE(SUM(sterne), 0) AS n FROM arena WHERE nutzer = ? AND abgeholt = 0 AND sterne > 0').bind(ich.id).first()).n;
   return antwort({ ok: true, fenster: { tag: f.tag, start: f.start, ende: f.ende, offen: f.offen }, zeigt: f.offen ? f.tag : tag, liste, ich: mein, platz: mein ? liste.findIndex(x => x.id === ich.id) + 1 : 0, preis: offen, zeit: ARENA_ZEIT }); }
 const istDa = async (env, id) => (await (await lobby(env).fetch('https://lobby/da?ids=' + id)).json()).includes(id);
-const lobby = env => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
+// Live-Räume nur in der EU (Jurisdiktion „eu“). Die lokale Prüfumgebung (wrangler dev, MAIL_TEST) kann das nicht nachbilden.
+const EU = (env, ns) => (env.MAIL_TEST ? ns : ns.jurisdiction('eu')), PAR = env => EU(env, env.PARTIE);
+const lobby = env => { const ns = EU(env, env.LOBBY); return ns.get(ns.idFromName('lobby')); };
 const anLobby = (env, pfad, o) => lobby(env).fetch('https://lobby' + pfad, { method: 'POST', body: JSON.stringify(o) });
 
 /* ---------- Schnittstelle ---------- */
@@ -646,7 +648,7 @@ export default {
         if (req.headers.get('upgrade') !== 'websocket') return fehler('websocket', 426);
         await tabellen(env.DB); const ich = await wer(req, env); if (!ich) return fehler('anmelden', 401);
         const h = new Headers(req.headers); h.set('x-nutzer', JSON.stringify(öffentlich(ich)));
-        const ziel = url.pathname === '/ws' ? lobby(env) : env.PARTIE.get(env.PARTIE.idFromName(url.pathname.slice(11)));
+        const ziel = url.pathname === '/ws' ? lobby(env) : PAR(env).get(PAR(env).idFromName(url.pathname.slice(11)));
         return ziel.fetch(new Request(req, { headers: h }));
       }
       if (url.pathname === '/') return new Response('Schach-Server läuft.', { headers: { ...KOPF, 'content-type': 'text/plain; charset=utf-8' } });
@@ -739,7 +741,7 @@ export class Lobby {
   arenaSag() { for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.ich) try { ws.send('{"art":"arena"}'); } catch {} } }
   async alarm() { await this.paare(); await this.paareArena(); }
   async starte(weiss, schwarz, zeit, freunde, vname = 'normal', arena = null) {
-    const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id)), seed = SEED(vname);
+    const id = zufall(10), stub = PAR(this.env).get(PAR(this.env).idFromName(id)), seed = SEED(vname);
     await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss, schwarz, zeit, freunde, vname, seed, arena }) });
     for (const n of [weiss, schwarz]) this.sag(n.id, { art: 'partie', id, weiss, schwarz, zeit, vname, arena });
     (await this.läuft())[id] = { id, weiss, schwarz, zeit, vname, seit: Date.now() }; await this.merkeLäuft(); await this.sagFreunden([weiss.id, schwarz.id]);
@@ -834,7 +836,7 @@ export class Partie {
     if (m.art === 'remis') { if (p.ende) return; if (p.remis === (farbe ^ 1)) return this.beende(-1, 'einigung'); p.remis = farbe; await this.merke(); return this.alle({ art: 'remis', von: farbe }); }
     if (m.art === 'remisNein') { if (p.remis === (farbe ^ 1)) { p.remis = -1; await this.merke(); this.alle({ art: 'remisNein', von: farbe }); } return; }
     if (m.art === 'revanche') { if (!p.ende || p.neu || p.arena) return; p.revanche[farbe] = true; await this.merke();
-      if (p.revanche[0] && p.revanche[1]) { const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
+      if (p.revanche[0] && p.revanche[1]) { const id = zufall(10), stub = PAR(this.env).get(PAR(this.env).idFromName(id));
         await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, freunde: p.freunde, vname: p.vname || 'normal', seed: SEED(p.vname) }) });
         p.neu = id; await this.merke(); try { await anLobby(this.env, '/laeuft', { id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, vname: p.vname || 'normal', seit: Date.now() }); } catch {}
         return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, vname: p.vname || 'normal' }); }

@@ -4,7 +4,7 @@ Stand 10.12.2026. Keine Rechtsberatung: eine Übersicht für den Betreiber. Die 
 `datenschutz.html` und `impressum.html` (Angaben übernommen aus „Vikings“, Repo Unleashed-Kingdom).
 
 ## Verantwortlicher
-Josef Gallab (Einzelunternehmen), Oberhofenweg 21b, 6380 St. Johann in Tirol, Österreich, mahjong@wellbooked.at.
+Josef Gallab (Einzelunternehmen), Oberhofenweg 21b, 6380 St. Johann in Tirol, Österreich, 63almaz80@gmail.com.
 Aufsicht: Österreichische Datenschutzbehörde.
 
 ## Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO, kurz)
@@ -33,9 +33,9 @@ IP-Adressen speichert der eigene Server nicht. Auf dem Gerät liegen nur `sc_`-E
 
 ## Auftragsverarbeiter (AVV/DPA) – Checkliste für den Betreiber
 - [ ] **Cloudflare** (Server, Datenbank D1, Durable Objects): Der Data Processing Addendum ist Teil der Cloudflare-Bedingungen
-      (cloudflare.com/cloudflare-customer-dpa). Einmal ansehen und als PDF ablegen. Die Datenbank liegt derzeit in
-      Nordamerika (bei Bedarf später eine neue D1-Datenbank mit EU-Speicherort anlegen und umziehen).
+      (cloudflare.com/cloudflare-customer-dpa). Einmal ansehen und als PDF ablegen. Speicherort EU: Datenbank `schach-eu`
+      (D1 mit `--jurisdiction eu`, seit 10.12.2026; die alte Datenbank in Nordamerika ist gelöscht), Live-Räume (Durable Objects) mit Jurisdiktion „eu“.
 - [ ] **Resend** (Mails): Den DPA von Resend (resend.com/legal/dpa) annehmen bzw. herunterladen und ablegen.
 - [ ] **GitHub Pages**: kein AV nötig für die reine Auslieferung; in der Datenschutzerklärung genannt.
 - [ ] Push-Dienste: wählt das Gerät selbst, kein AV; in der Datenschutzerklärung genannt.
-- [ ] Kontakt-Adresse prüfen: derzeit dieselbe wie bei „Vikings“ (mahjong@wellbooked.at). Ändern in `impressum.html`, `datenschutz.html` und `BETREIBER` in `index.html`.
+- [x] Kontakt-Adresse: 63almaz80@gmail.com (in `impressum.html` und `datenschutz.html`).

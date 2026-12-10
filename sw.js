@@ -1,7 +1,7 @@
 // Hilfsprogramm für den Betrieb ohne Internet: legt alle Dateien der App im Speicher des Handys ab.
 // Geöffnet wird immer die gespeicherte Fassung (schnell, auch im Flugmodus); im Hintergrund wird nachgeladen,
 // was sich geändert hat – das zeigt sich beim nächsten Öffnen. Bei neuen Dateien die VERSION erhöhen.
-const VERSION = 'schach-22';
+const VERSION = 'schach-23';
 const DATEIEN = ['./', 'index.html', 'aufgaben.js', 'eroeffnungen.js', 'lektionen.js', 'weisheiten.js', 'quiz.js', 'eroeffnungstraining.js', 'taktik.js', 'manifest.webmanifest', 'impressum.html', 'datenschutz.html',
   'lib/three.module.min.js', 'modelle/figuren.json', 'modelle/figuren.bin', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['en', 'es', 'fr', 'it', 'pt', 'tr', 'pl', 'ru', 'uk', 'zh', 'ja', 'ar', 'hi'].map(n => 'sprachen/' + n + '.js'),
