@@ -353,8 +353,9 @@ async function api(req, env, pfad) {
     const l = await db.prepare('SELECT id, name, wertung, partien, figur FROM nutzer WHERE klein LIKE ? AND id != ? AND gesperrt = 0 ORDER BY klein = ? DESC, partien DESC LIMIT 10').bind(q + '%', ich.id, q).all(); return antwort({ liste: l.results }); }
   if (pfad === 'freunde') {
     const roh = (await db.prepare(`SELECT n.id, n.name, n.wertung, n.partien, n.figur, n.zuletzt, f.status, f.a, f.b FROM freund f JOIN nutzer n ON n.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ?`).bind(ich.id, ich.id, ich.id).all()).results;
-    const da = await (await lobby(env).fetch('https://lobby/da?ids=' + roh.map(x => x.id).join(','))).json();
-    return antwort({ liste: roh.map(x => ({ id: x.id, name: x.name, wertung: x.wertung, partien: x.partien, figur: x.figur, zuletzt: x.zuletzt, da: da.includes(x.id), status: x.status === 'ja' ? 'ja' : x.status === String(ich.id) ? 'gefragt' : 'anfrage' })), einlade: ich.einlade }); }
+    const da = await (await lobby(env).fetch('https://lobby/da?ids=' + roh.map(x => x.id).join(','))).json(), spielt = {};
+    for (const p of await (await lobby(env).fetch('https://lobby/läuft')).json()) { spielt[p.weiss.id] = p.id; spielt[p.schwarz.id] = p.id; }
+    return antwort({ liste: roh.map(x => ({ id: x.id, name: x.name, wertung: x.wertung, partien: x.partien, figur: x.figur, zuletzt: x.zuletzt, da: da.includes(x.id), spielt: spielt[x.id] || null, status: x.status === 'ja' ? 'ja' : x.status === String(ich.id) ? 'gefragt' : 'anfrage' })), einlade: ich.einlade }); }
   if (pfad === 'freund') { // anfragen (name) / per Einladungscode (code) / annehmen, ablehnen, entfernen (id)
     let an = null;
     if (body.code) { an = await db.prepare('SELECT * FROM nutzer WHERE einlade = ?').bind(String(body.code)).first(); if (!an) return fehler('code', 404); }
@@ -397,6 +398,19 @@ async function api(req, env, pfad) {
   if (pfad === 'bilanz') { const l = await db.prepare(`SELECT CASE WHEN weiss = ? THEN schwarz ELSE weiss END AS gegner, SUM(CASE WHEN sieger = -1 THEN 0 WHEN (sieger = 0 AND weiss = ?) OR (sieger = 1 AND schwarz = ?) THEN 1 ELSE 0 END) AS s,
       SUM(CASE WHEN sieger = -1 THEN 1 ELSE 0 END) AS r, COUNT(*) AS n FROM partie WHERE weiss = ? OR schwarz = ? GROUP BY gegner`).bind(ich.id, ich.id, ich.id, ich.id, ich.id).all();
     return antwort({ liste: l.results.map(x => ({ id: x.gegner, sieg: x.s, remis: x.r, niederlage: x.n - x.s - x.r })) }); }
+  // Spielerprofil: öffentliche Angaben, Wertungsverlauf, letzte Partien, Bilanz mit mir, Woche, Erfolge
+  if (pfad.startsWith('spieler/')) { const id = +pfad.slice(8) || 0, n = await db.prepare('SELECT * FROM nutzer WHERE id = ? AND gesperrt = 0').bind(id).first(); if (!n) return fehler('unbekannt', 404);
+    const roh = (await db.prepare(`SELECT p.*, w.name AS wname, s.name AS sname FROM partie p LEFT JOIN nutzer w ON w.id = p.weiss LEFT JOIN nutzer s ON s.id = p.schwarz WHERE p.weiss = ? OR p.schwarz = ? ORDER BY p.ende DESC LIMIT 50`).bind(id, id).all()).results;
+    // Verlauf rückwärts aus der heutigen Wertung: vor jeder Partie war sie um deren Änderung kleiner
+    let w = n.wertung; const verlauf = [{ w, t: Date.now() }]; for (const p of roh) { w -= p.weiss === id ? p.dw : p.ds; verlauf.push({ w, t: p.ende }); } verlauf.reverse();
+    const b = await db.prepare(`SELECT SUM(CASE WHEN sieger >= 0 AND ((sieger = 0 AND weiss = ?) OR (sieger = 1 AND schwarz = ?)) THEN 1 ELSE 0 END) AS s, SUM(CASE WHEN sieger = -1 THEN 1 ELSE 0 END) AS r, COUNT(*) AS n FROM partie WHERE (weiss = ? AND schwarz = ?) OR (weiss = ? AND schwarz = ?)`).bind(ich.id, ich.id, ich.id, id, id, ich.id).first();
+    const fr = id === ich.id ? 'ich' : (await db.prepare('SELECT status FROM freund WHERE a = ? AND b = ?').bind(Math.min(ich.id, id), Math.max(ich.id, id)).first() || {}).status;
+    const wo = await db.prepare(`SELECT w.tage, w.zeit, w.siege, ${PUNKTE} AS punkte FROM woche w WHERE w.woche = ? AND w.nutzer = ?`).bind(isoWoche(), id).first();
+    let erfolge = {}; try { erfolge = (JSON.parse(n.sicherung || '{}') || {}).erfolge || {}; } catch {}
+    return antwort({ spieler: { ...öffentlich(n), erstellt: n.erstellt, zuletzt: n.zuletzt }, verlauf, partien: roh.slice(0, 10).map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende })),
+      bilanz: { sieg: b.s || 0, remis: b.r || 0, niederlage: (b.n || 0) - (b.s || 0) - (b.r || 0) }, freund: fr === 'ja' || fr === 'ich' ? fr : fr ? (fr === String(ich.id) ? 'gefragt' : 'anfrage') : null,
+      spielt: fr === 'ja' ? ((await (await lobby(env).fetch('https://lobby/läuft')).json()).find(p => p.weiss.id === id || p.schwarz.id === id) || {}).id || null : null,
+      woche: wo ? wo.punkte : 0, erfolge: Object.keys(erfolge).filter(k => typeof k === 'string' && k.length < 20).slice(0, 50) }); }
   return fehler('unbekannt', 404);
 }
 
@@ -428,10 +442,18 @@ export class Lobby {
   da(id) { return this.socks(id).length > 0; }
   async einladungen() { if (!this.einl) this.einl = (await this.state.storage.get('einl')) || []; const jetzt = Date.now(); this.einl = this.einl.filter(e => jetzt - e.seit < 24 * 3600e3); return this.einl; }
   async merke() { await this.state.storage.put('einl', this.einl); }
+  // laufende Live-Partien (für „Zuschauen“): älter als 4 Stunden = vergessen
+  async läuft() { if (!this.lf) this.lf = (await this.state.storage.get('läuft')) || {}; const alt = Date.now() - 4 * 3600e3; for (const [k, v] of Object.entries(this.lf)) if (v.seit < alt) delete this.lf[k]; return this.lf; }
+  async merkeLäuft() { await this.state.storage.put('läuft', this.lf); }
+  // Freunde, die gerade in der App sind, erfahren: jemand spielt (oder nicht mehr)
+  async sagFreunden(ids) { for (const id of ids) { const fr = (await this.env.DB.prepare("SELECT CASE WHEN a = ? THEN b ELSE a END AS f FROM freund WHERE (a = ? OR b = ?) AND status = 'ja'").bind(id, id, id).all()).results;
+    for (const f of fr) if (this.da(f.f)) this.sag(f.f, { art: 'spielt', id }); } }
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/da') return Response.json((url.searchParams.get('ids') || '').split(',').filter(Boolean).map(Number).filter(id => this.da(id)));
     if (url.pathname === '/sag') { const o = await req.json(); this.sag(o.an, o.nachricht); return Response.json({ ok: true }); }
+    if (url.pathname === '/läuft') { const l = await this.läuft(); if (req.method === 'POST') { const o = await req.json(); l[o.id] = o; await this.merkeLäuft(); await this.sagFreunden([o.weiss.id, o.schwarz.id]); } return Response.json(Object.values(l)); }
+    if (url.pathname === '/ende') { const o = await req.json(), l = await this.läuft(), p = l[o.id]; if (p) { delete l[o.id]; await this.merkeLäuft(); await this.sagFreunden([p.weiss.id, p.schwarz.id]); } return Response.json({ ok: true }); }
     if (url.pathname === '/weg') { const o = await req.json(); for (const ws of this.socks(o.id)) ws.close(1000, 'weg'); const l = await this.einladungen(); this.einl = l.filter(e => e.von.id !== o.id && e.an !== o.id); await this.merke(); return Response.json({ ok: true }); }
     const ich = JSON.parse(req.headers.get('x-nutzer')), paar = new WebSocketPair();
     this.state.acceptWebSocket(paar[1], ['n' + ich.id]); paar[1].serializeAttachment({ ich });
@@ -480,6 +502,7 @@ export class Lobby {
     const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
     await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss, schwarz, zeit, freunde }) });
     for (const n of [weiss, schwarz]) this.sag(n.id, { art: 'partie', id, weiss, schwarz, zeit });
+    (await this.läuft())[id] = { id, weiss, schwarz, zeit, seit: Date.now() }; await this.merkeLäuft(); await this.sagFreunden([weiss.id, schwarz.id]);
     return id;
   }
   async webSocketClose(ws) { try { ws.close(); } catch {} }
@@ -531,16 +554,24 @@ export class Partie {
       await this.merke(); await this.stelleWecker(); return Response.json({ ok: true }); }
     await this.lade(); if (!this.p) return new Response('keine Partie', { status: 404 });
     const ich = JSON.parse(req.headers.get('x-nutzer')), farbe = this.farbeVon(ich.id), paar = new WebSocketPair();
+    if (farbe < 0) { // Zuschauer: nur Freunde eines der beiden, höchstens 20
+      if (!(await befreundet(this.env, ich.id, this.p.weiss.id)) && !(await befreundet(this.env, ich.id, this.p.schwarz.id))) return new Response('nur Freunde', { status: 403 });
+      if (this.state.getWebSockets('zuschauer').length >= 20) return new Response('voll', { status: 429 }); }
     this.state.acceptWebSocket(paar[1], farbe < 0 ? ['zuschauer'] : ['f' + farbe]); paar[1].serializeAttachment({ ich, farbe, seit: Date.now() });
     if (farbe >= 0 && this.p.weg[farbe]) { this.p.weg[farbe] = 0; await this.merke(); await this.stelleWecker(); this.an(farbe ^ 1, { art: 'gegnerDa' }); }
-    paar[1].send(JSON.stringify(this.zustand(farbe)));
+    paar[1].send(JSON.stringify({ ...this.zustand(farbe), zuschauer: this.zahlZuschauer() }));
+    if (farbe < 0) this.sagZuschauer();
     return new Response(null, { status: 101, webSocket: paar[0] });
   }
+  zahlZuschauer(ohne) { return this.state.getWebSockets('zuschauer').filter(ws => ws !== ohne && ws.readyState <= 1).length; }
+  sagZuschauer(plus = 0, ohne) { const o = { art: 'zuschauer', n: this.zahlZuschauer(ohne) + plus }; this.an(0, o); this.an(1, o); }
+  spieler(o) { this.an(0, o); this.an(1, o); } // Chat geht nur an die beiden Spieler, nicht an Zuschauer
   async beende(sieger, grund) {
     const p = this.p; if (p.ende) return; p.rest = this.uhr().map(x => Math.max(0, x));
     const { dw, ds } = await werte(this.env, p.id, p.weiss.id, p.schwarz.id, sieger, grund, p.züge, p.zeit);
     p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2 }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
     this.alle({ art: 'ende', ende: p.ende, rest: p.rest });
+    try { await anLobby(this.env, '/ende', { id: p.id }); } catch {}
   }
   async alarm() { await this.lade(); const p = this.p; if (!p || p.ende) return; await this.prüfeHerz(); const am = p.züge.length % 2, jetzt = Date.now();
     if (p.züge.length < 2 && jetzt - p.seit >= 120000) return this.beende(-1, 'abbruch');
@@ -563,17 +594,18 @@ export class Partie {
     if (m.art === 'revanche') { if (!p.ende || p.neu) return; p.revanche[farbe] = true; await this.merke();
       if (p.revanche[0] && p.revanche[1]) { const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
         await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, freunde: p.freunde }) });
-        p.neu = id; await this.merke(); return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit }); }
+        p.neu = id; await this.merke(); try { await anLobby(this.env, '/läuft', { id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, seit: Date.now() }); } catch {}
+        return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit }); }
       return this.alle({ art: 'revanche', von: farbe }); }
-    if (m.art === 'textAn') { p.textAn[farbe] = !!m.an; await this.merke(); return this.alle({ art: 'textAn', textAn: p.textAn }); }
-    if (m.art === 'sticker') { const nr = +m.nr; if (!(nr >= 0 && nr < 20)) return; return this.alle({ art: 'chat', von: farbe, sticker: nr, zeit: Date.now() }); }
+    if (m.art === 'textAn') { p.textAn[farbe] = !!m.an; await this.merke(); return this.spieler({ art: 'textAn', textAn: p.textAn }); }
+    if (m.art === 'sticker') { const nr = +m.nr; if (!(nr >= 0 && nr < 20)) return; return this.spieler({ art: 'chat', von: farbe, sticker: nr, zeit: Date.now() }); }
     if (m.art === 'text') { if (!p.freunde && !(p.textAn[0] && p.textAn[1])) return ws.send('{"art":"fehler","text":"textAus"}');
       const t = filtere(m.text || ''); if (!t) return; const jetzt = Date.now(); p.chatZeit = p.chatZeit || [0, 0];
-      if (jetzt - p.chatZeit[farbe] < 700) return; p.chatZeit[farbe] = jetzt; return this.alle({ art: 'chat', von: farbe, text: t, zeit: jetzt }); }
+      if (jetzt - p.chatZeit[farbe] < 700) return; p.chatZeit[farbe] = jetzt; return this.spieler({ art: 'chat', von: farbe, text: t, zeit: jetzt }); }
   }
   async webSocketClose(ws) { await this.weg(ws); }
   async webSocketError(ws) { await this.weg(ws); }
-  async weg(ws) { const a = ws.deserializeAttachment(); try { ws.close(); } catch {} await this.lade(); const p = this.p; if (!p || !a || a.farbe < 0 || p.ende) return;
+  async weg(ws) { const a = ws.deserializeAttachment(); try { ws.close(); } catch {} await this.lade(); const p = this.p; if (p && a && a.farbe < 0) return this.sagZuschauer(0, ws); if (!p || !a || a.farbe < 0 || p.ende) return;
     if (this.state.getWebSockets('f' + a.farbe).filter(s => s !== ws && s.readyState === 1).length) return;
     p.weg[a.farbe] = Date.now(); await this.merke(); await this.stelleWecker(); this.an(a.farbe ^ 1, { art: 'gegnerWeg', seit: p.weg[a.farbe] }); }
 }

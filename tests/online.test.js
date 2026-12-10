@@ -149,6 +149,12 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(w1.ich.zeit === 7 && [0, 1, 2, 3, 4, 5, 6].filter(i => w1.ich.tage >> i & 1).length === 1 && w1.ich.siege >= 1 && w1.ich.punkte === 3 + 7 + 2 * w1.ich.siege, 'Woche: Tages-Aufgabe 1× gezählt, bestes Zeit-Ergebnis, Siege ×2');
     ok(wb.ich.siege >= 2 && w1.liste.length >= 2 && w1.liste.every((x, i) => !i || w1.liste[i - 1].punkte >= x.punkte) && w1.liste.some(x => x.id === b.ich.id) && w1.platz >= 1, 'Woche (Freunde): Reihenfolge nach Punkten, Platz unter allen');
     ok(/^\d{4}-W\d\d$/.test(w1.woche) && w1.bis > Date.now() && w1.bis - Date.now() <= 7 * 864e5, 'Woche: Wochenname und Ende stimmen');
+    // Spielerprofil: Verlauf, Bilanz gegen mich, Freundschaft, Erfolge aus der Sicherung
+    await api('sicherung', { daten: { erfolge: { sieg: '2026-12-10', turnier: '2026-12-10' } } }, a.schlüssel, 'PUT');
+    const [p0, pa] = await api('spieler/' + a.ich.id, null, b.schlüssel), ia = (await api('ich', null, a.schlüssel))[1].ich;
+    ok(p0 === 200 && pa.spieler.name === n + 'a' && pa.verlauf.length >= 2 && pa.verlauf[pa.verlauf.length - 1].w === ia.wertung && pa.verlauf[0].w === 1200, 'Profil: Wertungsverlauf von 1200 bis heute');
+    ok(pa.freund === 'ja' && pa.bilanz.niederlage >= 1 && pa.erfolge.includes('turnier') && pa.woche > 0 && pa.partien.length >= 1, 'Profil: Freund, Bilanz gegen mich, Erfolge und Wochenpunkte');
+    ok((await api('spieler/' + f.ich.id, null, a.schlüssel))[1].freund === null && (await api('spieler/999999999', null, a.schlüssel))[0] === 404, 'Profil: Fremder ohne Freundschaft; unbekannter Spieler 404');
     for (const x of [c, d, f]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
     ok((await api('turnier', null, a.schlüssel))[1].liste.some(t => t.id === tid), 'beendetes Turnier bleibt in der Liste, auch wenn ein Spieler sein Konto löscht'); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
@@ -378,6 +384,9 @@ async function turnierHandys(b, neu) {
   await zuOnline(A); await A.click('#oRangReiter [data-r="woche"]'); await A.waitForFunction(() => document.getElementById('oRang').textContent.includes('Deine Punkte: 9'), null, { timeout: 8000 });
   const zeilen = await A.$$eval('#oRang .orang', l => l.map(x => x.textContent)); ok(zeilen.length >= 2 && zeilen[0].includes('Kim' + r) && zeilen[1].includes('Lou' + r), 'Reiter „Woche“: Freunde nach Punkten (9 vor 4)');
   await A.locator('#oRangReiter').scrollIntoViewIfNeeded(); await bildVon(A, '69-woche');
+  // Tipp auf einen Namen öffnet das Spielerprofil
+  await A.click(`#oRang [data-spieler]:text("Lou${r}")`); await A.waitForSelector('#spSeite .ktitel'); ok((await A.textContent('#spSeite')).includes('Lou' + r) && (await A.textContent('#spSeite')).includes('Herausfordern'), 'Tipp auf einen Namen: Spielerprofil mit „Herausfordern“');
+  await bildVon(A, '70-spielerprofil'); await A.click('#oAbbr'); await A.waitForSelector('#oRangReiter'); ok(true, 'Profil: „Zurück“ führt zur Online-Seite');
   await A.click('#oZurück'); await A.waitForFunction(() => /Woche: Platz \d+/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „Woche: Platz …“ in der Konto-Karte');
   // Tages-Aufgabe in der App lösen meldet sich selbst bei der Wochen-Rangliste
   const vorher = (await mit(B, 'woche')).ich.tage; await B.evaluate(() => { SC.zumMenü(); SC.lager.schreib('tag', null); SC.starteAufgabe(); });

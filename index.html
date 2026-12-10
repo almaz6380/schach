@@ -200,6 +200,10 @@
   .tuwahl { width: 100%; text-align: start; border-radius: 12px; } .tuwahl .haken { width: 24px; height: 24px; flex: none; border-radius: 8px; border: 1.5px solid var(--linie); display: grid; place-items: center; font-weight: 800; color: var(--auf-akzent); }
   .tuwahl.an .haken { background: var(--gold); border-color: var(--gold); } .tuwahl.an { background: var(--akzent-hell); }
   .tuzahlen { display: flex; gap: 2px; } .tuzahlen small { width: 22px; text-align: center; font-size: 12px; color: var(--leise); } .orang.tukopf { padding-block: 0; } .orang.tukopf .zahl small { font-size: 11px; color: var(--leise); font-weight: 600; }
+  [data-spieler] { cursor: pointer; } .orang [data-spieler]:active, .ofreund [data-spieler]:active { opacity: .6; }
+  #spKurve { width: 100%; height: 120px; display: block; } .kkarte.sp { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .sperf { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; } .sperf span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 26px; padding: 8px 4px; border-radius: 14px; background: rgba(255,255,255,.04); }
+  .sperf small { font-size: 11px; color: var(--leise); text-align: center; line-height: 1.2; }
   .tusieger { font-weight: 800; color: var(--gold); font-size: 17px; } .tusieger.klein { font-size: 14px; margin: 4px 0; }
   .ozwei { display: flex; gap: 8px; } .ozwei > * { flex: 1; }
   .okarte .klein { height: auto; min-height: 52px; line-height: 1.15; padding: 2px 4px; } /* lange Texte (z. B. „Neuen Code schicken“) brechen sauber in zwei Zeilen */
@@ -2024,9 +2028,10 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (O.ansicht === 'fordern') return zeigeFordern(el);
   if (O.ansicht === 'turnierNeu') return zeigeTurnierNeu(el);
   if (O.ansicht === 'turnier') return zeigeTurnier(el);
+  if (O.ansicht === 'spieler') return zeigeSpieler(el);
   zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; KONTO.email = o.email; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
     .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
-const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Die E-Mail brauchen wir nur für den Bestätigungs-Code und „Passwort vergessen“ – keine Werbung, keine Weitergabe. Die Mails verschickt der Dienst Resend (USA, mit EU-Standardvertragsklauseln). Schaltest du Benachrichtigungen ein, gehen sie verschlüsselt über den Push-Dienst deines Handys (Apple, Google oder Mozilla) – nur Name und Anlass. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.');
+const DATENSCHUTZ = () => tx('Gespeichert werden: dein Name, deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deine Wertung, Online-Partien, Freunde und eine Sicherung deines Fortschritts. Die E-Mail brauchen wir nur für den Bestätigungs-Code und „Passwort vergessen“ – keine Werbung, keine Weitergabe. Die Mails verschickt der Dienst Resend (USA, mit EU-Standardvertragsklauseln). Schaltest du Benachrichtigungen ein, gehen sie verschlüsselt über den Push-Dienst deines Handys (Apple, Google oder Mozilla) – nur Name und Anlass. Chat-Nachrichten werden nicht gespeichert – nur wenn jemand sie meldet. „Konto löschen“ entfernt alles vom Server.') + ' ' + tx('Andere Spieler sehen auf deinem Profil: Name, Wertung, Online-Partien, Wochenpunkte und deine Erfolge.');
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 const feld = (id, text, typ, auto, extra) => `<label for="${id}">${text}</label><input id="${id}" type="${typ}" autocomplete="${auto}" autocapitalize="off" spellcheck="false"${extra || ''}>`;
 const pwPrüf = (pw, pw2) => pw.length < 6 ? tx('Das Passwort braucht mindestens 6 Zeichen.') : pw !== pw2 ? tx('Die beiden Passwörter sind nicht gleich.') : '';
@@ -2210,7 +2215,7 @@ async function ladeFreunde() { if (!KONTO) return; try { const [o, b] = await Pr
 function bilanzText(id) { const b = O.bilanz && O.bilanz[id]; return b ? `<br>${tx('Bilanz: {0} Siege · {1} Remis · {2} Niederlagen', b.sieg, b.remis, b.niederlage)}` : ''; }
 function zuletztText(t) { const d = (Date.now() - t) / 60000; return d < 60 ? tx('vor {0} Min', Math.max(1, Math.round(d))) : d < 1440 ? tx('vor {0} Std', Math.round(d / 60)) : tx('vor {0} Tagen', Math.round(d / 1440)); }
 function zeigeFreunde() { const el = $('oFreunde'); if (!el || !O.freunde) return; const l = O.freunde.slice().sort((a, b) => (b.status === 'anfrage') - (a.status === 'anfrage') || b.da - a.da || b.zuletzt - a.zuletzt);
-  el.innerHTML = l.length ? l.map(f => `<div class="ofreund"><span class="punkt${f.da ? ' da' : ''}"></span><span class="wer"><b>${esc(f.name)}</b><small>${tx('Wertung {0}', f.wertung)} · ${f.status === 'anfrage' ? tx('möchte dein Freund sein') : f.status === 'gefragt' ? tx('Anfrage geschickt') : f.da ? tx('gerade da') : zuletztText(f.zuletzt)}${bilanzText(f.id)}</small></span>` +
+  el.innerHTML = l.length ? l.map(f => `<div class="ofreund"><span class="punkt${f.da ? ' da' : ''}"></span><span class="wer" data-spieler="${f.id}"><b>${esc(f.name)}</b><small>${tx('Wertung {0}', f.wertung)} · ${f.status === 'anfrage' ? tx('möchte dein Freund sein') : f.status === 'gefragt' ? tx('Anfrage geschickt') : f.da ? tx('gerade da') : zuletztText(f.zuletzt)}${bilanzText(f.id)}</small></span>` +
     (f.status === 'anfrage' ? `<button class="gold" data-ja="${f.id}">${tx('Annehmen')}</button><button class="wahl" data-nein="${f.id}">${tx('Nein')}</button>` : f.status === 'ja' ? `<button class="gold" data-fordern="${f.id}">${tx('Herausfordern')}</button>` : '') + '</div>').join('')
     : `<p class="oleer">${tx('Noch keine Freunde. Füge jemanden hinzu oder schick deinen Einladungslink.')}</p>`;
   el.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return;
@@ -2222,7 +2227,7 @@ function zeigeSuche(el) { el.innerHTML = `<div class="okarte"><h3>${tx('Freund h
   $('oAbbr').onclick = () => zeigeOnline('profil'); $('oLink2').onclick = teileEinladung; let uhr = 0, nr = 0;
   $('oSuche').oninput = () => { clearTimeout(uhr); uhr = setTimeout(async () => { const q = $('oSuche').value.trim(), mein = ++nr; if (q.length < 2) return $('oTreffer').innerHTML = '';
     try { const o = await rufe('suche?name=' + encodeURIComponent(q)); if (mein !== nr) return; const schon = new Set((O.freunde || []).map(f => f.id));
-      $('oTreffer').innerHTML = o.liste.length ? o.liste.map(n => `<div class="ofreund"><span class="wer"><b>${esc(n.name)}</b><small>${tx('Wertung {0}', n.wertung)}</small></span>${schon.has(n.id) ? `<small>${tx('schon dabei')}</small>` : `<button class="gold" data-name="${esc(n.name)}">${tx('Anfrage senden')}</button>`}</div>`).join('') : `<p class="oleer">${tx('Niemand gefunden.')}</p>`; } catch {} }, 300); };
+      $('oTreffer').innerHTML = o.liste.length ? o.liste.map(n => `<div class="ofreund"><span class="wer" data-spieler="${n.id}"><b>${esc(n.name)}</b><small>${tx('Wertung {0}', n.wertung)}</small></span>${schon.has(n.id) ? `<small>${tx('schon dabei')}</small>` : `<button class="gold" data-name="${esc(n.name)}">${tx('Anfrage senden')}</button>`}</div>`).join('') : `<p class="oleer">${tx('Niemand gefunden.')}</p>`; } catch {} }, 300); };
   $('oTreffer').onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; b.disabled = true;
     try { const o = await rufe('freund', { name: b.dataset.name }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', o.freund.name) : tx('Anfrage an {0} geschickt', o.freund.name), 3000); ladeFreunde(); b.replaceWith(Object.assign(document.createElement('small'), { textContent: tx(o.status === 'ja' ? 'schon dabei' : 'Anfrage geschickt') })); }
     catch (e) { b.disabled = false; toast(e.message === 'gesperrt' ? tx('Das geht leider nicht.') : fehlerText(e)); } }; }
@@ -2268,7 +2273,7 @@ function zeigeRang() { const el = $('oRang'); if (!el) return; O.rangArt = O.ran
   $('oRangReiter').onclick = ev => { const b = ev.target.closest('button'); if (b && b.dataset.r !== O.rangArt) { O.rangArt = b.dataset.r; O.rang = null; zeigeRang(); ladeRang(); } };
   if (O.rangArt === 'woche') return zeigeWoche(el);
   const r = O.rang; if (!r || r.art !== O.rangArt) { el.innerHTML = `<p class="oleer">${tx('Lädt …')}</p>`; return; } const ich = meineId();
-  let h = r.liste.map((n, i) => `<div class="orang${n.id === ich ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer">${esc(n.name)}</span><span class="zahl">${n.wertung}</span></div>`).join('');
+  let h = r.liste.map((n, i) => `<div class="orang${n.id === ich ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer" data-spieler="${n.id}">${esc(n.name)}</span><span class="zahl">${n.wertung}</span></div>`).join('');
   if (r.art === 'alle') h += `<p class="oleer" style="margin-top:6px">${r.platz ? (r.liste.some(n => n.id === ich) ? tx('Du bist auf Platz {0}.', r.platz) : tx('Dein Platz: {0}', r.platz)) : tx('Spiel eine Online-Partie, dann bist du in der Rangliste.')}</p>`;
   else if (r.liste.length < 2) h += `<p class="oleer" style="margin-top:6px">${tx('Füge Freunde hinzu, um dich mit ihnen zu vergleichen.')}</p>`;
   el.innerHTML = h || `<p class="oleer">${tx('Noch niemand in der Rangliste.')}</p>`; }
@@ -2375,6 +2380,48 @@ async function fernNachricht(id) { const vorher = (FS.liste || []).find(x => x.i
   else if (vorher && vorher.status === 'offen' && p.status === 'läuft') toast(tx('{0} hat Fernschach angenommen.', fernGegner(p).name), 3000);
   else if (vorher && p.status === 'läuft' && p.züge.length > vorher.züge.length && fernDran(p)) toast(tx('{0} hat gezogen – du bist dran.', fernGegner(p).name), 3000); }
 
+/* ---------- Spielerprofil: Tipp auf einen Namen (Freunde, Rangliste, Woche, Turnier, Suche) ---------- */
+// Namen mit data-spieler="ID" öffnen das Profil; die Seite merkt sich, wohin „Zurück“ führt
+function öffneSpieler(id, zurück) { if (!id) return; O.spielerId = +id; O.spielerZurück = zurück || (O.ansicht === 'spieler' ? O.spielerZurück : O.ansicht) || 'profil'; O.spielerDaten = null; zeigeOnline('spieler'); }
+$('oInhalt').addEventListener('click', ev => { const s = ev.target.closest('[data-spieler]'); if (!s || ev.target.closest('button:not([data-spieler])')) return; ev.stopPropagation(); öffneSpieler(s.dataset.spieler); }, true);
+async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten && O.spielerDaten.spieler.id === id ? O.spielerDaten : null;
+  if (!d) { el.innerHTML = `<div class="okarte" id="spSeite"><p class="oleer">${tx('Lädt …')}</p></div>`;
+    try { d = O.spielerDaten = await rufe('spieler/' + id); } catch (e) { toast(e.message === 'unbekannt' ? tx('Diesen Spieler gibt es nicht mehr.') : fehlerText(e)); return zeigeOnline(O.spielerZurück || 'profil'); } if (O.ansicht !== 'spieler' || O.spielerId !== id) return; }
+  const s = d.spieler, ich = id === meineId(), b = d.bilanz, nb = b.sieg + b.remis + b.niederlage, seit = new Date(s.erstellt).toLocaleDateString(SPR, { month: 'long', year: 'numeric' });
+  let knöpfe = '';
+  if (!ich) { if (d.freund === 'ja') knöpfe += `<button class="gold" id="spFordern">${tx('Herausfordern')}</button>`;
+    else if (d.freund === 'anfrage') knöpfe += `<button class="gold" id="spJa">${tx('Freundschaft annehmen')}</button>`;
+    else if (d.freund === 'gefragt') knöpfe += `<p class="oleer">${tx('Anfrage geschickt')}</p>`;
+    else knöpfe += `<button class="gold" id="spFreund">${tx('Freund hinzufügen')}</button>`; }
+  const erf = ERFOLGE.filter(e => d.erfolge.includes(e[0]));
+  el.innerHTML = `<div class="okarte" id="spSeite"><div class="kkarte rang sp"><canvas class="oFigur" id="spBild" width="184" height="184"></canvas><div class="ktext"><b>${esc(s.name)}</b><small>${tx('Wertung {0}', s.wertung)} · ${tx('{0} Online-Partien', s.partien)}</small><small>${tx('Dabei seit {0}', seit)}${ich ? '' : ' · ' + zuletztText(s.zuletzt)}</small>${d.woche ? `<small>${tx('Diese Woche: {0} Punkte', d.woche)}</small>` : ''}</div></div>
+    ${knöpfe ? `<div class="ozwei">${knöpfe}</div>` : ''}
+    <div class="ktitel"><span>${tx('Wertungsverlauf')}</span></div>${d.verlauf.length >= 2 ? `<canvas id="spKurve" width="680" height="240"></canvas>` : `<p class="oleer">${tx('Noch keine gewertete Online-Partie.')}</p>`}
+    ${!ich && nb ? `<div class="ktitel"><span>${tx('Gegen dich')}</span></div><p>${tx('Bilanz: {0} Siege · {1} Remis · {2} Niederlagen', b.sieg, b.remis, b.niederlage)}</p>` : ''}
+    <div class="ktitel"><span>${tx('Erfolge ({0} von {1})', erf.length, ERFOLGE.length)}</span></div>${erf.length ? `<div class="sperf">${erf.map(e => `<span title="${esc(tx(e[2]))}">${e[1]}<small>${esc(tx(e[2]))}</small></span>`).join('')}</div>` : `<p class="oleer">${tx('Noch keine Erfolge.')}</p>`}
+    <div class="ktitel"><span>${tx('Letzte Online-Partien')}</span></div><div id="spPartien">${d.partien.length ? d.partien.map((p, i) => { const weiß = p.weiss === id, geg = weiß ? p.sname : p.wname, e = p.sieger < 0 ? 'r' : (p.sieger === 0) === weiß ? 's' : 'n', dd = weiß ? p.dw : p.ds;
+      return `<button class="opartie" data-i="${i}"><span class="wer">${tx('gegen {0}', esc(geg))}<small>${new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short' })} · ${zeitText(p.zeit)}</small></span><span class="erg ${e}">${tx(e === 's' ? 'Sieg' : e === 'n' ? 'Niederlage' : 'Remis')}<small>${dd > 0 ? '+' : ''}${dd}</small></span></button>`; }).join('') : `<p class="oleer">${tx('Noch keine Online-Partie gespielt.')}</p>`}</div>
+    ${ich ? '' : `<button class="holz klein" id="spSperren">${tx(O.spSperrenBald ? 'Wirklich blockieren?' : 'Blockieren')}</button>`}
+    <button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>`;
+  try { $('spBild').getContext('2d').drawImage(figurBild(s.figur || 2, 150), 17, 12, 150, 150); } catch {}
+  if ($('spKurve')) maleKurve($('spKurve'), d.verlauf.map(x => x.w));
+  $('oAbbr').onclick = () => zeigeOnline(O.spielerZurück || 'profil');
+  $('spPartien').onclick = ev => { const x = ev.target.closest('.opartie'); if (!x) return; const p = d.partien[+x.dataset.i], mit = p.weiss === meineId() || p.schwarz === meineId(); zeigeOnlinePartie(mit ? p : { ...p, fremd: true }); };
+  if ($('spFordern')) $('spFordern').onclick = () => { O.gegner = (O.freunde || []).find(f => f.id === id) || s; zeigeOnline('fordern'); };
+  const freund = async tun => { try { const o = await rufe('freund', { id, tun }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', s.name) : tx('Anfrage an {0} geschickt', s.name), 3000); ladeFreunde(); O.spielerDaten = null; zeigeSpieler(el); } catch (e) { toast(e.message === 'gesperrt' ? tx('Das geht leider nicht.') : fehlerText(e)); } };
+  if ($('spFreund')) $('spFreund').onclick = () => freund(''); if ($('spJa')) $('spJa').onclick = () => freund('');
+  if ($('spSperren')) $('spSperren').onclick = async () => { if (!O.spSperrenBald) { O.spSperrenBald = true; zeigeSpieler(el); setTimeout(() => { O.spSperrenBald = false; }, 4000); return; } O.spSperrenBald = false;
+    try { await rufe('sperren', { id }); toast(tx('{0} ist blockiert: keine Einladungen, keine gemeinsame Gegnersuche, kein Chat mehr.', s.name), 4000); ladeFreunde(); zeigeOnline(O.spielerZurück || 'profil'); } catch (e) { toast(fehlerText(e)); } }; }
+// Wertungskurve: eigene kleine Zeichnung (Linie + Fläche, höchster und tiefster Wert)
+function maleKurve(cv, l) { const c = cv.getContext('2d'), W = cv.width, H = cv.height, r = 26, lo = Math.min(...l), hi = Math.max(...l), sp = Math.max(20, hi - lo), unten = lo - sp * .15, oben = hi + sp * .15;
+  const x = i => r + (W - 2 * r) * i / (l.length - 1), y = v => H - r - (H - 2 * r) * (v - unten) / (oben - unten), farbe = CSSV('--gold') || '#F59E0B';
+  c.clearRect(0, 0, W, H); c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 2; for (const v of [lo, hi]) { c.beginPath(); c.moveTo(r, y(v)); c.lineTo(W - r, y(v)); c.stroke(); }
+  const g = c.createLinearGradient(0, r, 0, H); g.addColorStop(0, 'rgba(245,158,11,.35)'); g.addColorStop(1, 'rgba(245,158,11,0)');
+  c.beginPath(); l.forEach((v, i) => i ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v))); c.lineTo(x(l.length - 1), H - r); c.lineTo(x(0), H - r); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); l.forEach((v, i) => i ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v))); c.strokeStyle = farbe; c.lineWidth = 5; c.lineJoin = 'round'; c.stroke();
+  c.fillStyle = farbe; c.beginPath(); c.arc(x(l.length - 1), y(l[l.length - 1]), 8, 0, 7); c.fill();
+  c.font = '600 22px Nunito, sans-serif'; c.fillStyle = CSSV('--leise') || '#94A3B8'; c.textAlign = 'left'; c.fillText(hi, r, y(hi) - 8); if (hi !== lo) c.fillText(lo, r, y(lo) + 26); }
+
 /* ---------- Turniere unter Freunden: jeder gegen jeden als Fernschach, 3–8 Spieler ---------- */
 // TU.liste = meine Turniere vom Server (mit Spielern, Partien und Tabelle); TU.id = das gerade offene Turnier
 const TU = { liste: null, id: null, neu: null };
@@ -2419,7 +2466,7 @@ async function zeigeTurnier(el) { let t = turnierVon(TU.id);
   let h = `<div class="okarte" id="tuSeite"><h3>🏆 ${esc(t.name)}</h3><p>${tx('Von {0}', esc(t.ersteller.name))} · ${tx('{0} pro Zug', tageText(t.tage))} · ${tx('{0} Spieler', t.status === 'offen' ? t.spieler.length : t.tabelle.length)}</p>`;
   if (t.status === 'offen') {
     h += `<p>${tx('Jeder spielt gegen jeden, als Fernschach. Los geht es, wenn mindestens 3 Spieler zugesagt haben und {0} das Turnier startet.', esc(t.ersteller.name))}</p>`
-      + t.spieler.map(s => `<div class="orang${s.id === meineId() ? ' ich' : ''}"><span class="nr">${s.status === 'ja' ? '✓' : '…'}</span><span class="wer">${esc(s.name)}</span><span class="zahl"><small>${tx(s.status === 'ja' ? 'dabei' : 'eingeladen')}</small></span></div>`).join('');
+      + t.spieler.map(s => `<div class="orang${s.id === meineId() ? ' ich' : ''}"><span class="nr">${s.status === 'ja' ? '✓' : '…'}</span><span class="wer" data-spieler="${s.id}">${esc(s.name)}</span><span class="zahl"><small>${tx(s.status === 'ja' ? 'dabei' : 'eingeladen')}</small></span></div>`).join('');
     if (ich.status === 'eingeladen') h += `<div class="ozwei"><button class="gold" id="tuJa">${tx('Mitspielen')}</button><button class="holz klein" id="tuNein">${tx('Ablehnen')}</button></div>`;
     else if (meinT) h += `<button class="gold" id="tuStart"${zu < 3 ? ' disabled' : ''}>${tx('Turnier starten')}</button>${zu < 3 ? `<p class="oleer">${tx('Noch {0} Zusagen nötig.', 3 - zu)}</p>` : t.spieler.length > zu ? `<p class="oleer">${tx('Wer noch nicht zugesagt hat, ist beim Start nicht dabei.')}</p>` : ''}<button class="holz klein" id="tuWeg">${tx(TU.wegBald ? 'Wirklich absagen?' : 'Turnier absagen')}</button>`;
     else h += `<p class="oleer">${tx('Du bist dabei. Warte, bis {0} das Turnier startet.', esc(t.ersteller.name))}</p>`;
@@ -2427,7 +2474,7 @@ async function zeigeTurnier(el) { let t = turnierVon(TU.id);
     if (t.status === 'ende') h += `<p class="tusieger">${tx('Sieger: {0}', esc(t.tabelle[0]?.name || '?'))} 🏆</p>`;
     else { const offen = t.partien.filter(p => p.status !== 'ende').length; h += `<p class="oleer">${tx('Noch {0} von {1} Partien offen.', offen, t.partien.length)}</p>`; }
     h += `<div class="orang tukopf"><span class="nr"></span><span class="wer"></span><span class="tuzahlen"><small>${tx('S')}</small><small>${tx('R')}</small><small>${tx('N')}</small></span><span class="zahl"><small>${tx('Punkte')}</small></span></div>`
-      + t.tabelle.map((x, i) => `<div class="orang${x.id === meineId() ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer">${esc(x.name)}</span><span class="tuzahlen"><small>${x.siege}</small><small>${x.remis}</small><small>${x.nieder}</small></span><span class="zahl">${punkteText(x.punkte)}</span></div>`).join('')
+      + t.tabelle.map((x, i) => `<div class="orang${x.id === meineId() ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer" data-spieler="${x.id}">${esc(x.name)}</span><span class="tuzahlen"><small>${x.siege}</small><small>${x.remis}</small><small>${x.nieder}</small></span><span class="zahl">${punkteText(x.punkte)}</span></div>`).join('')
       + `<p class="oklein">${tx('S = Siege, R = Remis, N = Niederlagen. Bei gleichen Punkten zählen die Siege, dann das direkte Duell.')}</p>`;
   }
   h += `<button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>`;
@@ -2468,7 +2515,7 @@ function zeigeWoche(el) { const w = W.daten, art = O.wocheArt || 'freunde';
   else { const tage = Math.max(1, Math.ceil((w.bis - Date.now()) / 864e5)), ich = meineId();
     if (w.letzte) h += `<p class="tusieger klein">${tx('Sieger letzte Woche: {0}', esc(w.letzte.name))} 🏆</p>`;
     h += `<p class="oleer">${tx(tage === 1 ? 'Noch 1 Tag' : 'Noch {0} Tage', tage)} · ${tx('Montags geht es von vorn los.')}</p>`;
-    h += w.liste.length ? w.liste.map((n, i) => `<div class="orang${n.id === ich ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer">${esc(n.name)}<small>${wocheDetail(n)}</small></span><span class="zahl">${n.punkte}</span></div>`).join('')
+    h += w.liste.length ? w.liste.map((n, i) => `<div class="orang${n.id === ich ? ' ich' : ''}"><span class="nr">${i + 1}.</span><span class="wer" data-spieler="${n.id}">${esc(n.name)}<small>${wocheDetail(n)}</small></span><span class="zahl">${n.punkte}</span></div>`).join('')
       : `<p class="oleer">${tx('Diese Woche hat noch niemand Punkte.')}</p>`;
     h += `<p class="oleer" style="margin-top:6px">${w.ich.punkte ? tx('Deine Punkte: {0}', w.ich.punkte) + (w.platz ? ' · ' + tx('Platz {0} von allen', w.platz) : '') : tx('Du hast diese Woche noch keine Punkte.')}</p>`
       + `<p class="oklein">${tx('Punkte: Tages-Aufgabe gelöst 3 (einmal pro Tag) · bestes Ergebnis bei „Aufgaben auf Zeit“ · Sieg in einer Online- oder Fernpartie 2.')}</p>`;
