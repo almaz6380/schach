@@ -96,7 +96,9 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok(m2 && m2.text === n + 'a te défie pour une partie', 'Einladung: Benachrichtigung in der Sprache des Empfängers (Französisch)');
     const lb = await ws('/ws', b.schlüssel); await warte(lb, 'hallo'); la.send(JSON.stringify({ art: 'einladen', an: b.ich.id, zeit: '3+2', farbe: 0 })); await warte(lb, 'einladung');
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'kein Push, solange der Empfänger in der App ist');
-    for (const w of [la, lb, lc]) w.close();
+    for (const w of [la, lb, lc]) w.close(); await new Promise(r => setTimeout(r, 500)); await api('test/push');
+    await api('duell/neu', { an: b.ich.id }, a.schlüssel); const l3 = (await api('test/push'))[1].liste.filter(x => x.endpoint === ep), m3 = l3.length === 1 && await entschlüssele(l3[0].body).catch(() => null);
+    ok(m3 && m3.text === n + 'a te défie en duel de problèmes' && /^\.\/#duell=/.test(m3.url), 'Rätsel-Duell: Benachrichtigung an den Freund (Französisch, Link zum Duell)');
     ok((await api('push', { endpoint: ep }, b.schlüssel, 'DELETE'))[0] === 200, 'Benachrichtigungen ausschalten'); await api('test/push'); await api('freund', { name: n + 'b' }, (await neuKonto(n + 'd')).schlüssel);
     ok(!(await api('test/push'))[1].liste.some(x => x.endpoint === ep), 'ausgeschaltet: keine Benachrichtigung mehr');
     await api('konto', { geheim: g }, c.schlüssel, 'DELETE'); const [, dd] = await api('anmelden', { wer: n + 'd', geheim: g }); await api('konto', { geheim: g }, dd.schlüssel, 'DELETE');
@@ -189,6 +191,23 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     const [, fq] = await api('fern/neu', { an: b.ich.id, tage: 1, vname: 'quatsch' }, a.schlüssel); ok(fq.partie.vname === 'normal', 'Varianten: unbekannte Variante wird Normal-Schach'); await api('fern/aufgeben', { id: fq.partie.id }, a.schlüssel);
     const fz = (await api('fern/aufgeben', { id: fp.id }, b.schlüssel))[1].partie; ok(fz.status === 'ende' && fz.sieger === 0 && fz.dw === 0 && fz.ds === 0, 'Varianten: Fernpartie 960 beendet, ungewertet');
   } catch (x) { ok(false, 'Varianten: ' + x.message); }
+  // Rätsel-Duell: nur unter Freunden, gleicher Seed für beide, Ergebnis 0–40 je einmal, Sieger zählt für die Woche, Ablauf nach 48 Stunden
+  try {
+    const [d0, dn] = await api('duell/neu', { an: b.ich.id }, a.schlüssel), du = dn.duell;
+    ok(d0 === 200 && du.seed > 0 && du.status === 'offen' && du.an.id === b.ich.id, 'Rätsel-Duell: angelegt, Seed vom Server');
+    ok((await api('duell', null, b.schlüssel))[1].liste.some(x => x.id === du.id && x.seed === du.seed), 'Rätsel-Duell: Freund sieht es mit demselben Seed');
+    const fr = await neuKonto(n + 'q'); ok((await api('duell/neu', { an: fr.ich.id }, a.schlüssel))[0] === 403, 'Rätsel-Duell: nur mit Freunden');
+    ok((await api('duell/ergebnis', { id: du.id, wert: 41 }, a.schlüssel))[0] === 400 && (await api('duell/ergebnis', { id: du.id, wert: -1 }, a.schlüssel))[0] === 400 && (await api('duell/ergebnis', { id: du.id, wert: 3 }, fr.schlüssel))[0] === 404, 'Rätsel-Duell: Ergebnis nur 0–40, Fremde dürfen nicht melden');
+    const sg0 = (await api('woche', null, b.schlüssel))[1].ich.siege, [e1, e1o] = await api('duell/ergebnis', { id: du.id, wert: 5 }, a.schlüssel);
+    ok(e1 === 200 && e1o.duell.status === 'offen' && (await api('duell/ergebnis', { id: du.id, wert: 9 }, a.schlüssel))[0] === 409, 'Rätsel-Duell: jeder meldet nur einmal');
+    const [, e2] = await api('duell/ergebnis', { id: du.id, wert: 7 }, b.schlüssel);
+    ok(e2.duell.status === 'ende' && e2.duell.sieger === b.ich.id && (await api('woche', null, b.schlüssel))[1].ich.siege === sg0 + 1, 'Rätsel-Duell: 5 : 7 – Sieger steht fest, +1 Sieg für die Woche');
+    const x1 = (await api('duell/neu', { an: b.ich.id }, a.schlüssel))[1].duell, x2 = (await api('duell/neu', { an: b.ich.id }, a.schlüssel))[1].duell; await api('duell/ergebnis', { id: x1.id, wert: 2 }, a.schlüssel);
+    await api('test/frist', { duell: x1.id, erstellt: 1 }); await api('test/frist', { duell: x2.id, erstellt: 1 });
+    const l = (await api('duell', null, a.schlüssel))[1].liste, y1 = l.find(x => x.id === x1.id);
+    ok(y1 && y1.status === 'ende' && y1.sieger === a.ich.id && !l.some(x => x.id === x2.id), 'Rätsel-Duell: nach 48 Stunden gewinnt, wer gespielt hat; ungespielte Duelle verschwinden');
+    await api('konto', { geheim: g }, fr.schlüssel, 'DELETE');
+  } catch (x) { ok(false, 'Rätsel-Duell: ' + x.message); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -245,6 +264,7 @@ async function handys() {
   await pushHandy(b);
   await fernHandys(b, neu);
   await turnierHandys(b, neu);
+  await duellHandys(b, neu);
   ok(!fehlerSeite.length, 'keine Fehler in der Seite ' + fehlerSeite.join(' | ')); await b.close();
 }
 // Etappe 2: Freund per Einladungslink, Herausfordern, Live-Partie bis Matt, Remis, Revanche, Wiederverbinden, Aufgeben
@@ -450,6 +470,37 @@ async function turnierHandys(b, neu) {
 }
 // Benachrichtigungen in der App: Schalter im Profil. Ein simuliertes Handy hat keinen echten Push-Dienst –
 // (und Chromium ohne Fenster sagt bei der Erlaubnis immer Nein) – darum liefert ein Ersatz Erlaubnis und Abo (mit echtem Schlüssel), der Rest (Erlaubnis, Server-Anmeldung, Ausschalten) läuft wie auf dem Handy.
+// Rätsel-Duell in der App: im Profil herausfordern, beide bekommen dieselben Aufgaben, Ergebnis und Sieger
+async function duellHandys(b, neu) {
+  const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oDuelle'); };
+  const mit = (p, pfad, o) => p.evaluate(async ([pfad, o]) => (await fetch(SC.SERVER + '/api/' + pfad, { method: o ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + SC.lager.lies('konto').schlüssel }, body: o ? JSON.stringify(o) : undefined })).json(), [pfad, o]);
+  const löse = async P => { const l = await P.evaluate(() => { const a = SC.P.aufgabe.a, st = SC.Stellung.ausFEN(a.f), o = []; a.l.forEach((z, k) => { if (k % 2 === 0) o.push([SC.zVon(z), st.tippFeld(z), SC.zUmw(z)]); st.ziehe(z); }); return o; });
+    for (const [v, z, u] of l) { await P.waitForFunction(() => SC.P.aufgabe.zu || (!SC.P.denkt && !SC.A.anim && SC.P.st.am === SC.P.farbe), null, { timeout: 30000 }); if (await P.evaluate(() => SC.P.aufgabe.zu)) break;
+      await P.evaluate(([v, z]) => { SC.tippe(v); SC.tippe(z); }, [v, z]); if (u) await P.click(`#umwandlung [data-umw="${u}"]`); }
+    await P.waitForFunction(() => SC.P.zeitLauf && SC.P.zeitLauf.gelöst >= 1, null, { timeout: 30000 }); };
+  const A = await neu(), B = await neu(); await reg(A, 'Ole' + r); await reg(B, 'Pia' + r);
+  ok((await A.textContent('#oDuelle')).includes('Noch kein Rätsel-Duell'), 'Profil: Abschnitt „Rätsel-Duelle“ mit Erklärung');
+  const code = (await mit(A, 'freunde')).einlade; await mit(B, 'freund', { code });
+  await A.waitForSelector(`#oFreunde [data-spieler]`, { timeout: 8000 }); await A.click('#oFreunde [data-spieler]'); await A.waitForSelector('#spDuell', { timeout: 8000 }); await A.click('#spDuell');
+  await A.waitForSelector('#oArt [data-a="duell"].an'); ok((await A.textContent('#oInhalt')).includes('48 Stunden'), 'Spielerprofil → „Rätsel-Duell“: Herausfordern mit Regel'); await bildVon(A, '78-duell-herausfordern'); await A.click('#oLos');
+  await A.waitForSelector('#oDuelle [data-spiel]', { timeout: 8000 }); await B.waitForSelector('#oDuelle [data-spiel]', { timeout: 8000 }); ok(true, 'Freund sieht das Duell sofort');
+  await B.waitForTimeout(1000); await B.$eval('#oDuelle', e => e.scrollIntoView({ block: 'center' })); await bildVon(B, '79-duell-liste');
+  // Ole spielt: löst eine Aufgabe, dann ist die Zeit um
+  await A.click('#oDuelle [data-spiel]'); await A.waitForFunction(() => SC.P.modus === 'aufgabe' && SC.P.zeitLauf && SC.P.zeitLauf.duell, null, { timeout: 8000 });
+  const fa = await A.evaluate(() => SC.P.aufgabe.a.f); ok((await A.textContent('#status')).includes('Rätsel-Duell'), 'Duell läuft: Zeit und gelöste Aufgaben oben'); await A.waitForTimeout(600); await bildVon(A, '80-duell-laeuft');
+  await löse(A); await A.evaluate(() => { SC.P.zeitLauf.bis = performance.now() + 200; }); await A.waitForSelector('#ergebnis.an', { timeout: 10000 });
+  await A.waitForFunction(() => /dran/.test(document.getElementById('ergText').textContent), null, { timeout: 8000 }); ok(true, 'nach 3 Minuten: Ergebnis geschickt, „Jetzt ist Pia dran“');
+  ok((await mit(A, 'duell')).liste[0].vonWert === 1, 'Server hat Oles Ergebnis (1)');
+  // Pia spielt dieselben Aufgaben, löst keine
+  await B.click('#oDuelle [data-spiel]'); await B.waitForFunction(() => SC.P.modus === 'aufgabe' && SC.P.zeitLauf && SC.P.zeitLauf.duell, null, { timeout: 8000 });
+  ok(await B.evaluate(() => SC.P.aufgabe.a.f) === fa, 'beide bekommen dieselbe erste Aufgabe');
+  ok(await B.evaluate(s => JSON.stringify(SC.zeitListe(s)), (await mit(B, 'duell')).liste[0].seed) === await A.evaluate(s => JSON.stringify(SC.zeitListe(s)), (await mit(A, 'duell')).liste[0].seed), 'beide bekommen dieselbe Reihenfolge der Aufgaben');
+  await B.evaluate(() => { SC.P.zeitLauf.bis = performance.now() + 200; }); await B.waitForFunction(() => document.getElementById('ergebnis').classList.contains('an') && /Verloren/.test(document.getElementById('ergTitel').textContent), null, { timeout: 10000 });
+  ok((await B.textContent('#ergText')).includes('0 : 1'), 'Pia: „Verloren“, 0 : 1'); await bildVon(B, '81-duell-ergebnis');
+  await A.waitForFunction(() => SC.lager.lies('erfolge', {}).duell, null, { timeout: 8000 }); ok(true, 'Ole bekommt Bescheid und den Erfolg „Duellant“');
+  await A.click('#eOnline'); await A.waitForFunction(() => document.getElementById('oDuelle') && /Sieg/.test(document.getElementById('oDuelle').textContent), null, { timeout: 8000 });
+  ok((await A.textContent('#oDuelle')).includes('1 : 0'), 'Liste: „Sieg 1 : 0“'); await A.waitForTimeout(1500); await A.$eval('#oDuelle', e => e.scrollIntoView({ block: 'center' })); await bildVon(A, '82-duell-sieg');
+}
 async function pushHandy(b) {
   const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), p256dh = Buffer.from(await crypto.subtle.exportKey('raw', k.publicKey)).toString('base64url');
   const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: 'de-DE' });

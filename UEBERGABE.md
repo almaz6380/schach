@@ -91,6 +91,8 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 
 **Varianten online (10.12. abends):** Einladung (`vname`), `fern/neu` und `turnier/neu` nehmen eine Variante; der Server würfelt den Seed (nur 960, beim Turnier einer für alle Partien) und prüft jeden Zug mit `new Stellung(variante, seed)`. `werte()` rechnet für Varianten keine Elo (dw = ds = 0, `gewertet: false`), zählt aber Partie, Bilanz und Wochen-Sieg. Der Wertungsverlauf im Profil lässt Varianten weg.
 
+**Rätsel-Duell (10.12. spätabends):** Tabelle `duell` (von, an, seed, von_wert, an_wert, status `offen`/`ende`, sieger, -1 = Gleichstand). `duellApi` in `server/worker.js`: GET Liste, `neu` (nur Freunde, max. 10 offen), `ergebnis` (0–40, einmal). `duellUhr` im stündlichen Cron beendet Duelle nach 48 h. In der App spielt `starteZeit({seed})` die feste Liste `zeitListe(seed)`; `duellZeitEnde` meldet das Ergebnis. Abschnitt „Rätsel-Duelle“ auf der Online-Seite, Knopf im Spielerprofil, dritter Reiter beim Herausfordern.
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?

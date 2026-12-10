@@ -1511,6 +1511,7 @@ const ERFOLGE = [
   ['erklär', '🔍', 'Wissbegierig', 'Lass dir eine Partie erklären.'],
   ['clip', '🎬', 'Regisseur', 'Nimm einen Clip deiner Partie auf.'],
   ['turnier', '🏆', 'Turniersieger', 'Gewinne ein Turnier unter Freunden.'],
+  ['duell', '⚔️', 'Duellant', 'Gewinne ein Rätsel-Duell gegen einen Freund.'],
 ];
 let bannerSchlange = [], bannerLäuft = false;
 function erfolg(id) { const e = lager.lies('erfolge', {}); if (e[id] || !ERFOLGE.some(x => x[0] === id)) return; e[id] = datumHeute(); lager.schreib('erfolge', e); bannerSchlange.push(id); if (!bannerLäuft) zeigeBanner(); }
@@ -1589,7 +1590,7 @@ function aktualisiere() {
   zeigeUhr();
   let s = '', klein = '';
   if (P.rück) s = tx('Rückblick');
-  else if (P.modus === 'aufgabe') { const a = P.aufgabe; s = a.zu ? tx(a.gelöst ? 'Gelöst! 🎉' : 'Lösung') : tx(P.farbe ? 'Schwarz zieht – Matt in {0}' : 'Weiß zieht – Matt in {0}', a.rest); klein = a.art === 'archiv' ? tx('Aufgabe {0} von {1}', a.nr + 1, AUFG.length) : a.art === 'zeit' ? tx('Auf Zeit · {0} · {1} gelöst', uhrText(Math.max(0, P.zeitLauf.bis - performance.now()) * TEMPO), P.zeitLauf.gelöst) : tx(a.üben ? 'Tages-Aufgabe · zum Üben' : 'Tages-Aufgabe · ein Versuch'); }
+  else if (P.modus === 'aufgabe') { const a = P.aufgabe; s = a.zu ? tx(a.gelöst ? 'Gelöst! 🎉' : 'Lösung') : tx(P.farbe ? 'Schwarz zieht – Matt in {0}' : 'Weiß zieht – Matt in {0}', a.rest); klein = a.art === 'archiv' ? tx('Aufgabe {0} von {1}', a.nr + 1, AUFG.length) : a.art === 'zeit' ? tx(P.zeitLauf.duell ? 'Rätsel-Duell · {0} · {1} gelöst' : 'Auf Zeit · {0} · {1} gelöst', uhrText(Math.max(0, P.zeitLauf.bis - performance.now()) * TEMPO), P.zeitLauf.gelöst) : tx(a.üben ? 'Tages-Aufgabe · zum Üben' : 'Tages-Aufgabe · ein Versuch'); }
   else if (P.modus === 'schule') { s = tx('Schachschule'); klein = tx('Lektion {0} von {1}', P.lektion.nr + 1, LEKT.length); }
   else if (P.modus === 'eröffnung') { s = tx('Eröffnungstraining'); klein = etrT(P.eröff.o).n; }
   else if (P.modus === 'taktik') { const t = P.taktik; s = t.zu ? tx(t.gelöst ? 'Gelöst! 🎉' : 'Lösung') : tx(P.farbe ? 'Schwarz zieht und gewinnt Material' : 'Weiß zieht und gewinnt Material'); klein = tx('Taktik {0} von {1}', t.nr + 1, TAKTIK.length); }
@@ -2012,7 +2013,7 @@ function zeigePush() { const el = $('oPush'); if (!el) return; const st = pushSt
       <button class="${st === 'an' ? 'holz klein' : 'gold'}" id="oPushKnopf">${tx(st === 'an' ? 'Benachrichtigungen ausschalten' : 'Benachrichtigungen einschalten')}</button>`;
   const b = $('oPushKnopf'); if (b) b.onclick = async () => { b.disabled = true; if (st === 'an') { await pushAus(); toast(tx('Benachrichtigungen aus')); } else toast(tx(await pushAn() ? 'Benachrichtigungen an ✓' : 'Das hat nicht geklappt. Versuch es gleich noch einmal.')); zeigePush(); }; }
 // Tipp auf eine Benachrichtigung, während die App schon offen ist
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.art !== 'push') return; const m = /#fern=([0-9a-f]+)/.exec(e.data.url || ''), t = /#turnier=([0-9a-f]+)/.exec(e.data.url || ''); if (m && KONTO) öffneFern(m[1]); else if (t && KONTO) { TU.liste = null; ladeTurniere(); öffneTurnier(t[1]); } else if (/#online/.test(e.data.url || '')) zeigeOnline('profil'); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.art !== 'push') return; const m = /#fern=([0-9a-f]+)/.exec(e.data.url || ''), t = /#turnier=([0-9a-f]+)/.exec(e.data.url || ''); if (m && KONTO) öffneFern(m[1]); else if (t && KONTO) { TU.liste = null; ladeTurniere(); öffneTurnier(t[1]); } else if (/#online|#duell=/.test(e.data.url || '')) zeigeOnline('profil'); });
 function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich, email: o.email }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); verbindeLobby(); freundPerLink(); pushErneuern(); ladeFern(); ladeTurniere(); wocheSende(); ladeWoche(); }
 
 function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt'); zeichneKonto();
@@ -2097,7 +2098,7 @@ function zeigeEmailForm(el) {
 // Konto-Karte auf der Startseite: angemeldet → Name und Wertung; sonst Konto anlegen / Anmelden / Gast
 function zeichneKonto() { const el = $('kKonto'), pfeil = '<svg class="ik"><use href="#iRechts"/></svg>';
   if (KONTO) { const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, figur: 2 };
-    el.innerHTML = `<button class="kreihe" id="kKontoIch"><canvas id="kKontoBild" width="112" height="112"></canvas><span class="ktext"><small>${tx('Angemeldet als')}</small><b>${esc(ich.name)}</b><small>${tx('Wertung {0}', ich.wertung)} · ${tx('Online spielen')}</small>${KONTO.woche && KONTO.woche.woche === wocheJetzt() && KONTO.woche.platz ? `<small>${tx('Woche: Platz {0}', KONTO.woche.platz)} · ${tx('{0} Punkte', KONTO.woche.punkte)}</small>` : ''}${fernDranZahl() ? `<small class="kdran">${tx(fernDranZahl() === 1 ? 'Du bist dran in 1 Fernpartie' : 'Du bist dran in {0} Fernpartien', fernDranZahl())}</small>` : ''}</span>${pfeil}</button>`;
+    el.innerHTML = `<button class="kreihe" id="kKontoIch"><canvas id="kKontoBild" width="112" height="112"></canvas><span class="ktext"><small>${tx('Angemeldet als')}</small><b>${esc(ich.name)}</b><small>${tx('Wertung {0}', ich.wertung)} · ${tx('Online spielen')}</small>${KONTO.woche && KONTO.woche.woche === wocheJetzt() && KONTO.woche.platz ? `<small>${tx('Woche: Platz {0}', KONTO.woche.platz)} · ${tx('{0} Punkte', KONTO.woche.punkte)}</small>` : ''}${fernDranZahl() ? `<small class="kdran">${tx(fernDranZahl() === 1 ? 'Du bist dran in 1 Fernpartie' : 'Du bist dran in {0} Fernpartien', fernDranZahl())}</small>` : ''}${duellDranZahl() ? `<small class="kdran">⚔️ ${tx('Ein Rätsel-Duell wartet auf dich')}</small>` : ''}</span>${pfeil}</button>`;
     try { $('kKontoBild').getContext('2d').drawImage(figurBild(ich.figur || 2, 90), 11, 8, 90, 90); } catch {}
     $('kKontoIch').onclick = () => zeigeOnline('profil'); return; }
   if (lager.lies('gast', false)) { el.innerHTML = `<button class="kreihe" id="kKontoGast"><span class="ksym"><svg class="ik"><use href="#iPerson"/></svg></span><span class="ktext"><b>${tx('Gast')}</b><small>${tx('Tippe hier, um ein Konto anzulegen oder dich anzumelden.')}</small></span>${pfeil}</button>`;
@@ -2133,6 +2134,7 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
     <div class="ktitel"><span>${tx('Einladungen')}</span></div><div class="okarte" id="oEinl"></div>
     <div class="ktitel"><span>${tx('Fernschach')}</span></div><div class="okarte" id="oFern"></div>
     <div class="ktitel"><span>${tx('Turniere')}</span></div><div class="okarte" id="oTurniere"></div>
+    <div class="ktitel"><span>${tx('Rätsel-Duelle')}</span></div><div class="okarte" id="oDuelle"></div>
     <div class="ktitel"><span>${tx('Freunde')}</span></div><div class="okarte"><div id="oFreunde"><p class="oleer">${tx('Lädt …')}</p></div>
       <div class="ozwei"><button class="holz klein" id="oHinzu">${tx('Freund hinzufügen')}</button><button class="holz klein" id="oLink">${tx('Einladungslink teilen')}</button></div></div>
     <div class="ktitel"><span>${tx('Rangliste')}</span></div><div class="okarte"><div class="oreiter" id="oRangReiter"><button class="wahl" data-r="freunde">${tx('Freunde')}</button><button class="wahl" data-r="alle">${tx('Alle')}</button><button class="wahl" data-r="woche">${tx('Woche')}</button></div><div id="oRang"></div></div>
@@ -2146,7 +2148,7 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
   const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
   cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
   $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeProfil(el); };
-  $('oHinzu').onclick = () => zeigeOnline('suche'); $('oLink').onclick = teileEinladung; zeigeEinladungen(); zeigeFreunde(); ladeFreunde(); verbindeLobby(); zeigeLaufend(); zeigeSuchen(); zeigeRang(); ladeRang(); ladePartien(); zeigePush(); zeigeFern(); ladeFern(); zeigeTurniere(); ladeTurniere();
+  $('oHinzu').onclick = () => zeigeOnline('suche'); $('oLink').onclick = teileEinladung; zeigeEinladungen(); zeigeFreunde(); ladeFreunde(); verbindeLobby(); zeigeLaufend(); zeigeSuchen(); zeigeRang(); ladeRang(); ladePartien(); zeigePush(); zeigeFern(); ladeFern(); zeigeTurniere(); ladeTurniere(); zeigeDuelle(); ladeDuelle();
   $('oPasswort').onclick = () => zeigeOnline('passwort'); $('oEmailNeu').onclick = () => zeigeOnline('email'); if ($('oAdmin')) $('oAdmin').onclick = () => zeigeOnline('admin'); $('oLöschen').onclick = () => zeigeOnline('löschen');
   $('oAbmelden').onclick = async () => { await sichere(); let ep; try { ep = pushGeht() && (await pushAbo(false))?.endpoint; } catch {} try { await rufe('abmelden', ep ? { endpoint: ep } : {}); } catch {} trenneLobby(); KONTO = null; lager.schreib('konto', null); toast(tx('Abgemeldet')); zeigeOnline('anmelden'); }; }
 function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
@@ -2188,6 +2190,7 @@ function lobbyNachricht(m) { const ich = meineId();
   else if (m.art === 'einladung') { L.einl = L.einl.filter(x => x.nr !== m.e.nr).concat([m.e]); ton('schach'); zeigePost(m.e); }
   else if (m.art === 'fern') { fernNachricht(m.id); if ((TU.liste || []).some(t => t.status === 'läuft')) ladeTurniere(); }
   else if (m.art === 'turnier') ladeTurniere();
+  else if (m.art === 'duell') duellNachricht(m.id);
   else if (m.art === 'spielt') ladeFreunde();
   else if (m.art === 'eingeladen') { L.einl = L.einl.filter(x => x.nr !== m.e.nr).concat([m.e]); toast(tx('Einladung geschickt')); }
   else if (m.art === 'abgelehnt') { const e = L.einl.find(x => x.nr === m.nr); L.einl = L.einl.filter(x => x.nr !== m.nr); schließePost(m.nr);
@@ -2244,17 +2247,19 @@ async function teileEinladung() { if (!O.einlade) await ladeFreunde(); if (!O.ei
 { const m = /#freund=([0-9a-f]+)/.exec(location.hash); if (m) { lager.schreib('freundCode', m[1]); history.replaceState(null, '', location.pathname + location.search); } }
 async function freundPerLink() { const code = lager.lies('freundCode', null); if (!code || !KONTO) return; lager.schreib('freundCode', null);
   try { const o = await rufe('freund', { code }); toast(tx('Ihr seid jetzt Freunde: {0}', o.freund.name), 3500); ladeFreunde(); } catch (e) { if (e.message === 'unbekannt' || e.message === 'code') toast(tx('Dieser Einladungslink gilt nicht mehr.')); } }
-function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('profil'); O.zeit = O.zeit || '5'; O.farbe = O.farbe ?? -1; O.art = O.art || 'live'; O.tage = O.tage || 3; O.vname = vOk(O.vname); const fern = O.art === 'fern';
+function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('profil'); O.zeit = O.zeit || '5'; O.farbe = O.farbe ?? -1; O.art = O.art || 'live'; O.tage = O.tage || 3; O.vname = vOk(O.vname); const fern = O.art === 'fern', duell = O.art === 'duell';
   el.innerHTML = `<div class="okarte"><h3>${tx('{0} herausfordern', esc(f.name))}</h3>
-    <div class="oreiter" id="oArt"><button class="wahl${fern ? '' : ' an'}" data-a="live">${tx('Live')}</button><button class="wahl${fern ? ' an' : ''}" data-a="fern">${tx('Fernschach')}</button></div>
-    ${fern ? `<p>${tx('Ihr zieht abwechselnd, wann ihr wollt. Jeder hat {0} für seinen Zug – sonst ist die Partie verloren.', tageText(O.tage))}</p>
+    <div class="oreiter" id="oArt"><button class="wahl${fern ? '' : ' an'}" data-a="live">${tx('Live')}</button><button class="wahl${fern ? ' an' : ''}" data-a="fern">${tx('Fernschach')}</button><button class="wahl${duell ? ' an' : ''}" data-a="duell">${tx('Rätsel-Duell')}</button></div>
+    ${duell ? `<p>${tx('3 Minuten, dieselben Matt-Aufgaben für beide – wer mehr löst, gewinnt. Ihr habt 48 Stunden Zeit.')}</p>` : fern ? `<p>${tx('Ihr zieht abwechselnd, wann ihr wollt. Jeder hat {0} für seinen Zug – sonst ist die Partie verloren.', tageText(O.tage))}</p>
     <label>${tx('Zeit pro Zug')}</label><div class="oreiter" id="oTage">${FERNTAGE.map(t => `<button class="wahl${O.tage === t ? ' an' : ''}" data-tage="${t}">${tageText(t)}</button>`).join('')}</div>`
     : `<p>${f.da ? tx('{0} ist gerade in der App.', esc(f.name)) : tx('{0} ist gerade nicht da. Die Einladung wartet bis zu einem Tag und erscheint beim nächsten Öffnen.', esc(f.name))}</p>
     <label>${tx('Bedenkzeit')}</label><div class="oreiter" id="oZeit">${ZEITEN.map(z => `<button class="wahl${O.zeit === z ? ' an' : ''}" data-z="${z}">${zeitKnopf(z)}</button>`).join('')}</div>`}
-    <label>${tx('Deine Farbe')}</label><div class="oreiter" id="oFarbe">${[[0, 'Weiß'], [-1, 'Zufall'], [1, 'Schwarz']].map(([c, t]) => `<button class="wahl${O.farbe === c ? ' an' : ''}" data-c="${c}">${tx(t)}</button>`).join('')}</div>
-    <label>${tx('Variante')}</label>${vKnöpfe('oVar', O.vname)}
+    ${duell ? '' : `<label>${tx('Deine Farbe')}</label><div class="oreiter" id="oFarbe">${[[0, 'Weiß'], [-1, 'Zufall'], [1, 'Schwarz']].map(([c, t]) => `<button class="wahl${O.farbe === c ? ' an' : ''}" data-c="${c}">${tx(t)}</button>`).join('')}</div>
+    <label>${tx('Variante')}</label>${vKnöpfe('oVar', O.vname)}`}
     <button class="gold" id="oLos">${tx('Einladung schicken')}</button><button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>`;
   $('oArt').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.art = b.dataset.a; zeigeFordern(el); } };
+  if (duell) $('oLos').onclick = async () => { $('oLos').disabled = true; try { await rufe('duell/neu', { an: f.id }); toast(tx('Rätsel-Duell an {0} geschickt – spiel deinen Teil, wann du willst.', f.name), 3500); await ladeDuelle(); zeigeOnline('profil'); } catch (e) { $('oLos').disabled = false; toast(duellFehler(e)); } };
+  if (duell) return $('oAbbr').onclick = () => zeigeOnline('profil');
   if (fern) $('oTage').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.tage = +b.dataset.tage; zeigeFordern(el); } };
   else $('oZeit').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.zeit = b.dataset.z; zeigeFordern(el); } };
   $('oFarbe').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.farbe = +b.dataset.c; zeigeFordern(el); } };
@@ -2402,7 +2407,7 @@ async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten
     else knöpfe += `<button class="gold" id="spFreund">${tx('Freund hinzufügen')}</button>`; }
   const erf = ERFOLGE.filter(e => d.erfolge.includes(e[0]));
   el.innerHTML = `<div class="okarte" id="spSeite"><div class="kkarte rang sp"><canvas class="oFigur" id="spBild" width="184" height="184"></canvas><div class="ktext"><b>${esc(s.name)}</b><small>${tx('Wertung {0}', s.wertung)} · ${tx('{0} Online-Partien', s.partien)}</small><small>${tx('Dabei seit {0}', seit)}${ich ? '' : ' · ' + zuletztText(s.zuletzt)}</small>${d.woche ? `<small>${tx('Diese Woche: {0} Punkte', d.woche)}</small>` : ''}</div></div>
-    ${knöpfe ? `<div class="ozwei">${knöpfe}</div>` : ''}
+    ${knöpfe ? `<div class="ozwei">${knöpfe}</div>` : ''}${!ich && d.freund === 'ja' ? `<button class="holz klein" id="spDuell">⚔️ ${tx('Rätsel-Duell')}</button>` : ''}
     <div class="ktitel"><span>${tx('Wertungsverlauf')}</span></div>${d.verlauf.length >= 2 ? `<canvas id="spKurve" width="680" height="240"></canvas>` : `<p class="oleer">${tx('Noch keine gewertete Online-Partie.')}</p>`}
     ${!ich && nb ? `<div class="ktitel"><span>${tx('Gegen dich')}</span></div><p>${tx('Bilanz: {0} Siege · {1} Remis · {2} Niederlagen', b.sieg, b.remis, b.niederlage)}</p>` : ''}
     <div class="ktitel"><span>${tx('Erfolge ({0} von {1})', erf.length, ERFOLGE.length)}</span></div>${erf.length ? `<div class="sperf">${erf.map(e => `<span title="${esc(tx(e[2]))}">${e[1]}<small>${esc(tx(e[2]))}</small></span>`).join('')}</div>` : `<p class="oleer">${tx('Noch keine Erfolge.')}</p>`}
@@ -2415,6 +2420,7 @@ async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten
   $('oAbbr').onclick = () => zeigeOnline(O.spielerZurück || 'profil');
   $('spPartien').onclick = ev => { const x = ev.target.closest('.opartie'); if (!x) return; const p = d.partien[+x.dataset.i], mit = p.weiss === meineId() || p.schwarz === meineId(); zeigeOnlinePartie(mit ? p : { ...p, fremd: true }); };
   if ($('spSchauen')) $('spSchauen').onclick = () => starteZuschauen(d.spielt);
+  if ($('spDuell')) $('spDuell').onclick = () => { O.gegner = (O.freunde || []).find(f => f.id === id) || s; O.art = 'duell'; zeigeOnline('fordern'); };
   if ($('spFordern')) $('spFordern').onclick = () => { O.gegner = (O.freunde || []).find(f => f.id === id) || s; zeigeOnline('fordern'); };
   const freund = async tun => { try { const o = await rufe('freund', { id, tun }); toast(o.status === 'ja' ? tx('Ihr seid jetzt Freunde: {0}', s.name) : tx('Anfrage an {0} geschickt', s.name), 3000); ladeFreunde(); O.spielerDaten = null; zeigeSpieler(el); } catch (e) { toast(e.message === 'gesperrt' ? tx('Das geht leider nicht.') : fehlerText(e)); } };
   if ($('spFreund')) $('spFreund').onclick = () => freund(''); if ($('spJa')) $('spJa').onclick = () => freund('');
@@ -2620,7 +2626,7 @@ function onlineErgebnis(e) { const ich = e.sieger < 0 ? 0 : e.sieger === P.farbe
   $('ergebnis').classList.add('an'); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !KONTO) return; verbindeLobby(); if (G && !G.zu && (!G.ws || G.ws.readyState > 1)) verbindePartie(); });
 window.addEventListener('online', () => { verbindeLobby(); if (G && !G.zu) verbindePartie(); });
-if (KONTO) { verbindeLobby(); const id = lager.lies('online', null); if (id) starteOnline(id, true); freundPerLink(); ladeFern(); ladeTurniere(); wocheSende(); ladeWoche(); }
+if (KONTO) { verbindeLobby(); const id = lager.lies('online', null); if (id) starteOnline(id, true); freundPerLink(); ladeFern(); ladeTurniere(); ladeDuelle(); wocheSende(); ladeWoche(); }
 else if (lager.lies('freundCode', null)) setTimeout(() => { zeigeOnline('registrieren'); toast(tx('Leg ein Konto an oder melde dich an – dann seid ihr Freunde.'), 4000); }, 300);
 
 $('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => { $('online').classList.remove('an'); zeichneKonto(); if (KONTO) sichere(); };
@@ -2630,18 +2636,60 @@ $('listeZurück').onclick = () => { $('liste').classList.remove('an'); if (P.lis
 for (const f of ['liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
 
 // Aufgaben auf Zeit: 3 Minuten, so viele wie möglich (Matt in 2 zuerst, dann auch Matt in 3)
-function starteZeit() { const seed = +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1; P.zeitLauf = { bis: performance.now() + 180000 / TEMPO, gelöst: 0, rng: mulberry32(seed), fertig: false, zuletzt: -1 }; nächsteZeitAufgabe(); }
-function nächsteZeitAufgabe() { const z = P.zeitLauf; if (!z || z.fertig) return; const pool = AUFG.map((a, i) => i).filter(i => AUFG[i].n <= (z.gelöst < 5 ? 2 : 3) && i !== z.zuletzt);
+function starteZeit(duell) { duell = duell && duell.seed ? duell : null; const seed = duell ? duell.seed : +Q.get('seed') || ((Math.random() * 1e9) | 0) + 1;
+  P.zeitLauf = { bis: performance.now() + 180000 / TEMPO, gelöst: 0, rng: mulberry32(seed), fertig: false, zuletzt: -1, duell, liste: duell ? zeitListe(seed) : null, k: 0 }; nächsteZeitAufgabe(); }
+// Rätsel-Duell: feste Reihenfolge aus dem Seed – beide bekommen genau dieselben Aufgaben, egal wie viele sie lösen
+function zeitListe(seed) { const rng = mulberry32(seed), l = []; let zuletzt = -1;
+  for (let k = 0; k < 60; k++) { const pool = AUFG.map((a, i) => i).filter(i => AUFG[i].n <= (k < 5 ? 2 : 3) && i !== zuletzt); zuletzt = pool[(rng() * pool.length) | 0]; l.push(zuletzt); } return l; }
+function nächsteZeitAufgabe() { const z = P.zeitLauf; if (!z || z.fertig) return; if (z.liste) return starteAufgabe(z.liste[z.k++ % z.liste.length], 'zeit'); const pool = AUFG.map((a, i) => i).filter(i => AUFG[i].n <= (z.gelöst < 5 ? 2 : 3) && i !== z.zuletzt);
   z.zuletzt = pool[(z.rng() * pool.length) | 0]; starteAufgabe(z.zuletzt, 'zeit'); }
 let zeitAnzeige = '';
 function zeitTick() { const z = P.zeitLauf; if (!z || z.fertig || P.modus !== 'aufgabe' || $('menü').classList.contains('an')) return;
   const rest = z.bis - performance.now(); if (rest <= 0) return zeitEnde(); const t = uhrText(rest * TEMPO) + z.gelöst; if (t !== zeitAnzeige) { zeitAnzeige = t; aktualisiere(); } }
-function zeitEnde() { const z = P.zeitLauf; z.fertig = true; P.lauf++; P.denkt = false; P.aufgabe.zu = true; const alt = lager.lies('rekord', 0), neu = z.gelöst > alt; if (neu) lager.schreib('rekord', z.gelöst); if (z.gelöst) wocheMelde('zeit', z.gelöst);
+function zeitEnde() { const z = P.zeitLauf; z.fertig = true; P.lauf++; P.denkt = false; P.aufgabe.zu = true; if (z.duell) return duellZeitEnde(z); const alt = lager.lies('rekord', 0), neu = z.gelöst > alt; if (neu) lager.schreib('rekord', z.gelöst); if (z.gelöst) wocheMelde('zeit', z.gelöst);
   ton(z.gelöst ? 'sieg' : 'ende'); aktualisiere(); $('balken').style.display = 'none';
   $('ergTitel').textContent = tx('Zeit ist um!'); $('ergText').textContent = tx(z.gelöst === 1 ? '1 Aufgabe gelöst.' : '{0} Aufgaben gelöst.', z.gelöst) + ' ' + (neu ? tx('Neuer Rekord! 🎉') : tx('Dein Rekord: {0}.', alt));
   const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); };
   if (z.gelöst) knopf(tx('Ergebnis teilen'), 'gross', () => teile(`♞ ${tx('Schach')} · ${tx('Aufgaben auf Zeit')}\n${tx('{0} Matt-Aufgaben in 3 Minuten gelöst', z.gelöst)} ⏱️`), 'eTeilen');
   knopf(tx('Nochmal'), 'klein', starteZeit, 'eNochmal'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü'); $('ergebnis').classList.add('an'); }
+
+/* ---------- Rätsel-Duell: 3 Minuten Matt-Aufgaben, beide dieselben (Seed vom Server), zeitversetzt innerhalb von 48 Stunden ---------- */
+const DU = { liste: null };
+const duellMein = d => d.von.id === meineId() ? [d.vonWert, d.anWert, d.an] : [d.anWert, d.vonWert, d.von];
+const duellDranZahl = () => (DU.liste || []).filter(d => d.status === 'offen' && duellMein(d)[0] == null).length;
+const duellFehler = e => e.message === 'zuviel' ? tx('Du hast schon 10 offene Rätsel-Duelle. Spiel erst ein paar zu Ende.') : e.message === 'freund' ? tx('Rätsel-Duelle gehen nur mit Freunden.') : e.message === 'status' || e.message === 'schon' ? tx('Dieses Duell ist schon entschieden.') : fehlerText(e);
+async function ladeDuelle() { if (!KONTO) return; try { DU.liste = (await rufe('duell')).liste; } catch { return; }
+  if (DU.liste.some(d => d.status === 'ende' && d.sieger === meineId())) erfolg('duell'); zeigeDuelle(); if (!$('online').classList.contains('an')) zeichneKonto(); }
+async function duellNachricht(id) { const vorher = (DU.liste || []).find(d => d.id === id); await ladeDuelle(); const d = (DU.liste || []).find(x => x.id === id); if (!d) return; const [ich, er, g] = duellMein(d);
+  if (!vorher && d.status === 'offen' && ich == null) toast(tx('{0} fordert dich zum Rätsel-Duell heraus', g.name), 3500);
+  else if (vorher && vorher.status === 'offen' && d.status === 'ende') toast(d.sieger === meineId() ? tx('Rätsel-Duell gewonnen: {0} : {1} gegen {2} 🎉', ich ?? 0, er ?? 0, g.name) : d.sieger > 0 ? tx('Rätsel-Duell verloren: {0} : {1} gegen {2}', ich ?? 0, er ?? 0, g.name) : tx('Rätsel-Duell unentschieden: {0} : {1} gegen {2}', ich ?? 0, er ?? 0, g.name), 4000); }
+function zeigeDuelle() { const el = $('oDuelle'); if (!el) return; const l = DU.liste, datum = t => new Date(t).toLocaleDateString(SPR, { day: 'numeric', month: 'short' });
+  if (!l) { el.innerHTML = `<p class="oleer">${tx('Lädt …')}</p>`; return; }
+  el.innerHTML = (l.length ? l.map(d => { const [ich, er, g] = duellMein(d), titel = tx('Rätsel-Duell gegen {0}', esc(g.name));
+    if (d.status === 'offen') return ich == null
+      ? `<div class="ofern neu"><span class="wer">${titel}<small>${er != null ? tx('{0} hat schon gespielt', esc(g.name)) : tx('noch keiner hat gespielt')} · ${tx('noch {0}', restText(d.bis - Date.now()))}</small></span><button class="gold" data-spiel="${d.id}">${tx('Spielen')}</button></div>`
+      : `<div class="ofern"><span class="wer">${titel}<small>${tx('Du: {0} gelöst', ich)} · ${tx('noch {0}', restText(d.bis - Date.now()))}</small></span><span class="erg">${tx('Wartet auf {0}', esc(g.name))}</span></div>`;
+    const e = d.sieger === meineId() ? 's' : d.sieger > 0 ? 'n' : 'r';
+    return `<div class="opartie"><span class="wer">${titel}<small>${datum(d.ende || d.erstellt)}</small></span><span class="erg ${e}">${tx(e === 's' ? 'Sieg' : e === 'n' ? 'Niederlage' : 'Unentschieden')}<small>${ich ?? '–'} : ${er ?? '–'}</small></span></div>`; }).join('')
+    : `<p class="oleer">${tx('Noch kein Rätsel-Duell. Fordere einen Freund heraus – über „Herausfordern“ oder in seinem Profil.')}</p>`) + `<p class="oklein">${tx('3 Minuten, dieselben Matt-Aufgaben für beide – wer mehr löst, gewinnt. Ihr habt 48 Stunden Zeit.')}</p>`;
+  el.onclick = ev => { const b = ev.target.closest('[data-spiel]'); if (b) starteDuell(b.dataset.spiel); }; }
+function starteDuell(id) { const d = (DU.liste || []).find(x => x.id === id); if (!d || d.status !== 'offen' || duellMein(d)[0] != null) return toast(tx('Dieses Duell ist schon entschieden.'));
+  if (onlineLäuft()) return toast(tx('Erst die eigene Partie beenden.'));
+  for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); toast(tx('Los! 3 Minuten – löse so viele Matt-Aufgaben wie möglich.'), 2500);
+  starteZeit({ id, seed: d.seed, gegner: duellMein(d)[2].name }); }
+async function duellZeitEnde(z) { const n = Math.min(40, z.gelöst); ton(n ? 'sieg' : 'ende'); aktualisiere(); $('balken').style.display = 'none';
+  $('ergTitel').textContent = tx('Zeit ist um!'); $('ergText').textContent = tx(n === 1 ? '1 Aufgabe gelöst.' : '{0} Aufgaben gelöst.', n) + ' ' + tx('Ergebnis wird geschickt …');
+  const k = $('ergKnöpfe'); k.innerHTML = ''; const knopf = (text, klasse, tun, id) => { const b = document.createElement('button'); b.className = 'holz ' + klasse; b.textContent = text; b.id = id; b.onclick = tun; k.appendChild(b); return b; };
+  $('ergebnis').classList.add('an'); const lauf = P.lauf;
+  const schick = async () => { k.innerHTML = ''; let d; try { d = (await rufe('duell/ergebnis', { id: z.duell.id, wert: n })).duell; } catch (e) { if (lauf !== P.lauf) return;
+      $('ergText').textContent = tx(n === 1 ? '1 Aufgabe gelöst.' : '{0} Aufgaben gelöst.', n) + ' ' + (e.message === 'status' || e.message === 'schon' ? tx('Dieses Duell ist schon entschieden.') : tx('Das Ergebnis konnte nicht geschickt werden.'));
+      if (e.message !== 'status' && e.message !== 'schon') knopf(tx('Nochmal senden'), 'gross', schick, 'eSenden'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü'); return; }
+    if (lauf !== P.lauf) return; const i = DU.liste ? DU.liste.findIndex(x => x.id === d.id) : -1; if (i >= 0) DU.liste[i] = d; const [ich, er, g] = duellMein(d);
+    if (d.status === 'ende') { const s = d.sieger === meineId(); if (s) erfolg('duell'); $('ergTitel').textContent = s ? tx('Gewonnen! 🎉') : d.sieger > 0 ? tx('Verloren') : tx('Unentschieden');
+      $('ergText').textContent = tx('Rätsel-Duell gegen {0}: {1} : {2}', g.name, ich, er ?? 0); }
+    else $('ergText').textContent = tx(n === 1 ? '1 Aufgabe gelöst.' : '{0} Aufgaben gelöst.', n) + ' ' + tx('Jetzt ist {0} dran – du bekommst Bescheid, wenn das Duell entschieden ist.', g.name);
+    knopf(tx('Online'), 'gross', () => { zumMenü(); zeigeOnline('profil'); }, 'eOnline'); knopf(tx('Menü'), 'klein', zumMenü, 'eMenü'); };
+  schick(); }
 
 // Schachschule
 function starteLektion(nr) { const L = LEKT[nr], st = Stellung.ausFEN(L.fen);
@@ -2790,12 +2838,13 @@ zeigeStellung(new Stellung(E.vname, 1), null);
 // aus einer Benachrichtigung geöffnet (#online): gleich die Online-Seite zeigen
 if (location.hash === '#online') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => zeigeOnline('profil'), 0); }
 { const m = /^#fern=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneFern(m[1]), 0); } }
+{ if (/^#duell=[0-9a-f]+$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => zeigeOnline('profil'), 0); } }
 { const m = /^#turnier=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneTurnier(m[1]), 0); } }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Glas-Look: liegt eine Seite über dem Brett, wird das Brett (bzw. die Startseite) versteckt, damit nichts durchs Glas schimmert
 { const ebenen = () => { const b = document.body.classList; b.toggle('menüAn', $('menü').classList.contains('an')); b.toggle('seiteAn', !!document.querySelector('.seite.an')); };
   const beob = new MutationObserver(ebenen); for (const el of [$('menü'), ...document.querySelectorAll('.seite')]) beob.observe(el, { attributes: true, attributeFilter: ['class'] }); ebenen(); }
-window.SC = { bereit: true, SERVER, toast, strecke, online: () => G, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
+window.SC = { bereit: true, SERVER, toast, strecke, online: () => G, duelle: () => DU, zeitListe, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };
 if (Q.has('start')) { if (Q.get('variante')) E.vname = Q.get('variante'); if (Q.get('stufe')) E.stufe = +Q.get('stufe'); if (Q.get('modus')) E.modus = Q.get('modus'); if (Q.get('farbe')) E.farbe = Q.get('farbe'); starteAusMenü(false); }

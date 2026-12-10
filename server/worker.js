@@ -48,6 +48,7 @@ const TABELLEN = [
   `CREATE TABLE IF NOT EXISTS turnier_spieler (turnier TEXT NOT NULL, nutzer INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY (turnier, nutzer))`,
   `CREATE INDEX IF NOT EXISTS turnier_n ON turnier_spieler (nutzer)`, `CREATE INDEX IF NOT EXISTS fern_t ON fern (turnier)`,
   // Wochen-Rangliste: woche = ISO-Woche „2026-W50“; tage = Tages-Aufgaben als Bits (Mo = 1 … So = 64); zeit = bestes „Aufgaben auf Zeit“; siege = Online- und Fern-Siege
+  `CREATE TABLE IF NOT EXISTS duell (id TEXT PRIMARY KEY, von INTEGER NOT NULL, an INTEGER NOT NULL, seed INTEGER NOT NULL, von_wert INTEGER, an_wert INTEGER, status TEXT NOT NULL, sieger INTEGER, erstellt INTEGER NOT NULL, ende INTEGER)`,
   `CREATE TABLE IF NOT EXISTS woche (woche TEXT NOT NULL, nutzer INTEGER NOT NULL, tage INTEGER NOT NULL DEFAULT 0, zeit INTEGER NOT NULL DEFAULT 0, siege INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (woche, nutzer))`,
   `CREATE INDEX IF NOT EXISTS partie_w ON partie (weiss, ende)`, `CREATE INDEX IF NOT EXISTS partie_s ON partie (schwarz, ende)`, `CREATE INDEX IF NOT EXISTS nutzer_w ON nutzer (wertung)`
 ];
@@ -101,20 +102,20 @@ const anmeldeAntwort = async (env, n) => antwort({ schlüssel: await neueSitzung
 /* ---------- Benachrichtigungen (Web Push, RFC 8291 + VAPID) ---------- */
 // Der Server verschlüsselt die Nachricht für das Handy und schickt sie an dessen Push-Dienst (Apple, Google, Mozilla).
 const PUSHTEXT = {
-  de: { einladung: '{0} fordert dich zu einer Partie heraus', anfrage: '{0} möchte dein Freund sein', dran: 'Du bist am Zug gegen {0}', frist: 'Nur noch 12 Stunden für deinen Zug gegen {0}', fern: '{0} lädt dich zu Fernschach ein', turnier: 'Turnier „{0}“ beginnt – deine Partien warten', turnierEinl: '{0} lädt dich zu einem Turnier ein' },
-  en: { einladung: '{0} challenges you to a game', anfrage: '{0} wants to be your friend', dran: "It's your move against {0}", frist: 'Only 12 hours left for your move against {0}', fern: '{0} invites you to correspondence chess', turnier: 'Tournament “{0}” has started – your games are waiting', turnierEinl: '{0} invites you to a tournament' },
-  es: { einladung: '{0} te desafía a una partida', anfrage: '{0} quiere ser tu amigo', dran: 'Te toca mover contra {0}', frist: 'Solo quedan 12 horas para tu jugada contra {0}', fern: '{0} te invita a ajedrez por correspondencia', turnier: 'El torneo «{0}» ha empezado: tus partidas te esperan', turnierEinl: '{0} te invita a un torneo' },
-  fr: { einladung: '{0} te défie pour une partie', anfrage: '{0} veut être ton ami', dran: 'À toi de jouer contre {0}', frist: 'Plus que 12 heures pour jouer contre {0}', fern: '{0} t’invite à une partie par correspondance', turnier: 'Le tournoi « {0} » a commencé – tes parties t’attendent', turnierEinl: '{0} t’invite à un tournoi' },
-  it: { einladung: '{0} ti sfida a una partita', anfrage: '{0} vuole essere tuo amico', dran: 'Tocca a te contro {0}', frist: 'Restano solo 12 ore per la tua mossa contro {0}', fern: '{0} ti invita a una partita per corrispondenza', turnier: 'Il torneo «{0}» è iniziato: le tue partite ti aspettano', turnierEinl: '{0} ti invita a un torneo' },
-  pt: { einladung: '{0} desafia você para uma partida', anfrage: '{0} quer ser seu amigo', dran: 'É sua vez contra {0}', frist: 'Só restam 12 horas para sua jogada contra {0}', fern: '{0} convida você para xadrez por correspondência', turnier: 'O torneio “{0}” começou – suas partidas esperam', turnierEinl: '{0} convida você para um torneio' },
-  tr: { einladung: '{0} seni bir oyuna davet ediyor', anfrage: '{0} arkadaşın olmak istiyor', dran: '{0} karşısında sıra sende', frist: '{0} karşısındaki hamlen için sadece 12 saat kaldı', fern: '{0} seni yazışmalı satranca davet ediyor', turnier: '“{0}” turnuvası başladı – oyunların seni bekliyor', turnierEinl: '{0} seni bir turnuvaya davet ediyor' },
-  pl: { einladung: '{0} wyzywa cię na partię', anfrage: '{0} chce być twoim znajomym', dran: 'Twój ruch w partii z {0}', frist: 'Zostało tylko 12 godzin na ruch w partii z {0}', fern: '{0} zaprasza cię na partię korespondencyjną', turnier: 'Turniej „{0}” się zaczął – twoje partie czekają', turnierEinl: '{0} zaprasza cię na turniej' },
-  ru: { einladung: '{0} вызывает тебя на партию', anfrage: '{0} хочет добавить тебя в друзья', dran: 'Твой ход в партии с {0}', frist: 'Осталось всего 12 часов на ход в партии с {0}', fern: '{0} приглашает тебя в шахматы по переписке', turnier: 'Турнир «{0}» начался — твои партии ждут', turnierEinl: '{0} приглашает тебя на турнир' },
-  uk: { einladung: '{0} викликає тебе на партію', anfrage: '{0} хоче додати тебе в друзі', dran: 'Твій хід у партії з {0}', frist: 'Лишилося лише 12 годин на хід у партії з {0}', fern: '{0} запрошує тебе в шахи листуванням', turnier: 'Турнір «{0}» почався — твої партії чекають', turnierEinl: '{0} запрошує тебе на турнір' },
-  zh: { einladung: '{0} 向你发起对局挑战', anfrage: '{0} 想加你为好友', dran: '轮到你对 {0} 走棋了', frist: '你对 {0} 的这步棋只剩 12 小时', fern: '{0} 邀请你下通讯棋', turnier: '比赛“{0}”开始了——你的对局在等你', turnierEinl: '{0} 邀请你参加比赛' },
-  ja: { einladung: '{0}さんが対局を申し込んでいるよ', anfrage: '{0}さんが友だちになりたいって', dran: '{0}さんとの対局、きみの番だよ', frist: '{0}さんとの対局、あと12時間で指してね', fern: '{0}さんが通信チェスに招待しているよ', turnier: '大会「{0}」が始まったよ。対局が待ってるよ', turnierEinl: '{0}さんが大会に招待しているよ' },
-  ar: { einladung: '{0} يتحدّاك في مباراة', anfrage: '{0} يريد أن يكون صديقك', dran: 'دورك في اللعب ضد {0}', frist: 'بقيت 12 ساعة فقط لنقلتك ضد {0}', fern: '{0} يدعوك إلى الشطرنج بالمراسلة', turnier: 'بدأت بطولة «{0}» – مبارياتك بانتظارك', turnierEinl: '{0} يدعوك إلى بطولة' },
-  hi: { einladung: '{0} ने तुम्हें एक बाज़ी के लिए चुनौती दी है', anfrage: '{0} तुम्हारा दोस्त बनना चाहता है', dran: '{0} के ख़िलाफ़ तुम्हारी चाल है', frist: '{0} के ख़िलाफ़ तुम्हारी चाल के लिए सिर्फ़ 12 घंटे बचे हैं', fern: '{0} ने तुम्हें पत्राचार शतरंज के लिए बुलाया है', turnier: 'टूर्नामेंट “{0}” शुरू हो गया – तुम्हारी बाज़ियाँ इंतज़ार कर रही हैं', turnierEinl: '{0} ने तुम्हें एक टूर्नामेंट में बुलाया है' } };
+  de: { einladung: '{0} fordert dich zu einer Partie heraus', anfrage: '{0} möchte dein Freund sein', dran: 'Du bist am Zug gegen {0}', frist: 'Nur noch 12 Stunden für deinen Zug gegen {0}', fern: '{0} lädt dich zu Fernschach ein', turnier: 'Turnier „{0}“ beginnt – deine Partien warten', turnierEinl: '{0} lädt dich zu einem Turnier ein', duell: '{0} fordert dich zum Rätsel-Duell heraus', duellFertig: '{0} hat euer Rätsel-Duell gespielt' },
+  en: { einladung: '{0} challenges you to a game', anfrage: '{0} wants to be your friend', dran: "It's your move against {0}", frist: 'Only 12 hours left for your move against {0}', fern: '{0} invites you to correspondence chess', turnier: 'Tournament “{0}” has started – your games are waiting', turnierEinl: '{0} invites you to a tournament', duell: '{0} challenges you to a puzzle duel', duellFertig: '{0} has played your puzzle duel' },
+  es: { einladung: '{0} te desafía a una partida', anfrage: '{0} quiere ser tu amigo', dran: 'Te toca mover contra {0}', frist: 'Solo quedan 12 horas para tu jugada contra {0}', fern: '{0} te invita a ajedrez por correspondencia', turnier: 'El torneo «{0}» ha empezado: tus partidas te esperan', turnierEinl: '{0} te invita a un torneo', duell: '{0} te reta a un duelo de problemas', duellFertig: '{0} ha jugado vuestro duelo de problemas' },
+  fr: { einladung: '{0} te défie pour une partie', anfrage: '{0} veut être ton ami', dran: 'À toi de jouer contre {0}', frist: 'Plus que 12 heures pour jouer contre {0}', fern: '{0} t’invite à une partie par correspondance', turnier: 'Le tournoi « {0} » a commencé – tes parties t’attendent', turnierEinl: '{0} t’invite à un tournoi', duell: '{0} te défie en duel de problèmes', duellFertig: '{0} a joué votre duel de problèmes' },
+  it: { einladung: '{0} ti sfida a una partita', anfrage: '{0} vuole essere tuo amico', dran: 'Tocca a te contro {0}', frist: 'Restano solo 12 ore per la tua mossa contro {0}', fern: '{0} ti invita a una partita per corrispondenza', turnier: 'Il torneo «{0}» è iniziato: le tue partite ti aspettano', turnierEinl: '{0} ti invita a un torneo', duell: '{0} ti sfida a un duello di problemi', duellFertig: '{0} ha giocato il vostro duello di problemi' },
+  pt: { einladung: '{0} desafia você para uma partida', anfrage: '{0} quer ser seu amigo', dran: 'É sua vez contra {0}', frist: 'Só restam 12 horas para sua jogada contra {0}', fern: '{0} convida você para xadrez por correspondência', turnier: 'O torneio “{0}” começou – suas partidas esperam', turnierEinl: '{0} convida você para um torneio', duell: '{0} desafia você para um duelo de problemas', duellFertig: '{0} jogou o duelo de problemas de vocês' },
+  tr: { einladung: '{0} seni bir oyuna davet ediyor', anfrage: '{0} arkadaşın olmak istiyor', dran: '{0} karşısında sıra sende', frist: '{0} karşısındaki hamlen için sadece 12 saat kaldı', fern: '{0} seni yazışmalı satranca davet ediyor', turnier: '“{0}” turnuvası başladı – oyunların seni bekliyor', turnierEinl: '{0} seni bir turnuvaya davet ediyor', duell: '{0} seni bulmaca düellosuna davet ediyor', duellFertig: '{0} bulmaca düellonuzu oynadı' },
+  pl: { einladung: '{0} wyzywa cię na partię', anfrage: '{0} chce być twoim znajomym', dran: 'Twój ruch w partii z {0}', frist: 'Zostało tylko 12 godzin na ruch w partii z {0}', fern: '{0} zaprasza cię na partię korespondencyjną', turnier: 'Turniej „{0}” się zaczął – twoje partie czekają', turnierEinl: '{0} zaprasza cię na turniej', duell: '{0} wyzywa cię na pojedynek zadań', duellFertig: '{0} rozegrał wasz pojedynek zadań' },
+  ru: { einladung: '{0} вызывает тебя на партию', anfrage: '{0} хочет добавить тебя в друзья', dran: 'Твой ход в партии с {0}', frist: 'Осталось всего 12 часов на ход в партии с {0}', fern: '{0} приглашает тебя в шахматы по переписке', turnier: 'Турнир «{0}» начался — твои партии ждут', turnierEinl: '{0} приглашает тебя на турнир', duell: '{0} вызывает тебя на дуэль задач', duellFertig: '{0} сыграл вашу дуэль задач' },
+  uk: { einladung: '{0} викликає тебе на партію', anfrage: '{0} хоче додати тебе в друзі', dran: 'Твій хід у партії з {0}', frist: 'Лишилося лише 12 годин на хід у партії з {0}', fern: '{0} запрошує тебе в шахи листуванням', turnier: 'Турнір «{0}» почався — твої партії чекають', turnierEinl: '{0} запрошує тебе на турнір', duell: '{0} викликає тебе на дуель задач', duellFertig: '{0} зіграв вашу дуель задач' },
+  zh: { einladung: '{0} 向你发起对局挑战', anfrage: '{0} 想加你为好友', dran: '轮到你对 {0} 走棋了', frist: '你对 {0} 的这步棋只剩 12 小时', fern: '{0} 邀请你下通讯棋', turnier: '比赛“{0}”开始了——你的对局在等你', turnierEinl: '{0} 邀请你参加比赛', duell: '{0} 向你发起谜题对决', duellFertig: '{0} 已完成你们的谜题对决' },
+  ja: { einladung: '{0}さんが対局を申し込んでいるよ', anfrage: '{0}さんが友だちになりたいって', dran: '{0}さんとの対局、きみの番だよ', frist: '{0}さんとの対局、あと12時間で指してね', fern: '{0}さんが通信チェスに招待しているよ', turnier: '大会「{0}」が始まったよ。対局が待ってるよ', turnierEinl: '{0}さんが大会に招待しているよ', duell: '{0}さんがパズル対決を申し込んでいるよ', duellFertig: '{0}さんがパズル対決をプレイしたよ' },
+  ar: { einladung: '{0} يتحدّاك في مباراة', anfrage: '{0} يريد أن يكون صديقك', dran: 'دورك في اللعب ضد {0}', frist: 'بقيت 12 ساعة فقط لنقلتك ضد {0}', fern: '{0} يدعوك إلى الشطرنج بالمراسلة', turnier: 'بدأت بطولة «{0}» – مبارياتك بانتظارك', turnierEinl: '{0} يدعوك إلى بطولة', duell: '{0} يتحداك في مبارزة ألغاز', duellFertig: '{0} لعب مبارزة الألغاز بينكما' },
+  hi: { einladung: '{0} ने तुम्हें एक बाज़ी के लिए चुनौती दी है', anfrage: '{0} तुम्हारा दोस्त बनना चाहता है', dran: '{0} के ख़िलाफ़ तुम्हारी चाल है', frist: '{0} के ख़िलाफ़ तुम्हारी चाल के लिए सिर्फ़ 12 घंटे बचे हैं', fern: '{0} ने तुम्हें पत्राचार शतरंज के लिए बुलाया है', turnier: 'टूर्नामेंट “{0}” शुरू हो गया – तुम्हारी बाज़ियाँ इंतज़ार कर रही हैं', turnierEinl: '{0} ने तुम्हें एक टूर्नामेंट में बुलाया है', duell: '{0} ने तुम्हें पहेली मुक़ाबले की चुनौती दी', duellFertig: '{0} ने तुम्हारा पहेली मुक़ाबला खेल लिया' } };
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const ub64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
 const verbinde = (...l) => { const n = l.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let i = 0; for (const x of l) { o.set(x, i); i += x.length; } return o; };
@@ -159,7 +160,7 @@ async function fernEnde(env, f, sieger, grund) { const r = await werte(env, 'f' 
 async function fernUhr(env) { const db = env.DB, jetzt = Date.now(); await tabellen(db);
   for (const f of (await db.prepare("SELECT * FROM fern WHERE status = 'läuft' AND frist < ?").bind(jetzt).all()).results) { const z = JSON.parse(f.zuege), am = z.length % 2, st = new Stellung(VAR(f.variante), f.seed || 1); for (const x of z) st.ziehe(x);
     const kurz = z.length < 2 && !f.turnier; await fernEnde(env, f, kurz ? -1 : nurKönig(st, am ^ 1) ? -1 : am ^ 1, kurz ? 'abbruch' : 'zeit'); }
-  await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run();
+  await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run(); await duellUhr(env);
   for (const f of (await db.prepare("SELECT f.*, w.name AS wn, s.name AS sn FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE f.status = 'läuft' AND f.erinnert = 0 AND f.frist < ?").bind(jetzt + 12 * 3600000).all()).results) {
     const am = JSON.parse(f.zuege).length % 2; await db.prepare('UPDATE fern SET erinnert = 1 WHERE id = ?').bind(f.id).run();
     await sendePush(env, am ? f.schwarz : f.weiss, 'frist', am ? f.wn : f.sn, './#fern=' + f.id, 'fern' + f.id); } }
@@ -193,6 +194,37 @@ async function fernApi(req, env, was, body, ich) { const db = env.DB, jetzt = Da
     else { await db.prepare('UPDATE fern SET remis = ? WHERE id = ?').bind(farbe, f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
   if (was === 'remisNein') { if (f.remis === (farbe ^ 1)) { await db.prepare('UPDATE fern SET remis = -1 WHERE id = ?').bind(f.id).run(); await fernSag(env, geg, f.id); } return fertig(); }
   if (was === 'aufgeben') { const kurz = züge.length < 2 && !f.turnier; await fernEnde(env, f, kurz ? -1 : farbe ^ 1, kurz ? 'abbruch' : 'aufgabe'); return fertig(); }
+  return fehler('unbekannt', 404); }
+
+/* ---------- Rätsel-Duell: beide lösen 3 Minuten lang dieselben Aufgaben (gleicher Seed), wann sie wollen; 48 Stunden Zeit ---------- */
+const DUELLZEIT = 48 * 3600000;
+async function duellLies(db, wo, ...werte) { const l = (await db.prepare(`SELECT d.*, a.name AS vn, a.figur AS vf, b.name AS an_n, b.figur AS af FROM duell d LEFT JOIN nutzer a ON a.id = d.von LEFT JOIN nutzer b ON b.id = d.an WHERE ${wo}`).bind(...werte).all()).results;
+  return l.map(d => ({ id: d.id, von: { id: d.von, name: d.vn || '?', figur: d.vf || 2 }, an: { id: d.an, name: d.an_n || '?', figur: d.af || 2 }, seed: d.seed, vonWert: d.von_wert, anWert: d.an_wert, status: d.status, sieger: d.sieger, erstellt: d.erstellt, bis: d.erstellt + DUELLZEIT, ende: d.ende })); }
+const duellSag = (env, an, id) => anLobby(env, '/sag', { an, nachricht: { art: 'duell', id } });
+// entschieden: mehr gelöste Aufgaben gewinnt (wer nicht gespielt hat, zählt als −1); Gleichstand → −1
+async function duellEnde(env, d, vw, aw) { const v = vw ?? -1, a = aw ?? -1, sieger = v > a ? d.von : a > v ? d.an : -1;
+  const r = await env.DB.prepare("UPDATE duell SET status = 'ende', sieger = ?, ende = ? WHERE id = ? AND status = 'offen'").bind(sieger, Date.now(), d.id).run();
+  if (r.meta.changes && sieger > 0) await wocheSieg(env.DB, sieger); return sieger; }
+async function duellUhr(env) { const db = env.DB;
+  for (const d of (await db.prepare("SELECT * FROM duell WHERE status = 'offen' AND erstellt < ?").bind(Date.now() - DUELLZEIT).all()).results) {
+    if (d.von_wert === null && d.an_wert === null) { await db.prepare('DELETE FROM duell WHERE id = ?').bind(d.id).run(); continue; }
+    await duellEnde(env, d, d.von_wert, d.an_wert); for (const id of [d.von, d.an]) await duellSag(env, id, d.id); } }
+async function duellApi(req, env, was, body, ich) { const db = env.DB, jetzt = Date.now();
+  if (!was && req.method === 'GET') return antwort({ liste: await duellLies(db, "(d.von = ? OR d.an = ?) AND (d.status = 'offen' OR d.ende > ?) ORDER BY d.status = 'ende', d.erstellt DESC LIMIT 40", ich.id, ich.id, jetzt - 14 * TAG) });
+  if (was === 'neu') { const an = await db.prepare('SELECT * FROM nutzer WHERE id = ?').bind(+body.an || 0).first();
+    if (!an || an.id === ich.id) return fehler('unbekannt', 404); if (!(await befreundet(env, ich.id, an.id)) || await gesperrt(env, ich.id, an.id)) return fehler('freund', 403);
+    if ((await db.prepare("SELECT COUNT(*) AS n FROM duell WHERE (von = ? OR an = ?) AND status = 'offen'").bind(ich.id, ich.id).first()).n >= 10) return fehler('zuviel', 429);
+    const id = zufall(8); await db.prepare("INSERT INTO duell (id, von, an, seed, status, erstellt) VALUES (?, ?, ?, ?, 'offen', ?)").bind(id, ich.id, an.id, 1 + Math.floor(Math.random() * 2e9), jetzt).run();
+    await duellSag(env, an.id, id); if (!(await istDa(env, an.id))) await sendePush(env, an.id, 'duell', ich.name, './#duell=' + id, 'duell' + id);
+    return antwort({ ok: true, duell: (await duellLies(db, 'd.id = ?', id))[0] }); }
+  if (was === 'ergebnis') { const d = await db.prepare('SELECT * FROM duell WHERE id = ?').bind(String(body.id || '')).first(), wert = body.wert;
+    if (!d || (d.von !== ich.id && d.an !== ich.id)) return fehler('unbekannt', 404); if (d.status !== 'offen') return fehler('status', 409);
+    if (!Number.isInteger(wert) || wert < 0 || wert > 40) return fehler('wert');
+    const spalte = d.von === ich.id ? 'von_wert' : 'an_wert', r = await db.prepare(`UPDATE duell SET ${spalte} = ? WHERE id = ? AND ${spalte} IS NULL`).bind(wert, d.id).run();
+    if (!r.meta.changes) return fehler('schon', 409); const geg = d.von === ich.id ? d.an : d.von, vw = d.von === ich.id ? wert : d.von_wert, aw = d.an === ich.id ? wert : d.an_wert;
+    if (vw !== null && aw !== null) await duellEnde(env, d, vw, aw);
+    await duellSag(env, geg, d.id); if (!(await istDa(env, geg))) await sendePush(env, geg, 'duellFertig', ich.name, './#duell=' + d.id, 'duell' + d.id);
+    return antwort({ ok: true, duell: (await duellLies(db, 'd.id = ?', d.id))[0] }); }
   return fehler('unbekannt', 404); }
 
 /* ---------- Turniere unter Freunden: 3–8 Spieler, jeder gegen jeden als Fernschach ---------- */
@@ -309,7 +341,7 @@ async function api(req, env, pfad) {
 
   if (pfad === 'test/push' && env.PUSH_TEST) { await db.prepare('CREATE TABLE IF NOT EXISTS pushtest (endpoint TEXT, body TEXT, vapid TEXT)').run(); const l = (await db.prepare('SELECT * FROM pushtest').all()).results; await db.prepare('DELETE FROM pushtest').run(); return antwort({ liste: l }); }
   // nur für Prüfungen: Frist einer Fernpartie verschieben und die stündliche Prüfung sofort laufen lassen
-  if (pfad === 'test/frist' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { if (body.id) await db.prepare('UPDATE fern SET frist = ? WHERE id = ?').bind(+body.frist || 0, String(body.id)).run(); await fernUhr(env); return antwort({ ok: true }); }
+  if (pfad === 'test/frist' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { if (body.id) await db.prepare('UPDATE fern SET frist = ? WHERE id = ?').bind(+body.frist || 0, String(body.id)).run(); if (body.duell) await db.prepare('UPDATE duell SET erstellt = ? WHERE id = ?').bind(+body.erstellt || 0, String(body.duell)).run(); await fernUhr(env); return antwort({ ok: true }); }
   // nur für Prüfungen (lokal mit MAIL_TEST oder mit dem Test-Schlüssel): Konto zum Admin machen
   if (pfad === 'test/admin' && (env.MAIL_TEST || (env.TEST_SCHLUESSEL && body.test === env.TEST_SCHLUESSEL))) { await db.prepare('UPDATE nutzer SET admin = ? WHERE id = ?').bind(body.an === false ? 0 : 1, +body.id || 0).run(); return antwort({ ok: true }); }
   if (pfad === 'rangliste' && req.method === 'GET' && new URL(req.url).searchParams.get('art') !== 'freunde') {
@@ -340,11 +372,12 @@ async function api(req, env, pfad) {
     return antwort({ ok: true }); }
   if (pfad === 'fern' || pfad.startsWith('fern/')) return fernApi(req, env, pfad.slice(5), body, ich);
   if (pfad === 'turnier' || pfad.startsWith('turnier/')) return turnierApi(req, env, pfad.slice(8), body, ich);
+  if (pfad === 'duell' || pfad.startsWith('duell/')) return duellApi(req, env, pfad.slice(6), body, ich);
   if (pfad === 'woche') return wocheApi(req, env, body, ich);
   if (pfad === 'figur') { if (![1, 2, 3, 4, 5, 6].includes(body.figur)) return fehler('figur'); await db.prepare('UPDATE nutzer SET figur = ? WHERE id = ?').bind(body.figur, ich.id).run(); return antwort({ ok: true }); }
   if (pfad === 'konto' && req.method === 'DELETE') { if (!gleich(await streck(String(body.geheim || ''), ich.salz), ich.hash)) return fehler('falsch', 401);
     const turniere = (await db.prepare('SELECT turnier FROM turnier_spieler WHERE nutzer = ?').bind(ich.id).all()).results.map(x => x.turnier);
-    await db.batch([db.prepare('DELETE FROM turnier_spieler WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM woche WHERE nutzer = ?').bind(ich.id),
+    await db.batch([db.prepare('DELETE FROM turnier_spieler WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM woche WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM duell WHERE von = ? OR an = ?').bind(ich.id, ich.id),
       db.prepare("DELETE FROM turnier_spieler WHERE turnier IN (SELECT id FROM turnier WHERE ersteller = ? AND status = 'offen')").bind(ich.id), db.prepare("DELETE FROM turnier WHERE ersteller = ? AND status = 'offen'").bind(ich.id)]);
     await db.batch([db.prepare('DELETE FROM sitzung WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM freund WHERE a = ? OR b = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM sperre WHERE von = ? OR an = ?').bind(ich.id, ich.id),
       db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM fern WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
