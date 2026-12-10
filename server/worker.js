@@ -176,7 +176,7 @@ async function fernEnde(env, f, sieger, grund) { const r = await werte(env, 'f' 
 async function fernUhr(env) { const db = env.DB, jetzt = Date.now(); await tabellen(db);
   for (const f of (await db.prepare("SELECT * FROM fern WHERE status = 'läuft' AND frist < ?").bind(jetzt).all()).results) { const z = JSON.parse(f.zuege), am = z.length % 2, st = new Stellung(VAR(f.variante), f.seed || 1); for (const x of z) st.ziehe(x);
     const kurz = z.length < 2 && !f.turnier; await fernEnde(env, f, kurz ? -1 : nurKönig(st, am ^ 1) ? -1 : am ^ 1, kurz ? 'abbruch' : 'zeit'); }
-  await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run(); await duellUhr(env); await ligaUhr(env); await vereinUhr(env); await arenaApi(new Request('https://x/'), env, '', {}, { id: 0 }); await db.prepare("DELETE FROM raetsel WHERE status = 'offen' AND erstellt < ?").bind(jetzt - 14 * TAG).run();
+  await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run(); await db.prepare('DELETE FROM meldung WHERE zeit < ?').bind(jetzt - 90 * 86400000).run(); await duellUhr(env); await ligaUhr(env); await vereinUhr(env); await arenaApi(new Request('https://x/'), env, '', {}, { id: 0 }); await db.prepare("DELETE FROM raetsel WHERE status = 'offen' AND erstellt < ?").bind(jetzt - 14 * TAG).run();
   for (const f of (await db.prepare("SELECT f.*, w.name AS wn, s.name AS sn FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE f.status = 'läuft' AND f.erinnert = 0 AND f.frist < ?").bind(jetzt + 12 * 3600000).all()).results) {
     const am = JSON.parse(f.zuege).length % 2; await db.prepare('UPDATE fern SET erinnert = 1 WHERE id = ?').bind(f.id).run();
     await sendePush(env, am ? f.schwarz : f.weiss, 'frist', am ? f.wn : f.sn, './#fern=' + f.id, 'fern' + f.id); } }
@@ -472,7 +472,7 @@ async function api(req, env, pfad) {
 
   // Neues Konto in 2 Schritten: registrieren (schickt Code an die E-Mail) → bestaetigen (legt das Konto an)
   if (pfad === 'registrieren') { const name = String(body.name || '').trim(), email = String(body.email || '').trim().toLowerCase(), geheim = String(body.geheim || '');
-    if (!NAME.test(name)) return fehler('name'); if (!EMAIL.test(email) || email.length > 120) return fehler('email'); if (geheim.length < 32) return fehler('geheim');
+    if (!NAME.test(name)) return fehler('name'); if (!EMAIL.test(email) || email.length > 120) return fehler('email'); if (geheim.length < 32) return fehler('geheim'); if (body.alter !== true) return fehler('alter');
     if (await db.prepare('SELECT 1 FROM nutzer WHERE klein = ?').bind(name.toLowerCase()).first()) return fehler('vergeben', 409);
     if (await db.prepare('SELECT 1 FROM nutzer WHERE email = ?').bind(email).first()) return fehler('emailvergeben', 409);
     const salz = zufall(16);
@@ -554,6 +554,19 @@ async function api(req, env, pfad) {
       db.prepare('DELETE FROM partie WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM meldung WHERE von = ?').bind(ich.id), db.prepare('DELETE FROM mailcode WHERE email = ?').bind(ich.email), db.prepare('DELETE FROM push WHERE nutzer = ?').bind(ich.id), db.prepare('DELETE FROM fern WHERE weiss = ? OR schwarz = ?').bind(ich.id, ich.id), db.prepare('DELETE FROM nutzer WHERE id = ?').bind(ich.id)]);
     for (const t of turniere) await turnierPrüfe(env, t); // ohne seine Partien kann ein Turnier jetzt fertig sein
     await anLobby(env, '/weg', { id: ich.id }); return antwort({ ok: true }); }
+  // Auskunft (Art. 15/20 DSGVO): alle eigenen Daten, ohne Passwort-Prüfwert, Salz und Anmelde-Schlüssel
+  if (pfad === 'meineDaten') { const id = ich.id, alle = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results, { hash, salz, ...konto } = ich;
+    if (konto.sicherung) try { konto.sicherung = JSON.parse(konto.sicherung); } catch {}
+    return antwort({ stand: new Date().toISOString(), konto,
+      freunde: await alle('SELECT f.a, f.b, f.status, f.erstellt, n.name FROM freund f LEFT JOIN nutzer n ON n.id = (CASE WHEN f.a = ? THEN f.b ELSE f.a END) WHERE f.a = ? OR f.b = ?', id, id, id),
+      blockiert: await alle('SELECT s.an, n.name FROM sperre s LEFT JOIN nutzer n ON n.id = s.an WHERE s.von = ?', id),
+      partien: await alle('SELECT * FROM partie WHERE weiss = ? OR schwarz = ? ORDER BY ende', id, id), fernschach: await alle('SELECT * FROM fern WHERE weiss = ? OR schwarz = ?', id, id),
+      turniere: await alle('SELECT t.*, s.status AS mein_status FROM turnier_spieler s JOIN turnier t ON t.id = s.turnier WHERE s.nutzer = ?', id),
+      duelle: await alle('SELECT * FROM duell WHERE von = ? OR an = ?', id, id), raetsel: await alle('SELECT * FROM raetsel WHERE von = ? OR an = ?', id, id),
+      woche: await alle('SELECT * FROM woche WHERE nutzer = ?', id), liga: await alle('SELECT * FROM liga WHERE nutzer = ?', id), ligaWechsel: await alle('SELECT * FROM liga_wechsel WHERE nutzer = ?', id),
+      verein: await alle('SELECT m.seit, v.name, v.ersteller FROM verein_mitglied m JOIN verein v ON v.id = m.verein WHERE m.nutzer = ?', id),
+      vereinChat: await alle('SELECT verein, sticker, text, zeit FROM verein_chat WHERE von = ?', id), arena: await alle('SELECT * FROM arena WHERE nutzer = ?', id),
+      meldungen: await alle('SELECT an, partie, text, zeit FROM meldung WHERE von = ?', id), benachrichtigungen: await alle('SELECT endpoint, sprache, erstellt FROM push WHERE nutzer = ?', id) }); }
   if (pfad === 'sicherung') { if (req.method === 'PUT') { const t = JSON.stringify(body.daten || {}); if (t.length > 200000) return fehler('zu groß', 413); await db.prepare('UPDATE nutzer SET sicherung = ? WHERE id = ?').bind(t, ich.id).run(); return antwort({ ok: true }); }
     return antwort({ sicherung: ich.sicherung ? JSON.parse(ich.sicherung) : null }); }
 

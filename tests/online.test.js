@@ -14,10 +14,11 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
   try { await fetch(S + '/'); } catch { console.log(`  – Server ${S} nicht erreichbar: Server-Prüfungen übersprungen`); return ende(); }
   console.log('Server: ' + S);
   const g = 'x'.repeat(64), n = 'T' + Math.floor(Math.random() * 1e6);
-  const api = async (p, o, t, m) => { if (o && TK) o.test = TK; const r = await fetch(S + '/api/' + p, { method: m || (o ? 'POST' : 'GET'), headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined }); const x = await r.text(); try { return [r.status, JSON.parse(x)]; } catch { return [r.status, {}]; } };
+  const api = async (p, o, t, m) => { if (o && TK) o.test = TK; if (p === 'registrieren' && o && o.alter === undefined) o.alter = true; const r = await fetch(S + '/api/' + p, { method: m || (o ? 'POST' : 'GET'), headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined }); const x = await r.text(); try { return [r.status, JSON.parse(x)]; } catch { return [r.status, {}]; } };
   const mail = x => x.toLowerCase() + '@example.com', neuKonto = async name => { const [, r] = await api('registrieren', { name, email: mail(name), geheim: g }); return (await api('bestaetigen', { email: mail(name), code: r.test }))[1]; };
   const [s0, r0] = await api('registrieren', { name: n + 'a', email: mail(n + 'a'), geheim: g });
   ok(s0 === 200 && /^\d{6}$/.test(r0.test || ''), 'registrieren: Code geht an die E-Mail (Testmodus: Code in der Antwort)');
+  { const [s1, r1] = await api('registrieren', { name: n + 'k', email: mail(n + 'k'), geheim: g, alter: false }); ok(s1 === 400 && r1.fehler === 'alter', 'registrieren: ohne Alters-Bestätigung kein Konto'); }
   ok((await api('registrieren', { name: n + 'z', email: 'keine-mail', geheim: g }))[0] === 400, 'ohne richtige E-Mail kein Konto');
   ok((await api('anmelden', { wer: n + 'a', geheim: g }))[0] === 401, 'vor dem Bestätigen kann man sich nicht anmelden');
   const falsch = String((+r0.test + 1) % 1000000).padStart(6, '0');
@@ -325,6 +326,9 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
   await api('admin/sperren', { id: b.ich.id, an: false }, a.schlüssel); const [es, eo] = await api('anmelden', { wer: n + 'b', geheim: g }); b.schlüssel = eo.schlüssel;
   await api('admin/erledigt', { id: meld && meld.id }, a.schlüssel);
   ok(es === 200 && !(await api('admin/meldungen', null, a.schlüssel))[1].liste.some(x => x.id === (meld && meld.id)), 'entsperrt: Anmelden geht wieder; Meldung erledigt');
+  { const [ds, d] = await api('meineDaten', null, a.schlüssel), t = JSON.stringify(d);
+    ok(ds === 200 && d.konto.name === n + 'a' && /@example\.com$/.test(d.konto.email) && !('hash' in d.konto) && !('salz' in d.konto) && Array.isArray(d.partien) && d.partien.length > 0 && Array.isArray(d.freunde) && !t.includes(mail(n + 'b')), 'Meine Daten: eigenes Konto, Freunde, Partien – ohne Passwort-Prüfwert und ohne fremde E-Mail');
+    ok((await api('meineDaten'))[0] === 401, 'Meine Daten: nur angemeldet'); }
   ok((await api('konto', { geheim: 'y'.repeat(64) }, b.schlüssel, 'DELETE'))[0] === 401, 'Konto löschen nur mit richtigem Passwort');
   await api('konto', { geheim: g2 }, a.schlüssel, 'DELETE'); await api('konto', { geheim: g }, b.schlüssel, 'DELETE');
   ok((await api('ich', null, a.schlüssel))[0] === 401, 'Konto gelöscht: Anmeldung ungültig');
@@ -341,7 +345,9 @@ async function handys() {
   await p.click('#kKontoGast'); ok(await p.isVisible('#oRAn'), 'Gast-Zeile öffnet Anmelden/Registrieren'); await p.click('#oZurück'); await p.click('#tOnline');
   await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
   await p.fill('#oEmail', 'keine-mail'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('E-Mail'), 'falsche E-Mail wird bemerkt');
-  await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); await p.waitForSelector('#oCode'); await bildVon(p, '50-code');
+  await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('Alter') && !(await p.$('#oCode')), 'Registrieren: ohne Häkchen beim Alter geht es nicht');
+  ok(!!(await p.$('.orecht a[href="impressum.html"]')) && !!(await p.$('.orecht a[href="datenschutz.html"]')), 'Registrieren: Links zu Impressum und Datenschutz'); await p.locator('#oAlter').scrollIntoViewIfNeeded(); await bildVon(p, '92-registrieren');
+  await p.check('#oAlter'); await p.click('#oLos'); await p.waitForSelector('#oCode'); await bildVon(p, '50-code');
   ok((await p.textContent('#oInhalt')).includes(mailVon(name)), 'Code-Seite nennt die E-Mail');
   await p.fill('#oCode', '000000'); await p.click('#oLos'); await fehlt(p); ok((await p.textContent('#oFehler')).includes('stimmt nicht'), 'falscher Code wird bemerkt');
   await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); await p.waitForSelector('#oBild'); ok((await p.textContent('#oInhalt')).includes(name), 'Profil zeigt den Namen');
@@ -538,7 +544,7 @@ async function turnierHandys(b, neu) {
   const A = await neu(), B = await neu(); await reg(A, 'Kim' + r); await reg(B, 'Lou' + r);
   const code = (await mit(A, 'freunde')).einlade; await mit(B, 'freund', { code });
   // dritter Spieler nur über die Schnittstelle
-  const api = async (p, o, t) => { if (o && TK) o.test = TK; return (await fetch(S + '/api/' + p, { method: o ? 'POST' : 'GET', headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined })).json(); };
+  const api = async (p, o, t) => { if (o && TK) o.test = TK; if (p === 'registrieren' && o) o.alter = true; return (await fetch(S + '/api/' + p, { method: o ? 'POST' : 'GET', headers: t ? { authorization: 'Bearer ' + t } : {}, body: o ? JSON.stringify(o) : undefined })).json(); };
   const mName = 'Mia' + r, c0 = await api('registrieren', { name: mName, email: mailVon(mName), geheim: 'm'.repeat(64) }), C = await api('bestaetigen', { email: mailVon(mName), code: c0.test }); await api('freund', { code }, C.schlüssel);
   await zuOnline(A); await A.waitForSelector('#oTurnierNeu'); ok((await A.textContent('#oTurniere')).includes('Noch kein Turnier'), 'Profil: Abschnitt „Turniere“ mit Erklärung');
   await A.click('#oTurnierNeu'); await A.waitForSelector('#tuWer .tuwahl'); ok(await A.isDisabled('#oLos'), 'Turnier anlegen: erst ab 2 Freunden möglich');
@@ -697,6 +703,7 @@ const mailVon = name => name.toLowerCase() + '@example.com', bildVon = (p, n) =>
 async function mitCodes(p) { p.codes = [];
   await p.route(/\/api\/(registrieren|vergessen|email|melden)$/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (TK) d.test = TK; const a = await r.fetch({ postData: JSON.stringify(d) }); const o = await a.json().catch(() => ({})); if (o.test) p.codes.push(o.test); await r.fulfill({ response: a, json: o }); }); }
 async function letzterCode(p) { for (let i = 0; i < 100 && !p.codes.length; i++) await new Promise(r => setTimeout(r, 50)); return p.codes.pop() || 'kein Code'; }
-async function regForm(p, name) { await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos');
+async function regForm(p, name) { await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1');
+  await p.check('#oAlter'); await p.click('#oLos');
   await p.waitForSelector('#oCode'); await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); }
 function ende() { console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung'); process.exit(fehler ? 1 : 0); }

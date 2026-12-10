@@ -28,6 +28,8 @@ Lokal: im Ordner `python3 -m http.server 8766` starten und `http://localhost:876
 ## Online
 **Tagesziele und Sammlung:** Jeden Tag gibt es auf der Startseite drei kleine Ziele (z. B. „Löse die Tages-Aufgabe“, „Spiele 2 Partien“). Dafür gibt es Sterne ★, mit denen man in der **Sammlung** neue Bretter und Figuren-Farben freischaltet.
 
+**Datenschutz:** Impressum und Datenschutzerklärung sind in der App verlinkt (Einstellungen, Registrieren, Profil). Im Profil gibt es „Meine Daten herunterladen“ und „Konto löschen“. Übersicht und Checkliste für den Betreiber: `DATENSCHUTZ.md`.
+
 **Eigene Fehler üben:** Fehler aus den eigenen Partien landen nach „Partie erklären“ in einer Übungskiste und kommen nach 1, 3, 7 und 21 Tagen wieder – bis man sie viermal richtig gelöst hat. Auch die Eröffnungslinien kommen zur Wiederholung, und nach einer Linie kann man ab dort gegen den Computer weiterspielen.
 
 **Partie-Zeugnis:** „Partie erklären“ zeigt zuerst ein Zeugnis: Genauigkeit in Prozent, eine Note mit Sternen, wie viele beste Züge, Fehler und grobe Fehler es gab, dazu den besten Moment und den größten Fehler.
