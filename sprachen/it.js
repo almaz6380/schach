@@ -749,6 +749,7 @@ SPRACHEN.it = {
   "spielt gerade": "sta giocando",
   "👁 Zuschauer: {0}": "👁 Spettatori: {0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "I tuoi amici possono guardare le tue partite dal vivo.",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "Le varianti non contano per il punteggio, ma le vittorie contano per la settimana.",
   lektionen: [
     { titel: "La torre", text: "La torre muove in linea retta: avanti, indietro o di lato – quanto vuole, ma non salta i pezzi. Cattura il pedone nero con la torre.", tipp: "La torre in a1 può salire lungo tutta la colonna a.", fertig: "Esatto! Catturare significa muovere sulla casa del pezzo avversario." },
     { titel: "L'alfiere", text: "L'alfiere muove in diagonale, quanto vuole. Resta sempre sulle case del suo colore. Cattura il pedone in h6.", tipp: "Segui la diagonale da c1 verso l'alto a destra.", fertig: "Ottimo! Ogni giocatore ha un alfiere per le case chiare e uno per le scure." },

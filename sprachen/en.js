@@ -749,6 +749,7 @@ SPRACHEN.en = {
   "spielt gerade": "playing now",
   "👁 Zuschauer: {0}": "👁 Spectators: {0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "Your friends can watch your live games.",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "Variants don’t count for your rating – but wins count for the week.",
   lektionen: [
     { titel: "The rook", text: "The rook moves in straight lines: forward, back or sideways – as far as it likes, but it can't jump over pieces. Capture the black pawn with the rook.", tipp: "The rook on a1 can move all the way up the a-file.", fertig: "Exactly! Capturing means moving onto the square of an enemy piece." },
     { titel: "The bishop", text: "The bishop moves diagonally, as far as it likes. It always stays on squares of the same color. Capture the pawn on h6.", tipp: "Follow the diagonal from c1 up to the right.", fertig: "Great! Each player has one bishop for light squares and one for dark squares." },

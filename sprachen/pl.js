@@ -749,6 +749,7 @@ SPRACHEN.pl = {
   "spielt gerade": "teraz gra",
   "👁 Zuschauer: {0}": "👁 Widzowie: {0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "Twoi znajomi mogą oglądać twoje partie na żywo.",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "Warianty nie liczą się do rankingu – ale wygrane liczą się do tygodnia.",
   lektionen: [
     { titel: "Wieża", text: "Wieża porusza się prosto: do przodu, do tyłu albo w bok – tak daleko, jak chce, ale nie przeskakuje bierek. Zbij wieżą czarnego piona.", tipp: "Wieża z a1 może iść w górę całej kolumny a.", fertig: "Właśnie tak! Bicie oznacza: wejść na pole bierki przeciwnika." },
     { titel: "Goniec", text: "Goniec porusza się po skosie, tak daleko, jak chce. Zawsze zostaje przy tym na polach swojego koloru. Zbij piona na h6.", tipp: "Idź po skosie od c1 w prawo do góry.", fertig: "Super! Każdy gracz ma jednego gońca na jasne i jednego na ciemne pola." },

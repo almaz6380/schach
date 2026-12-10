@@ -749,6 +749,7 @@ SPRACHEN.es = {
   "spielt gerade": "jugando ahora",
   "👁 Zuschauer: {0}": "👁 Espectadores: {0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "Tus amigos pueden mirar tus partidas en vivo.",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "Las variantes no cuentan para la puntuación, pero las victorias sí cuentan para la semana.",
   lektionen: [
     { titel: "La torre", text: "La torre se mueve en línea recta: hacia delante, atrás o a los lados – tan lejos como quiera, pero no salta sobre piezas. Captura el peón negro con la torre.", tipp: "La torre de a1 puede subir por toda la columna a.", fertig: "¡Eso es! Capturar significa moverse a la casilla de una pieza rival." },
     { titel: "El alfil", text: "El alfil se mueve en diagonal, tan lejos como quiera. Siempre se queda en casillas de su color. Captura el peón de h6.", tipp: "Sigue la diagonal desde c1 hacia arriba a la derecha.", fertig: "¡Genial! Cada jugador tiene un alfil para casillas claras y otro para oscuras." },

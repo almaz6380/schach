@@ -164,6 +164,31 @@ const TK = process.env.TEST_SCHLUESSEL || ''; let fehler = 0; const ok = (b, t) 
     ok((await api('spieler/' + f.ich.id, null, a.schlüssel))[1].freund === null && (await api('spieler/999999999', null, a.schlüssel))[0] === 404, 'Profil: Fremder ohne Freundschaft; unbekannter Spieler 404');
     for (const x of [c, d, f]) await api('konto', { geheim: g }, x.schlüssel, 'DELETE');
     ok((await api('turnier', null, a.schlüssel))[1].liste.some(t => t.id === tid), 'beendetes Turnier bleibt in der Liste, auch wenn ein Spieler sein Konto löscht'); }
+  // Varianten online: Live-Räuberschach (Schlagzwang prüft der Server) und Fernschach 960 – ungewertet, Siege zählen trotzdem für die Woche
+  try {
+    const R = await import(path.join(wurzel, 'server', 'regeln.js')), F = s => 'abcdefgh'.indexOf(s[0]) + (s[1] - 1) * 8, such = (st, v, z) => st.züge().find(x => R.zVon(x) === F(v) && R.zNach(x) === F(z)) ?? (F(v) | F(z) << 6);
+    const wa0 = (await api('ich', null, a.schlüssel))[1].ich.wertung, sg0 = (await api('woche', null, a.schlüssel))[1].ich.siege;
+    const la = await ws('/ws', a.schlüssel), lb = await ws('/ws', b.schlüssel); await warte(la, 'hallo'); await warte(lb, 'hallo');
+    la.send(JSON.stringify({ art: 'einladen', an: b.ich.id, zeit: '5', farbe: 0, vname: 'raeuber' })); const e = await warte(lb, 'einladung'); ok(e.e.vname === 'raeuber', 'Varianten: Einladung trägt die Variante (Räuberschach)');
+    lb.send(JSON.stringify({ art: 'annehmen', nr: e.e.nr })); const pa = await warte(la, 'partie'); await warte(lb, 'partie');
+    const A = await ws('/ws/partie/' + pa.id, a.schlüssel), B = await ws('/ws/partie/' + pa.id, b.schlüssel), za = await warte(A, 'zustand'); await warte(B, 'zustand'); ok(za.vname === 'raeuber' && pa.vname === 'raeuber', 'Varianten: Partie läuft als Räuberschach');
+    const st = new R.Stellung('raeuber', 1); let nr = 0; for (const [w, v, z] of [[A, 'e2', 'e4'], [B, 'd7', 'd5']]) { const zz = such(st, v, z); w.send(JSON.stringify({ art: 'zug', zug: zz, nr })); await warte(A, 'zug'); await warte(B, 'zug'); st.ziehe(zz); nr++; }
+    A.send(JSON.stringify({ art: 'zug', zug: such(st, 'a2', 'a3'), nr: 2 })); ok((await warte(A, 'zustand')).züge.length === 2, 'Varianten: Räuberschach – ohne Schlagen wird der Zug abgelehnt (Schlagzwang)');
+    A.send(JSON.stringify({ art: 'zug', zug: such(st, 'e4', 'd5'), nr: 2 })); await warte(A, 'zug'); ok(true, 'Varianten: der Pflicht-Schlagzug wird angenommen');
+    B.send(JSON.stringify({ art: 'aufgeben' })); const en = (await warte(A, 'ende')).ende;
+    ok(en.sieger === 0 && !en.gewertet && en.dw === 0 && (await api('ich', null, a.schlüssel))[1].ich.wertung === wa0, 'Varianten: ungewertet – Wertung bleibt gleich');
+    const pl = (await api('partien', null, a.schlüssel))[1].liste[0], sg1 = (await api('woche', null, a.schlüssel))[1].ich.siege;
+    ok(pl.vname === 'raeuber' && pl.dw === 0 && sg1 === sg0 + 1, 'Varianten: steht als Räuberschach in „Letzte Partien“, der Sieg zählt für die Woche');
+    for (const w of [la, lb, A, B]) w.close();
+    // Fernschach 960: beide bekommen dieselbe gewürfelte Grundreihe
+    const [, fo] = await api('fern/neu', { an: b.ich.id, tage: 1, farbe: 0, vname: 's960' }, a.schlüssel), fp = fo.partie;
+    ok(fp.vname === 's960' && fp.seed > 0, 'Varianten: Fernschach 960 mit Seed');
+    const fb = (await api('fern', null, b.schlüssel))[1].liste.find(x => x.id === fp.id); ok(fb && fb.vname === 's960' && fb.seed === fp.seed, 'Varianten: Freund sieht dieselbe Variante und denselben Seed');
+    await api('fern/antwort', { id: fp.id, ja: true }, b.schlüssel); const s9 = new R.Stellung('s960', fp.seed), zz = s9.züge()[0];
+    s9.ziehe(zz); const zb = s9.züge()[0]; ok((await api('fern/zug', { id: fp.id, zug: zz, nr: 0 }, a.schlüssel))[0] === 200 && (await api('fern/zug', { id: fp.id, zug: zb, nr: 1 }, b.schlüssel))[0] === 200, 'Varianten: erlaubte 960-Züge werden angenommen');
+    const [, fq] = await api('fern/neu', { an: b.ich.id, tage: 1, vname: 'quatsch' }, a.schlüssel); ok(fq.partie.vname === 'normal', 'Varianten: unbekannte Variante wird Normal-Schach'); await api('fern/aufgeben', { id: fq.partie.id }, a.schlüssel);
+    const fz = (await api('fern/aufgeben', { id: fp.id }, b.schlüssel))[1].partie; ok(fz.status === 'ende' && fz.sieger === 0 && fz.dw === 0 && fz.ds === 0, 'Varianten: Fernpartie 960 beendet, ungewertet');
+  } catch (x) { ok(false, 'Varianten: ' + x.message); }
   // Admin: Meldung ansehen, Spieler sperren und entsperren
   await api('melden', { id: b.ich.id, partie: 'x', text: 'B: du *****' }, a.schlüssel);
   ok((await api('admin/meldungen', null, b.schlüssel))[0] === 403, 'ohne Admin-Recht keine Meldungen');
@@ -369,7 +394,16 @@ async function fernHandys(b, neu) {
   await B.waitForFunction(() => /dran in 1 Fernpartie/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „Du bist dran in 1 Fernpartie“'); await bildVon(B, '63-fern-start');
   await B.click('#kKontoIch'); await B.click('#oFern [data-zeige].dran'); await zug(B, 'd8', 'h4');
   await B.waitForSelector('#ergebnis.an', { timeout: 8000 }); await A.waitForSelector('#ergebnis.an', { timeout: 8000 });
-  ok((await A.textContent('#ergTitel')).includes('Verloren') && (await B.textContent('#ergTitel')).includes('Gewonnen'), 'Matt: beide sehen das Ergebnis'); await bildVon(B, '64-fern-ende'); }
+  ok((await A.textContent('#ergTitel')).includes('Verloren') && (await B.textContent('#ergTitel')).includes('Gewonnen'), 'Matt: beide sehen das Ergebnis'); await bildVon(B, '64-fern-ende');
+  // Variante wählen: Schach 960 als Fernschach – beide Handys zeigen dieselbe gewürfelte Grundreihe
+  for (const p of [A, B]) await p.click('#eOnline');
+  await A.waitForSelector('[data-fordern]', { timeout: 8000 }); await A.click('[data-fordern]'); await A.click('#oArt [data-a="fern"]'); await A.click('#oVar [data-v="s960"]');
+  ok((await A.textContent('#oInhalt')).includes('nicht für die Wertung'), 'Herausfordern: Variante wählbar, Hinweis „ungewertet“'); await A.locator('#oVar').scrollIntoViewIfNeeded(); await bildVon(A, '76-variante-waehlen'); await A.click('#oLos');
+  await B.waitForSelector('#oFern [data-ja]', { timeout: 8000 }); ok((await B.textContent('#oFern')).includes('Schach 960'), 'Anfrage nennt die Variante'); await B.click('#oFern [data-ja]');
+  await B.waitForFunction(() => SC.P.modus === 'fern' && SC.P.vname === 's960', null, { timeout: 8000 }); await A.waitForSelector('#oFern [data-zeige]', { timeout: 8000 });
+  await A.click('#oFern [data-zeige]'); await A.waitForFunction(() => SC.P.modus === 'fern' && SC.P.vname === 's960', null, { timeout: 8000 });
+  const fa = await A.evaluate(() => SC.P.st.fen()), fb = await B.evaluate(() => SC.P.st.fen());
+  ok(fa === fb && !fa.startsWith('rnbqkbnr/'), 'Schach 960: beide Handys haben dieselbe gewürfelte Grundreihe'); ok((await A.textContent('#status')).includes('Schach 960'), 'Brett nennt die Variante'); await bildVon(A, '77-fern-960'); }
 // Turnier und Wochen-Rangliste in der App: anlegen (Name, Freunde, Zeit pro Zug), Einladung kommt sofort an, zusagen, starten, Tabelle, eigene Partie öffnen
 async function turnierHandys(b, neu) {
   const r = Math.floor(Math.random() * 1e6), reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oTurniere'); };

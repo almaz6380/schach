@@ -749,6 +749,7 @@ SPRACHEN.tr = {
   "spielt gerade": "şu an oynuyor",
   "👁 Zuschauer: {0}": "👁 İzleyici: {0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "Arkadaşların canlı oyunlarını izleyebilir.",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "Varyantlar puanı etkilemez – ama galibiyetler haftalık sıralamaya sayılır.",
   lektionen: [
     { titel: "Kale", text: "Kale düz gider: ileri, geri ya da yana – istediği kadar, ama taşların üzerinden atlayamaz. Siyah piyonu kaleyle al.", tipp: "a1'deki kale bütün a hattı boyunca yukarı çıkabilir.", fertig: "Aynen böyle! Almak, rakip taşın karesine gitmek demektir." },
     { titel: "Fil", text: "Fil çapraz gider, istediği kadar. Hep kendi renkteki karelerde kalır. h6'daki piyonu al.", tipp: "c1'den sağ yukarı doğru çaprazı izle.", fertig: "Harika! Her oyuncunun açık kareler için bir, koyu kareler için bir fili vardır." },

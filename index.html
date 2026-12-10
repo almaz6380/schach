@@ -189,7 +189,7 @@
   .ofehler { font-size: 13px; color: var(--rot); } .ofehler:empty { display: none; }
   .ocode { padding: 12px; border-radius: 12px; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 25px; letter-spacing: 2px; color: var(--elfenbein); background: var(--grund); user-select: all; -webkit-user-select: all; }
   .otext { white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; margin: 6px 0; padding: 8px; border-radius: 10px; background: var(--grund); font: 13px/1.35 var(--sans, system-ui); color: var(--elfenbein); }
-  .oreiter { display: flex; gap: 6px; } .olink { align-self: center; padding: 6px; font-size: 13px; color: var(--gold); text-decoration: underline; }
+  .oreiter { display: flex; gap: 6px; } .ovar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ovar .wahl { padding: 9px 4px; font-size: 14px; } .olink { align-self: center; padding: 6px; font-size: 13px; color: var(--gold); text-decoration: underline; }
   .oknöpfe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .oknöpfe .holz { font-size: 14px; padding: 0; }
   .ofreund { display: flex; align-items: center; gap: 10px; padding: 9px 0 2px; border-top: 1px solid var(--linie); } .ofreund:first-of-type { border-top: 0; }
   .ofreund .wer { flex: 1; min-width: 0; } .ofreund b { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--elfenbein); font-weight: 600; } .ofreund small { font-size: 12px; color: var(--leise); }
@@ -2165,6 +2165,9 @@ function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
     catch (e) { zeig(fehlerText(e, tx('Das Passwort stimmt nicht.'))); $('oLos').disabled = false; } }; }
 /* ---------- Online: Freunde und Einladungen ---------- */
 // Lobby = eine WebSocket-Verbindung zum Server, solange die App offen ist: Einladungen, Freundschaften, Partie-Start
+// Variante einer Online-Partie: Name für Listen (leer bei Normal) und Auswahl-Knöpfe
+const vOk = v => VARIANTEN[v] ? v : 'normal', vText = v => v && v !== 'normal' && VARIANTEN[v] ? tx(VARIANTEN[v].name) : '', vPlus = v => vText(v) ? ' · ' + vText(v) : '';
+const vKnöpfe = (id, an) => `<div class="ovar" id="${id}">${Object.keys(VARIANTEN).map(k => `<button class="wahl${k === an ? ' an' : ''}" data-v="${k}">${tx(VARIANTEN[k].name)}</button>`).join('')}</div>` + (an !== 'normal' ? `<p class="oklein">${tx('Varianten zählen nicht für die Wertung – Siege aber für die Woche.')}</p>` : '');
 const ZEITEN = ['3+2', '5', '10', '15+10'], zeitText = z => z === 'fern' ? tx('Fernschach') : z.includes('+') ? tx('{0} Min + {1} s', ...z.split('+')) : tx('{0} Min', z);
 const zeitKnopf = z => z.includes('+') ? tx('{0} Min', z.split('+')[0]) + `<small>+${z.split('+')[1]} s</small>` : tx('{0} Min', z);
 const L = { ws: null, einl: [], versuch: 0, zeit: 0 };
@@ -2199,7 +2202,7 @@ function lobbyNachricht(m) { const ich = meineId();
 // Kleines Fenster oben: Einladung oder Remis-Angebot
 let POST = null;
 function zeigePost(e) { if (onlineLäuft()) { toast(tx('{0} fordert dich heraus', e.von.name)); return; }
-  POST = { nr: e.nr }; $('oPostText').innerHTML = `<b>${tx('{0} fordert dich heraus', esc(e.von.name))}</b><small>${zeitText(e.zeit)} · ${tx('Wertung {0}', e.von.wertung)}</small>`;
+  POST = { nr: e.nr }; $('oPostText').innerHTML = `<b>${tx('{0} fordert dich heraus', esc(e.von.name))}</b><small>${zeitText(e.zeit)}${vPlus(e.vname)} · ${tx('Wertung {0}', e.von.wertung)}</small>`;
   postKnöpfe([[tx('Annehmen'), 'gold', () => { lobbySende({ art: 'annehmen', nr: e.nr }); schließePost(); }], [tx('Später'), 'wahl', () => schließePost()]]); }
 function postKnöpfe(l) { const k = $('oPostKnöpfe'); k.innerHTML = ''; for (const [t, kl, f, id] of l) { const b = document.createElement('button'); b.className = kl; b.textContent = t; if (id) b.id = id; b.onclick = f; k.appendChild(b); } $('oPost').classList.add('an'); toastPlatz(); }
 function schließePost(nr) { if (nr && POST && POST.nr !== nr) return; POST = null; $('oPost').classList.remove('an'); }
@@ -2241,7 +2244,7 @@ async function teileEinladung() { if (!O.einlade) await ladeFreunde(); if (!O.ei
 { const m = /#freund=([0-9a-f]+)/.exec(location.hash); if (m) { lager.schreib('freundCode', m[1]); history.replaceState(null, '', location.pathname + location.search); } }
 async function freundPerLink() { const code = lager.lies('freundCode', null); if (!code || !KONTO) return; lager.schreib('freundCode', null);
   try { const o = await rufe('freund', { code }); toast(tx('Ihr seid jetzt Freunde: {0}', o.freund.name), 3500); ladeFreunde(); } catch (e) { if (e.message === 'unbekannt' || e.message === 'code') toast(tx('Dieser Einladungslink gilt nicht mehr.')); } }
-function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('profil'); O.zeit = O.zeit || '5'; O.farbe = O.farbe ?? -1; O.art = O.art || 'live'; O.tage = O.tage || 3; const fern = O.art === 'fern';
+function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('profil'); O.zeit = O.zeit || '5'; O.farbe = O.farbe ?? -1; O.art = O.art || 'live'; O.tage = O.tage || 3; O.vname = vOk(O.vname); const fern = O.art === 'fern';
   el.innerHTML = `<div class="okarte"><h3>${tx('{0} herausfordern', esc(f.name))}</h3>
     <div class="oreiter" id="oArt"><button class="wahl${fern ? '' : ' an'}" data-a="live">${tx('Live')}</button><button class="wahl${fern ? ' an' : ''}" data-a="fern">${tx('Fernschach')}</button></div>
     ${fern ? `<p>${tx('Ihr zieht abwechselnd, wann ihr wollt. Jeder hat {0} für seinen Zug – sonst ist die Partie verloren.', tageText(O.tage))}</p>
@@ -2249,14 +2252,16 @@ function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('prof
     : `<p>${f.da ? tx('{0} ist gerade in der App.', esc(f.name)) : tx('{0} ist gerade nicht da. Die Einladung wartet bis zu einem Tag und erscheint beim nächsten Öffnen.', esc(f.name))}</p>
     <label>${tx('Bedenkzeit')}</label><div class="oreiter" id="oZeit">${ZEITEN.map(z => `<button class="wahl${O.zeit === z ? ' an' : ''}" data-z="${z}">${zeitKnopf(z)}</button>`).join('')}</div>`}
     <label>${tx('Deine Farbe')}</label><div class="oreiter" id="oFarbe">${[[0, 'Weiß'], [-1, 'Zufall'], [1, 'Schwarz']].map(([c, t]) => `<button class="wahl${O.farbe === c ? ' an' : ''}" data-c="${c}">${tx(t)}</button>`).join('')}</div>
+    <label>${tx('Variante')}</label>${vKnöpfe('oVar', O.vname)}
     <button class="gold" id="oLos">${tx('Einladung schicken')}</button><button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>`;
   $('oArt').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.art = b.dataset.a; zeigeFordern(el); } };
   if (fern) $('oTage').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.tage = +b.dataset.tage; zeigeFordern(el); } };
   else $('oZeit').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.zeit = b.dataset.z; zeigeFordern(el); } };
   $('oFarbe').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.farbe = +b.dataset.c; zeigeFordern(el); } };
+  $('oVar').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.vname = b.dataset.v; zeigeFordern(el); } };
   $('oAbbr').onclick = () => zeigeOnline('profil'); $('oLos').onclick = async () => { if (fern) { $('oLos').disabled = true;
-      try { await rufe('fern/neu', { an: f.id, tage: O.tage, farbe: O.farbe }); toast(tx('Fernschach-Anfrage an {0} geschickt', f.name), 3000); zeigeOnline('profil'); } catch (e) { $('oLos').disabled = false; toast(fehlerText(e)); } return; }
-    if (lobbySende({ art: 'einladen', an: f.id, zeit: O.zeit, farbe: O.farbe })) { zeigeOnline('profil');
+      try { await rufe('fern/neu', { an: f.id, tage: O.tage, farbe: O.farbe, vname: O.vname }); toast(tx('Fernschach-Anfrage an {0} geschickt', f.name), 3000); zeigeOnline('profil'); } catch (e) { $('oLos').disabled = false; toast(fehlerText(e)); } return; }
+    if (lobbySende({ art: 'einladen', an: f.id, zeit: O.zeit, farbe: O.farbe, vname: O.vname })) { zeigeOnline('profil');
     if (!lager.lies('pushTipp', false) && pushStand() === 'aus') { lager.schreib('pushTipp', true); setTimeout(() => toast(tx('Tipp: Schalte unten bei „Benachrichtigungen“ ein, dass dein Handy Bescheid sagt, wenn dich jemand herausfordert.'), 4500), 800); } } }; }
 
 /* ---------- Online: Gegner suchen, Rangliste, letzte Partien ---------- */
@@ -2282,14 +2287,14 @@ function zeigeRang() { const el = $('oRang'); if (!el) return; O.rangArt = O.ran
 async function ladePartien() { if (!KONTO) return; try { const o = await rufe('partien'); O.partien = o.liste; } catch { O.partien = O.partien || []; } if (!KONTO || !onlineSichtbar()) return;
   const el = $('oPartien'), ich = meineId();
   el.innerHTML = O.partien.length ? O.partien.map((p, i) => { const weiß = p.weiss === ich, gegner = weiß ? p.sname : p.wname, ergebnis = p.sieger < 0 ? 'r' : (p.sieger === 0) === weiß ? 's' : 'n', d = weiß ? p.dw : p.ds;
-    return `<button class="opartie" data-i="${i}"><span class="wer">${tx('gegen {0}', esc(gegner))}<small>${new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short' })} · ${zeitText(p.zeit)} · ${tx('{0} Züge', Math.ceil(p.züge.length / 2))}</small></span><span class="erg ${ergebnis}">${tx(ergebnis === 's' ? 'Sieg' : ergebnis === 'n' ? 'Niederlage' : 'Remis')}<small>${d > 0 ? '+' : ''}${d}</small></span></button>`; }).join('')
+    return `<button class="opartie" data-i="${i}"><span class="wer">${tx('gegen {0}', esc(gegner))}<small>${new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short' })} · ${zeitText(p.zeit)}${vPlus(p.vname)} · ${tx('{0} Züge', Math.ceil(p.züge.length / 2))}</small></span><span class="erg ${ergebnis}">${tx(ergebnis === 's' ? 'Sieg' : ergebnis === 'n' ? 'Niederlage' : 'Remis')}<small>${d > 0 ? '+' : ''}${d}</small></span></button>`; }).join('')
     : `<p class="oleer">${tx('Noch keine Online-Partie gespielt.')}</p>`;
   el.onclick = ev => { const b = ev.target.closest('.opartie'); if (b) zeigeOnlinePartie(O.partien[+b.dataset.i]); }; }
 // Beendete Online-Partie ansehen (Modus „ansicht“: nur anschauen und erklären lassen, zählt nirgends)
 function zeigeOnlinePartie(p) { const ich = meineId(), farbe = p.weiss === ich ? 0 : 1;
-  P.spieler = [{ name: p.wname, wertung: '' }, { name: p.sname, wertung: '' }]; P.ansicht = { klein: tx('Online') + ' · ' + new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short', year: 'numeric' }) };
+  P.spieler = [{ name: p.wname, wertung: '' }, { name: p.sname, wertung: '' }]; P.ansicht = { klein: (p.zeit === 'fern' ? tx('Fernschach') : tx('Online')) + vPlus(p.vname) + ' · ' + new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short', year: 'numeric' }) };
   for (const f of ['online', 'lernen', 'liste']) $(f).classList.remove('an');
-  neuePartie({ modus: 'ansicht', vname: 'normal', seed: 1, farbe, züge: p.züge }); P.ende = { sieger: p.sieger, grund: p.grund, gewertet: true, d: farbe ? p.ds : p.dw, ansicht: true, fremd: !!p.fremd }; aktualisiere(); zeigeErgebnis(); }
+  neuePartie({ modus: 'ansicht', vname: vOk(p.vname), seed: p.seed || 1, farbe, züge: p.züge }); P.ende = { sieger: p.sieger, grund: p.grund, gewertet: vOk(p.vname) === 'normal', d: farbe ? p.ds : p.dw, ansicht: true, fremd: !!p.fremd }; aktualisiere(); zeigeErgebnis(); }
 
 /* ---------- Online: Chat in der Partie ---------- */
 // Sticker: gesendet wird nur die Nummer, jedes Handy zeigt sie in seiner Sprache. Freier Text: unter Freunden sofort, bei Fremden erst, wenn beide ihn erlauben.
@@ -2341,12 +2346,12 @@ async function ladeFern() { if (!KONTO) return; try { FS.liste = (await rufe('fe
 function zeigeFern() { const el = $('oFern'); if (!el) return; const l = FS.liste, ich = meineId();
   if (!l) { el.innerHTML = `<p class="oleer">${tx('Lädt …')}</p>`; return; }
   el.innerHTML = l.length ? l.map(p => { const g = fernGegner(p), f = fernMeine(p);
-    if (p.status === 'offen') return p.von === ich ? `<div class="ofern"><span class="wer">${tx('Anfrage an {0}', esc(g.name))}<small>${tx('{0} pro Zug', tageText(p.tage))} · ${tx('wartet auf Antwort')}</small></span><button class="holz klein" data-weg="${p.id}">${tx('Zurückziehen')}</button></div>`
-      : `<div class="ofern neu"><span class="wer">${tx('{0} lädt dich zu Fernschach ein', esc(g.name))}<small>${tx('{0} pro Zug', tageText(p.tage))} · ${tx(f ? 'du spielst Schwarz' : 'du spielst Weiß')}</small></span><div class="ozwei"><button class="gold" data-ja="${p.id}">${tx('Annehmen')}</button><button class="holz klein" data-nein="${p.id}">${tx('Ablehnen')}</button></div></div>`;
+    if (p.status === 'offen') return p.von === ich ? `<div class="ofern"><span class="wer">${tx('Anfrage an {0}', esc(g.name))}<small>${tx('{0} pro Zug', tageText(p.tage))}${vPlus(p.vname)} · ${tx('wartet auf Antwort')}</small></span><button class="holz klein" data-weg="${p.id}">${tx('Zurückziehen')}</button></div>`
+      : `<div class="ofern neu"><span class="wer">${tx('{0} lädt dich zu Fernschach ein', esc(g.name))}<small>${tx('{0} pro Zug', tageText(p.tage))}${vPlus(p.vname)} · ${tx(f ? 'du spielst Schwarz' : 'du spielst Weiß')}</small></span><div class="ozwei"><button class="gold" data-ja="${p.id}">${tx('Annehmen')}</button><button class="holz klein" data-nein="${p.id}">${tx('Ablehnen')}</button></div></div>`;
     if (p.status === 'ende') { const e = p.sieger < 0 ? 'r' : p.sieger === f ? 's' : 'n', d = f ? p.ds : p.dw;
-      return `<button class="opartie" data-zeige="${p.id}"><span class="wer">${tx('gegen {0}', esc(g.name))}<small>${tx('beendet')} · ${tx('{0} Züge', Math.ceil(p.züge.length / 2))}</small></span><span class="erg ${e}">${tx(e === 's' ? 'Sieg' : e === 'n' ? 'Niederlage' : 'Remis')}<small>${d > 0 ? '+' : ''}${d}</small></span></button>`; }
+      return `<button class="opartie" data-zeige="${p.id}"><span class="wer">${tx('gegen {0}', esc(g.name))}<small>${tx('beendet')}${vPlus(p.vname)} · ${tx('{0} Züge', Math.ceil(p.züge.length / 2))}</small></span><span class="erg ${e}">${tx(e === 's' ? 'Sieg' : e === 'n' ? 'Niederlage' : 'Remis')}<small>${d > 0 ? '+' : ''}${d}</small></span></button>`; }
     const dran = fernDran(p);
-    return `<button class="opartie${dran ? ' dran' : ''}" data-zeige="${p.id}"><span class="wer">${tx('gegen {0}', esc(g.name))}<small>${p.turnier && turnierVon(p.turnier) ? '🏆 ' + esc(turnierVon(p.turnier).name) + ' · ' : ''}${tx('{0} Züge', Math.ceil(p.züge.length / 2))}${p.remis === (f ^ 1) ? ' · ' + tx('Remis angeboten') : ''}</small></span><span class="erg${dran ? ' s' : ''}">${dran ? tx('Du bist dran') : tx('Wartet auf {0}', esc(g.name))}<small>${tx('noch {0}', restText(p.frist - Date.now()))}</small></span></button>`; }).join('')
+    return `<button class="opartie${dran ? ' dran' : ''}" data-zeige="${p.id}"><span class="wer">${tx('gegen {0}', esc(g.name))}<small>${p.turnier && turnierVon(p.turnier) ? '🏆 ' + esc(turnierVon(p.turnier).name) + ' · ' : ''}${vText(p.vname) ? vText(p.vname) + ' · ' : ''}${tx('{0} Züge', Math.ceil(p.züge.length / 2))}${p.remis === (f ^ 1) ? ' · ' + tx('Remis angeboten') : ''}</small></span><span class="erg${dran ? ' s' : ''}">${dran ? tx('Du bist dran') : tx('Wartet auf {0}', esc(g.name))}<small>${tx('noch {0}', restText(p.frist - Date.now()))}</small></span></button>`; }).join('')
     : `<p class="oleer">${tx('Noch keine Fernpartie. Fordere einen Freund heraus – ihr zieht abwechselnd, wann ihr wollt.')}</p>`;
   el.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.zeige) return öffneFern(b.dataset.zeige);
     const id = b.dataset.ja || b.dataset.nein || b.dataset.weg; if (!id) return; b.disabled = true;
@@ -2354,21 +2359,21 @@ function zeigeFern() { const el = $('oFern'); if (!el) return; const l = FS.list
     catch (e) { b.disabled = false; toast(fehlerText(e)); } }; }
 async function öffneFern(id) { let p = (FS.liste || []).find(x => x.id === id); if (!p) { await ladeFern(); p = (FS.liste || []).find(x => x.id === id); }
   if (!p) return toast(tx('Diese Fernpartie gibt es nicht mehr.')); if (p.status === 'offen') return zeigeOnline('profil');
-  if (p.status === 'ende') return zeigeOnlinePartie({ weiss: p.weiss.id, schwarz: p.schwarz.id, wname: p.weiss.name, sname: p.schwarz.name, sieger: p.sieger, grund: p.grund, züge: p.züge, dw: p.dw, ds: p.ds, ende: p.ende, zeit: 'fern' });
+  if (p.status === 'ende') return zeigeOnlinePartie({ weiss: p.weiss.id, schwarz: p.schwarz.id, wname: p.weiss.name, sname: p.schwarz.name, sieger: p.sieger, grund: p.grund, züge: p.züge, dw: p.dw, ds: p.ds, ende: p.ende, zeit: 'fern', vname: p.vname, seed: p.seed });
   FS.id = id; P.spieler = [p.weiss, p.schwarz]; $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); $('ergebnis').classList.remove('an');
-  neuePartie({ modus: 'fern', vname: 'normal', seed: 1, farbe: fernMeine(p), züge: p.züge }); zeigeRemis(); }
+  neuePartie({ modus: 'fern', vname: vOk(p.vname), seed: p.seed || 1, farbe: fernMeine(p), züge: p.züge }); zeigeRemis(); }
 async function fernZug(z) { const p = fernAktuell(); if (!p) return; const nr = P.züge.length; spiele(z); FS.sendet = true;
   try { const o = await rufe('fern/zug', { id: p.id, zug: z, nr }); fernSetze(o.partie); if (o.partie.status === 'ende') return fernBeendet(o.partie);
     toast(tx('Zug geschickt ✓ – jetzt ist {0} dran.', fernGegner(p).name), 2500); zeigeRemis(); aktualisiere(); }
   catch (e) { toast(fehlerText(e)); FS.liste = null; öffneFern(p.id); } finally { FS.sendet = false; } }
-function fernBeendet(p) { if (P.modus !== 'fern' || FS.id !== p.id || P.ende) return; const d = fernMeine(p) ? p.ds : p.dw, gew = p.züge.length >= 2;
+function fernBeendet(p) { if (P.modus !== 'fern' || FS.id !== p.id || P.ende) return; const d = fernMeine(p) ? p.ds : p.dw, gew = p.züge.length >= 2 && vOk(p.vname) === 'normal';
   if (KONTO && KONTO.ich && gew) { KONTO.ich.wertung += d; KONTO.ich.partien++; lager.schreib('konto', KONTO); }
   P.lauf++; beende({ sieger: p.sieger, grund: p.grund, online: true, ansicht: true, gewertet: gew, d }); zeigeRemis(); if (p.turnier) ladeTurniere(); }
 async function fernAufgeben() { if (P.ende) return; if (!FS.aufgebenBald || performance.now() - FS.aufgebenBald > 3000) { FS.aufgebenBald = performance.now(); return toast(tx(P.züge.length < 2 ? 'Nochmal tippen zum Abbrechen' : 'Nochmal tippen zum Aufgeben'), 3000); }
   FS.aufgebenBald = 0; try { const o = await rufe('fern/aufgeben', { id: FS.id }); fernSetze(o.partie); fernBeendet(o.partie); } catch (e) { toast(fehlerText(e)); } }
 async function fernRemis() { const p = fernAktuell(); if (!p || P.ende || p.remis === P.farbe) return; if (P.züge.length < 2) return toast(tx('Remis geht erst nach dem ersten Zug.'));
   try { const o = await rufe('fern/remis', { id: p.id }); fernSetze(o.partie); if (o.partie.status === 'ende') return fernBeendet(o.partie); toast(tx('Remis angeboten')); zeigeRemis(); } catch (e) { toast(fehlerText(e)); } }
-function fernKlein() { const p = fernAktuell(); if (!p) return tx('Fernschach'); return tx('Fernschach') + ' · ' + tx('{0} pro Zug', tageText(p.tage)) + (P.ende ? '' : ' · ' + tx('noch {0}', restText(p.frist - Date.now()))); }
+function fernKlein() { const p = fernAktuell(); if (!p) return tx('Fernschach'); return tx('Fernschach') + vPlus(p.vname) + ' · ' + tx('{0} pro Zug', tageText(p.tage)) + (P.ende ? '' : ' · ' + tx('noch {0}', restText(p.frist - Date.now()))); }
 // Nachricht vom Server (über die Lobby): an einer Fernpartie hat sich etwas geändert
 async function fernNachricht(id) { const vorher = (FS.liste || []).find(x => x.id === id); await ladeFern(); const p = (FS.liste || []).find(x => x.id === id);
   if (!p) { if (vorher && vorher.status === 'offen' && vorher.von === meineId()) toast(tx('{0} möchte gerade kein Fernschach.', fernGegner(vorher).name), 3000); return; }
@@ -2402,7 +2407,7 @@ async function zeigeSpieler(el) { const id = O.spielerId; let d = O.spielerDaten
     ${!ich && nb ? `<div class="ktitel"><span>${tx('Gegen dich')}</span></div><p>${tx('Bilanz: {0} Siege · {1} Remis · {2} Niederlagen', b.sieg, b.remis, b.niederlage)}</p>` : ''}
     <div class="ktitel"><span>${tx('Erfolge ({0} von {1})', erf.length, ERFOLGE.length)}</span></div>${erf.length ? `<div class="sperf">${erf.map(e => `<span title="${esc(tx(e[2]))}">${e[1]}<small>${esc(tx(e[2]))}</small></span>`).join('')}</div>` : `<p class="oleer">${tx('Noch keine Erfolge.')}</p>`}
     <div class="ktitel"><span>${tx('Letzte Online-Partien')}</span></div><div id="spPartien">${d.partien.length ? d.partien.map((p, i) => { const weiß = p.weiss === id, geg = weiß ? p.sname : p.wname, e = p.sieger < 0 ? 'r' : (p.sieger === 0) === weiß ? 's' : 'n', dd = weiß ? p.dw : p.ds;
-      return `<button class="opartie" data-i="${i}"><span class="wer">${tx('gegen {0}', esc(geg))}<small>${new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short' })} · ${zeitText(p.zeit)}</small></span><span class="erg ${e}">${tx(e === 's' ? 'Sieg' : e === 'n' ? 'Niederlage' : 'Remis')}<small>${dd > 0 ? '+' : ''}${dd}</small></span></button>`; }).join('') : `<p class="oleer">${tx('Noch keine Online-Partie gespielt.')}</p>`}</div>
+      return `<button class="opartie" data-i="${i}"><span class="wer">${tx('gegen {0}', esc(geg))}<small>${new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short' })} · ${zeitText(p.zeit)}${vPlus(p.vname)}</small></span><span class="erg ${e}">${tx(e === 's' ? 'Sieg' : e === 'n' ? 'Niederlage' : 'Remis')}<small>${dd > 0 ? '+' : ''}${dd}</small></span></button>`; }).join('') : `<p class="oleer">${tx('Noch keine Online-Partie gespielt.')}</p>`}</div>
     ${ich ? '' : `<button class="holz klein" id="spSperren">${tx(O.spSperrenBald ? 'Wirklich blockieren?' : 'Blockieren')}</button>`}
     <button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>`;
   try { $('spBild').getContext('2d').drawImage(figurBild(s.figur || 2, 150), 17, 12, 150, 150); } catch {}
@@ -2449,24 +2454,26 @@ function zeigeTurniere() { const el = $('oTurniere'); if (!el) return; const l =
   el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.id === 'oTurnierNeu') { TU.neu = null; return zeigeOnline('turnierNeu'); } if (b.dataset.tu) öffneTurnier(b.dataset.tu); }; }
 // Turnierseite liegt wie das Profil über der Startseite: „Zurück“ führt wieder dorthin (aus einer Partie heraus: Startseite öffnen)
 function öffneTurnier(id) { TU.id = id; for (const f of ['lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!$('menü').classList.contains('an')) zumMenü(); zeigeOnline('turnier'); }
-function zeigeTurnierNeu(el) { const fr = (O.freunde || []).filter(f => f.status === 'ja'); TU.neu = TU.neu || { name: '', tage: 3, wer: [] }; const n = TU.neu;
+function zeigeTurnierNeu(el) { const fr = (O.freunde || []).filter(f => f.status === 'ja'); TU.neu = TU.neu || { name: '', tage: 3, wer: [], vname: 'normal' }; const n = TU.neu; n.vname = vOk(n.vname);
   el.innerHTML = `<div class="okarte" id="tuNeu"><h3>${tx('Turnier anlegen')}</h3><p>${tx('Jeder spielt gegen jeden, als Fernschach. Wer die meisten Punkte hat, gewinnt: Sieg 1, Remis ½.')}</p>
     <label for="tuName">${tx('Name des Turniers')}</label><input id="tuName" type="text" maxlength="30" autocomplete="off" placeholder="${tx('z. B. Familien-Turnier')}" value="${esc(n.name)}">
     <label>${tx('Zeit pro Zug')}</label><div class="oreiter" id="tuTage">${FERNTAGE.map(t => `<button class="wahl${n.tage === t ? ' an' : ''}" data-tage="${t}">${tageText(t)}</button>`).join('')}</div>
+    <label>${tx('Variante')}</label>${vKnöpfe('tuVar', n.vname)}
     <label>${tx('Freunde einladen ({0} gewählt, 2 bis 7)', n.wer.length)}</label><div id="tuWer">${fr.length ? fr.map(f => `<button class="ofreund tuwahl${n.wer.includes(f.id) ? ' an' : ''}" data-id="${f.id}"><span class="haken">${n.wer.includes(f.id) ? '✓' : ''}</span><span class="wer"><b>${esc(f.name)}</b><small>${tx('Wertung {0}', f.wertung)}</small></span></button>`).join('')
       : `<p class="oleer">${tx('Für ein Turnier brauchst du mindestens 2 Freunde in der App.')}</p>`}</div>
     <div class="ofehler" id="oFehler"></div><button class="gold" id="oLos"${n.wer.length < 2 || n.wer.length > 7 ? ' disabled' : ''}>${tx('Einladungen schicken')}</button><button class="holz klein" id="oAbbr">${tx('Abbrechen')}</button></div>`;
   if (!O.freunde) ladeFreunde().then(() => { if (O.ansicht === 'turnierNeu' && $('tuNeu')) zeigeTurnierNeu(el); });
   $('tuName').oninput = () => { n.name = $('tuName').value; }; $('oAbbr').onclick = () => zeigeOnline('profil');
   $('tuTage').onclick = ev => { const b = ev.target.closest('button'); if (b) { n.tage = +b.dataset.tage; zeigeTurnierNeu(el); } };
+  $('tuVar').onclick = ev => { const b = ev.target.closest('button'); if (b) { n.vname = b.dataset.v; zeigeTurnierNeu(el); } };
   $('tuWer').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const id = +b.dataset.id; n.wer = n.wer.includes(id) ? n.wer.filter(x => x !== id) : n.wer.concat(id); zeigeTurnierNeu(el); };
   $('oLos').onclick = async () => { n.name = $('tuName').value.trim(); if (!n.name) return $('oFehler').textContent = tx('Gib dem Turnier einen Namen.'); $('oLos').disabled = true;
-    try { const o = await rufe('turnier/neu', { name: n.name, tage: n.tage, freunde: n.wer }); TU.neu = null; (TU.liste = TU.liste || []).unshift(o.turnier); toast(tx('Einladungen verschickt ✓')); öffneTurnier(o.turnier.id); }
+    try { const o = await rufe('turnier/neu', { name: n.name, tage: n.tage, freunde: n.wer, vname: n.vname }); TU.neu = null; (TU.liste = TU.liste || []).unshift(o.turnier); toast(tx('Einladungen verschickt ✓')); öffneTurnier(o.turnier.id); }
     catch (e) { $('oLos').disabled = false; $('oFehler').textContent = fehlerText(e); } }; }
 async function zeigeTurnier(el) { let t = turnierVon(TU.id);
   if (!t) { el.innerHTML = `<div class="okarte" id="tuSeite"><p class="oleer">${tx('Lädt …')}</p></div>`; try { t = (await rufe('turnier/' + TU.id)).turnier; (TU.liste = TU.liste || []).push(t); } catch (e) { toast(tx('Dieses Turnier gibt es nicht mehr.')); return zeigeOnline('profil'); } if (O.ansicht !== 'turnier') return; }
   const ich = turnierIch(t) || {}, meinT = t.ersteller.id === meineId(), zu = t.spieler.filter(s => s.status === 'ja').length;
-  let h = `<div class="okarte" id="tuSeite"><h3>🏆 ${esc(t.name)}</h3><p>${tx('Von {0}', esc(t.ersteller.name))} · ${tx('{0} pro Zug', tageText(t.tage))} · ${tx('{0} Spieler', t.status === 'offen' ? t.spieler.length : t.tabelle.length)}</p>`;
+  let h = `<div class="okarte" id="tuSeite"><h3>🏆 ${esc(t.name)}</h3><p>${tx('Von {0}', esc(t.ersteller.name))} · ${tx('{0} pro Zug', tageText(t.tage))}${vPlus(t.vname)} · ${tx('{0} Spieler', t.status === 'offen' ? t.spieler.length : t.tabelle.length)}</p>`;
   if (t.status === 'offen') {
     h += `<p>${tx('Jeder spielt gegen jeden, als Fernschach. Los geht es, wenn mindestens 3 Spieler zugesagt haben und {0} das Turnier startet.', esc(t.ersteller.name))}</p>`
       + t.spieler.map(s => `<div class="orang${s.id === meineId() ? ' ich' : ''}"><span class="nr">${s.status === 'ja' ? '✓' : '…'}</span><span class="wer" data-spieler="${s.id}">${esc(s.name)}</span><span class="zahl"><small>${tx(s.status === 'ja' ? 'dabei' : 'eingeladen')}</small></span></div>`).join('');
@@ -2545,7 +2552,7 @@ function partieNachricht(m) {
     if (m.ende && (G.still || (P.onlineId === m.id && P.ende))) { if (G.still) { G.zu = true; try { G.ws.close(); } catch {} lager.schreib('online', null); } return; }
     if (P.modus !== 'online' || P.onlineId !== m.id || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) {
       P.spieler = [m.weiss, m.schwarz];
-      neuePartie({ modus: 'online', vname: 'normal', seed: 1, farbe: Math.max(0, m.ich), züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.still = false;
+      neuePartie({ modus: 'online', vname: vOk(m.vname), seed: m.seed || 1, farbe: Math.max(0, m.ich), züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.still = false;
       for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.züge.length) { ton('sieg'); toast(m.ich === 0 ? tx('Los geht’s – du hast Weiß!') : tx('Los geht’s – du hast Schwarz!'), 2500); } }
     uhrSetzen(m.rest); if (m.ende) return onlineEnde(m.ende, m.rest); zeigeRemis(); aktualisiere(); return; }
   if (P.onlineId !== G.id || P.modus !== 'online') return;
@@ -2562,10 +2569,10 @@ function partieNachricht(m) {
   if (m.art === 'textAn') { G.textAn = m.textAn; return zeigeChat(); }
   if (m.art === 'fehler' && m.text === 'textAus') return toast(tx('Freier Text ist noch aus – nur Sticker.'));
   if (m.art === 'partie') { G.zu = true; try { G.ws.close(); } catch {} schließeChat(); starteOnline(m.id); } }
-function onlineKlein() { if (!G) return ''; let k = tx('Online') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5');
+function onlineKlein() { if (!G) return ''; let k = tx('Online') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5') + vPlus(P.vname);
   if (!P.ende && !G.verbunden) k = tx('Verbindung weg – ich verbinde neu …'); else if (!P.ende && G.weg) k = tx('{0} ist weg – noch {1} s, dann hast du gewonnen', P.spieler[P.farbe ^ 1].name, Math.max(0, 60 - Math.round((Date.now() - G.weg) / 1000)));
   else if (!P.ende && P.züge.length < 2) k += ' · ' + tx('die Uhr startet nach dem ersten Zug');
-  if (G.zuschauer) k = (G.verbunden || P.ende ? tx('Du schaust zu') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5') : k) + (G.zahl > 1 ? ' · ' + tx('👁 Zuschauer: {0}', G.zahl) : '');
+  if (G.zuschauer) k = (G.verbunden || P.ende ? tx('Du schaust zu') + ' · ' + zeitText(P.uhr ? P.uhr.zeit : '5') + vPlus(P.vname) : k) + (G.zahl > 1 ? ' · ' + tx('👁 Zuschauer: {0}', G.zahl) : '');
   else if (!P.ende && G.zahl) k += ' · ' + tx('👁 Zuschauer: {0}', G.zahl); return k; }
 setInterval(() => { if (onlineLäuft() && (G.weg || !G.verbunden)) aktualisiere(); }, 1000);
 function onlineZug(z) { if (!G || !G.ws || G.ws.readyState !== 1) return toast(tx('Keine Verbindung – ich verbinde neu …'));
@@ -2578,7 +2585,7 @@ function zuschauNachricht(m) { const hier = P.modus === 'zuschauen' && P.onlineI
   if (G.gezeigt && !hier) { G.zu = true; try { G.ws.close(); } catch {} G = null; return; } // schon woanders hin gegangen
   if (m.art === 'zustand') { G.zahl = m.zuschauer || 0;
     if (!hier || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) { P.spieler = [m.weiss, m.schwarz];
-      neuePartie({ modus: 'zuschauen', vname: 'normal', seed: 1, farbe: 0, züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.gezeigt = true;
+      neuePartie({ modus: 'zuschauen', vname: vOk(m.vname), seed: m.seed || 1, farbe: 0, züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.gezeigt = true;
       for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.ende) toast(tx('Du schaust {0} gegen {1} zu', m.weiss.name, m.schwarz.name), 2500); }
     uhrSetzen(m.rest); if (m.ende) return zuschauEnde(m.ende, m.rest); return aktualisiere(); }
   if (!hier) return;

@@ -749,6 +749,7 @@ SPRACHEN.ja = {
   "spielt gerade": "対局中",
   "👁 Zuschauer: {0}": "👁 観戦者：{0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "友だちはきみのライブ対局を観戦できるよ。",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "バリアントはレーティングに入らないけど、勝ちは今週のポイントになるよ。",
   lektionen: [
     { titel: "ルーク", text: "ルークはまっすぐ進む：前、後ろ、横へ好きなだけ。でも駒を飛び越えることはできない。ルークで黒のポーンを取ろう。", tipp: "a1のルークはaファイルをずっと上まで進める。", fertig: "その通り！駒を取るとは、相手の駒のマスに移動することだよ。" },
     { titel: "ビショップ", text: "ビショップは斜めに好きなだけ進む。いつも同じ色のマスにいるよ。h6のポーンを取ろう。", tipp: "c1から右上への斜めのラインをたどろう。", fertig: "いいね！どちらのプレイヤーも、白マス用と黒マス用のビショップを1つずつ持っている。" },

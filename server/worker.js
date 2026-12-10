@@ -2,7 +2,9 @@
 // Teile: Schnittstelle /api/… (Konto, Freunde, Rangliste …), Datenbank DB (D1),
 // „Lobby“ (ein Durable Object: wer ist da, Einladungen, Gegnersuche), „Partie“ (je Partie ein Durable Object: Züge, Uhr, Chat).
 // Die Schachregeln kommen unverändert aus dem SIM-Block von index.html (regeln.js, erzeugt von werkzeug/server-hochladen.mjs).
-import { Stellung } from './regeln.js';
+import { Stellung, VARIANTEN } from './regeln.js';
+// Varianten online: unbekannte Namen werden Normal-Schach; Schach 960 bekommt einen Zufalls-Seed (gleiche Grundreihe für beide)
+const VAR = v => typeof v === 'string' && Object.hasOwn(VARIANTEN, v) ? v : 'normal', SEED = v => v === 's960' ? 1 + Math.floor(Math.random() * 2e9) : 1;
 
 const KOPF = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS' };
 const antwort = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...KOPF, 'content-type': 'application/json; charset=utf-8' } });
@@ -51,7 +53,9 @@ const TABELLEN = [
 ];
 let tabellenDa = false;
 // spätere Spalten: bei älteren Datenbanken nachrüsten (Fehler „duplicate column“ heißt: schon da)
-const SPALTEN = [`ALTER TABLE nutzer ADD COLUMN admin INTEGER NOT NULL DEFAULT 0`, `ALTER TABLE nutzer ADD COLUMN gesperrt INTEGER NOT NULL DEFAULT 0`];
+const SPALTEN = [`ALTER TABLE nutzer ADD COLUMN admin INTEGER NOT NULL DEFAULT 0`, `ALTER TABLE nutzer ADD COLUMN gesperrt INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE partie ADD COLUMN variante TEXT NOT NULL DEFAULT 'normal'`, `ALTER TABLE partie ADD COLUMN seed INTEGER NOT NULL DEFAULT 1`,
+  `ALTER TABLE fern ADD COLUMN variante TEXT NOT NULL DEFAULT 'normal'`, `ALTER TABLE fern ADD COLUMN seed INTEGER NOT NULL DEFAULT 1`, `ALTER TABLE turnier ADD COLUMN variante TEXT NOT NULL DEFAULT 'normal'`];
 async function tabellen(db) { if (tabellenDa) return; await db.batch(TABELLEN.map(t => db.prepare(t)));
   for (const t of SPALTEN) { try { await db.prepare(t).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } } tabellenDa = true; }
 const öffentlich = n => ({ id: n.id, name: n.name, wertung: n.wertung, partien: n.partien, figur: n.figur });
@@ -146,14 +150,14 @@ async function sendePush(env, nutzer, art, name, url, tag) {
 const TAG = 86400000, FERNTAGE = [1, 3, 7];
 async function fernLies(db, wo, ...werte) { const l = (await db.prepare(`SELECT f.*, w.name AS wn, w.figur AS wf, w.wertung AS ww, s.name AS sn, s.figur AS sf, s.wertung AS sw FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE ${wo}`).bind(...werte).all()).results;
   return l.map(f => ({ id: f.id, weiss: { id: f.weiss, name: f.wn || '?', figur: f.wf || 2, wertung: f.ww || 0 }, schwarz: { id: f.schwarz, name: f.sn || '?', figur: f.sf || 2, wertung: f.sw || 0 }, von: f.von, züge: JSON.parse(f.zuege), tage: f.tage, frist: f.frist,
-    status: f.status, sieger: f.sieger, grund: f.grund, remis: f.remis, dw: f.dw, ds: f.ds, turnier: f.turnier, erstellt: f.erstellt, ende: f.ende })); }
+    status: f.status, sieger: f.sieger, grund: f.grund, remis: f.remis, dw: f.dw, ds: f.ds, turnier: f.turnier, erstellt: f.erstellt, ende: f.ende, vname: f.variante || 'normal', seed: f.seed || 1 })); }
 const fernSag = (env, an, id) => anLobby(env, '/sag', { an, nachricht: { art: 'fern', id } });
-async function fernEnde(env, f, sieger, grund) { const r = await werte(env, 'f' + f.id, f.weiss, f.schwarz, sieger, grund, JSON.parse(f.zuege), 'fern');
+async function fernEnde(env, f, sieger, grund) { const r = await werte(env, 'f' + f.id, f.weiss, f.schwarz, sieger, grund, JSON.parse(f.zuege), 'fern', f.variante || 'normal', f.seed || 1);
   await env.DB.prepare("UPDATE fern SET status = 'ende', sieger = ?, grund = ?, remis = -1, dw = ?, ds = ?, ende = ? WHERE id = ?").bind(sieger, grund, r.dw, r.ds, Date.now(), f.id).run();
   for (const id of [f.weiss, f.schwarz]) await fernSag(env, id, f.id); if (f.turnier) await turnierPrüfe(env, f.turnier); return r; }
 // stündlich (Cron) und im Test: Frist abgelaufen → wer dran war, verliert; 12 Stunden vorher Erinnerung; alte Anfragen verfallen
 async function fernUhr(env) { const db = env.DB, jetzt = Date.now(); await tabellen(db);
-  for (const f of (await db.prepare("SELECT * FROM fern WHERE status = 'läuft' AND frist < ?").bind(jetzt).all()).results) { const z = JSON.parse(f.zuege), am = z.length % 2, st = new Stellung('normal', 1); for (const x of z) st.ziehe(x);
+  for (const f of (await db.prepare("SELECT * FROM fern WHERE status = 'läuft' AND frist < ?").bind(jetzt).all()).results) { const z = JSON.parse(f.zuege), am = z.length % 2, st = new Stellung(VAR(f.variante), f.seed || 1); for (const x of z) st.ziehe(x);
     const kurz = z.length < 2 && !f.turnier; await fernEnde(env, f, kurz ? -1 : nurKönig(st, am ^ 1) ? -1 : am ^ 1, kurz ? 'abbruch' : 'zeit'); }
   await db.prepare("DELETE FROM fern WHERE status = 'offen' AND frist < ?").bind(jetzt).run();
   for (const f of (await db.prepare("SELECT f.*, w.name AS wn, s.name AS sn FROM fern f LEFT JOIN nutzer w ON w.id = f.weiss LEFT JOIN nutzer s ON s.id = f.schwarz WHERE f.status = 'läuft' AND f.erinnert = 0 AND f.frist < ?").bind(jetzt + 12 * 3600000).all()).results) {
@@ -165,8 +169,8 @@ async function fernApi(req, env, was, body, ich) { const db = env.DB, jetzt = Da
     if (!an || an.id === ich.id) return fehler('unbekannt', 404); if (!FERNTAGE.includes(tage)) return fehler('tage');
     if (!(await db.prepare("SELECT 1 FROM freund WHERE a = ? AND b = ? AND status = 'ja'").bind(Math.min(ich.id, an.id), Math.max(ich.id, an.id)).first()) || await gesperrt(env, ich.id, an.id)) return fehler('freund', 403);
     if ((await db.prepare("SELECT COUNT(*) AS n FROM fern WHERE (weiss = ? OR schwarz = ?) AND status != 'ende'").bind(ich.id, ich.id).first()).n >= 30) return fehler('zuviel', 429);
-    const weiss = body.farbe === 0 ? true : body.farbe === 1 ? false : Math.random() < .5, id = zufall(8);
-    await db.prepare("INSERT INTO fern (id, weiss, schwarz, von, zuege, tage, frist, status, erstellt) VALUES (?, ?, ?, ?, '[]', ?, ?, 'offen', ?)").bind(id, weiss ? ich.id : an.id, weiss ? an.id : ich.id, ich.id, tage, jetzt + 7 * TAG, jetzt).run();
+    const weiss = body.farbe === 0 ? true : body.farbe === 1 ? false : Math.random() < .5, id = zufall(8), v = VAR(body.vname);
+    await db.prepare("INSERT INTO fern (id, weiss, schwarz, von, zuege, tage, frist, status, erstellt, variante, seed) VALUES (?, ?, ?, ?, '[]', ?, ?, 'offen', ?, ?, ?)").bind(id, weiss ? ich.id : an.id, weiss ? an.id : ich.id, ich.id, tage, jetzt + 7 * TAG, jetzt, v, SEED(v)).run();
     await fernSag(env, an.id, id); if (!(await istDa(env, an.id))) await sendePush(env, an.id, 'fern', ich.name, './#fern=' + id, 'fern' + id);
     return antwort({ ok: true, partie: (await fernLies(db, 'f.id = ?', id))[0] }); }
   const f = await db.prepare('SELECT * FROM fern WHERE id = ?').bind(String(body.id || '')).first(), farbe = !f ? -1 : f.weiss === ich.id ? 0 : f.schwarz === ich.id ? 1 : -1;
@@ -178,7 +182,7 @@ async function fernApi(req, env, was, body, ich) { const db = env.DB, jetzt = Da
     return fehler('status', 409); }
   if (f.status !== 'läuft') return fehler('status', 409); const züge = JSON.parse(f.zuege);
   if (was === 'zug') { if (züge.length % 2 !== farbe || body.nr !== züge.length) return fehler('dran', 409);
-    const st = new Stellung('normal', 1); for (const z of züge) st.ziehe(z); if (!st.züge().includes(body.zug)) return fehler('zug');
+    const st = new Stellung(VAR(f.variante), f.seed || 1); for (const z of züge) st.ziehe(z); if (!st.züge().includes(body.zug)) return fehler('zug');
     st.ziehe(body.zug); züge.push(body.zug);
     const r = await db.prepare('UPDATE fern SET zuege = ?, frist = ?, erinnert = 0, remis = CASE WHEN remis = ? THEN -1 ELSE remis END WHERE id = ? AND zuege = ?').bind(JSON.stringify(züge), jetzt + f.tage * TAG, farbe ^ 1, f.id, f.zuege).run();
     if (!r.meta.changes) return fehler('dran', 409); const e = st.ergebnis();
@@ -196,7 +200,7 @@ const TURNIER_MAX = 8;
 async function turnierLies(db, id) {
   const t = await db.prepare('SELECT t.*, n.name AS ename FROM turnier t LEFT JOIN nutzer n ON n.id = t.ersteller WHERE t.id = ?').bind(id).first(); if (!t) return null;
   const sp = (await db.prepare('SELECT s.nutzer, s.status, n.name, n.figur, n.wertung FROM turnier_spieler s LEFT JOIN nutzer n ON n.id = s.nutzer WHERE s.turnier = ? ORDER BY s.rowid').bind(id).all()).results;
-  return { id: t.id, name: t.name, ersteller: { id: t.ersteller, name: t.ename || '?' }, tage: t.tage, status: t.status, sieger: t.sieger, erstellt: t.erstellt, start: t.start, ende: t.ende,
+  return { id: t.id, name: t.name, ersteller: { id: t.ersteller, name: t.ename || '?' }, tage: t.tage, vname: t.variante || 'normal', status: t.status, sieger: t.sieger, erstellt: t.erstellt, start: t.start, ende: t.ende,
     spieler: sp.map(s => ({ id: s.nutzer, name: s.name || '?', figur: s.figur || 2, wertung: s.wertung || 0, status: s.status })) }; }
 // Tabelle: Sieg 1 Punkt, Remis ½; bei Gleichstand zählen die Siege, dann der direkte Vergleich
 export function turnierTabelle(spieler, partien) {
@@ -222,7 +226,7 @@ async function turnierApi(req, env, was, body, ich) { const db = env.DB, jetzt =
     for (const id of freunde) if (!(await befreundet(env, ich.id, id)) || await gesperrt(env, ich.id, id)) return fehler('freund', 403);
     if ((await db.prepare("SELECT COUNT(*) AS n FROM turnier WHERE ersteller = ? AND status != 'ende'").bind(ich.id).first()).n >= 5) return fehler('turnierzuviel', 429);
     const id = zufall(8);
-    await db.batch([db.prepare("INSERT INTO turnier (id, name, ersteller, tage, status, erstellt) VALUES (?, ?, ?, ?, 'offen', ?)").bind(id, name, ich.id, tage, jetzt),
+    await db.batch([db.prepare("INSERT INTO turnier (id, name, ersteller, tage, status, erstellt, variante) VALUES (?, ?, ?, ?, 'offen', ?, ?)").bind(id, name, ich.id, tage, jetzt, VAR(body.vname)),
       db.prepare("INSERT INTO turnier_spieler VALUES (?, ?, 'ja')").bind(id, ich.id), ...freunde.map(f => db.prepare("INSERT INTO turnier_spieler VALUES (?, ?, 'eingeladen')").bind(id, f))]);
     const t = await turnierVoll(db, id); await turnierSag(env, t, ich.id);
     for (const f of freunde) if (!(await istDa(env, f))) await sendePush(env, f, 'turnierEinl', ich.name, './#turnier=' + id, 'turnier' + id);
@@ -239,8 +243,8 @@ async function turnierApi(req, env, was, body, ich) { const db = env.DB, jetzt =
   if (was === 'loeschen') { await db.batch([db.prepare('DELETE FROM turnier_spieler WHERE turnier = ?').bind(t.id), db.prepare('DELETE FROM turnier WHERE id = ?').bind(t.id)]); await turnierSag(env, t, ich.id); return antwort({ ok: true, turnier: null }); }
   if (was === 'start') { const sp = t.spieler.filter(s => s.status === 'ja'); if (sp.length < 3) return fehler('turnierwenig');
     // jeder gegen jeden; Farben ausgeglichen (bei ungerader Zahl gleich oft Weiß und Schwarz, sonst höchstens 1 Unterschied)
-    const neu = []; for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) { const [w, s] = (i + j) % 2 ? [sp[j], sp[i]] : [sp[i], sp[j]];
-      neu.push(db.prepare("INSERT INTO fern (id, weiss, schwarz, von, zuege, tage, frist, status, turnier, erstellt) VALUES (?, ?, ?, ?, '[]', ?, ?, 'läuft', ?, ?)").bind(zufall(8), w.id, s.id, ich.id, t.tage, jetzt + t.tage * TAG, t.id, jetzt)); }
+    const seed = SEED(t.vname), neu = []; for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) { const [w, s] = (i + j) % 2 ? [sp[j], sp[i]] : [sp[i], sp[j]];
+      neu.push(db.prepare("INSERT INTO fern (id, weiss, schwarz, von, zuege, tage, frist, status, turnier, erstellt, variante, seed) VALUES (?, ?, ?, ?, '[]', ?, ?, 'läuft', ?, ?, ?, ?)").bind(zufall(8), w.id, s.id, ich.id, t.tage, jetzt + t.tage * TAG, t.id, jetzt, t.vname, seed)); }
     const r = await db.prepare("UPDATE turnier SET status = 'läuft', start = ? WHERE id = ? AND status = 'offen'").bind(jetzt, t.id).run(); if (!r.meta.changes) return fehler('status', 409);
     await db.batch([db.prepare("DELETE FROM turnier_spieler WHERE turnier = ? AND status != 'ja'").bind(t.id), ...neu]);
     await turnierSag(env, t, ich.id); for (const s of sp) if (s.id !== ich.id && !(await istDa(env, s.id))) await sendePush(env, s.id, 'turnier', t.name, './#turnier=' + t.id, 'turnier' + t.id);
@@ -394,7 +398,7 @@ async function api(req, env, pfad) {
   if (pfad === 'rangliste') { const l = await db.prepare(`SELECT id, name, wertung, partien, figur FROM nutzer WHERE id = ? OR id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM freund WHERE (a = ? OR b = ?) AND status = 'ja') ORDER BY wertung DESC`).bind(ich.id, ich.id, ich.id, ich.id).all(); return antwort({ liste: l.results }); }
   if (pfad === 'platz') { const r = await db.prepare('SELECT COUNT(*) AS n FROM nutzer WHERE partien > 0 AND gesperrt = 0 AND wertung > ?').bind(ich.wertung).first(); return antwort({ platz: ich.partien ? r.n + 1 : 0 }); }
   if (pfad === 'partien') { const l = await db.prepare(`SELECT p.*, w.name AS wname, s.name AS sname FROM partie p LEFT JOIN nutzer w ON w.id = p.weiss LEFT JOIN nutzer s ON s.id = p.schwarz WHERE p.weiss = ? OR p.schwarz = ? ORDER BY p.ende DESC LIMIT 30`).bind(ich.id, ich.id).all();
-    return antwort({ liste: l.results.map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende })) }); }
+    return antwort({ liste: l.results.map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende, vname: p.variante || 'normal', seed: p.seed || 1 })) }); }
   if (pfad === 'bilanz') { const l = await db.prepare(`SELECT CASE WHEN weiss = ? THEN schwarz ELSE weiss END AS gegner, SUM(CASE WHEN sieger = -1 THEN 0 WHEN (sieger = 0 AND weiss = ?) OR (sieger = 1 AND schwarz = ?) THEN 1 ELSE 0 END) AS s,
       SUM(CASE WHEN sieger = -1 THEN 1 ELSE 0 END) AS r, COUNT(*) AS n FROM partie WHERE weiss = ? OR schwarz = ? GROUP BY gegner`).bind(ich.id, ich.id, ich.id, ich.id, ich.id).all();
     return antwort({ liste: l.results.map(x => ({ id: x.gegner, sieg: x.s, remis: x.r, niederlage: x.n - x.s - x.r })) }); }
@@ -402,12 +406,12 @@ async function api(req, env, pfad) {
   if (pfad.startsWith('spieler/')) { const id = +pfad.slice(8) || 0, n = await db.prepare('SELECT * FROM nutzer WHERE id = ? AND gesperrt = 0').bind(id).first(); if (!n) return fehler('unbekannt', 404);
     const roh = (await db.prepare(`SELECT p.*, w.name AS wname, s.name AS sname FROM partie p LEFT JOIN nutzer w ON w.id = p.weiss LEFT JOIN nutzer s ON s.id = p.schwarz WHERE p.weiss = ? OR p.schwarz = ? ORDER BY p.ende DESC LIMIT 50`).bind(id, id).all()).results;
     // Verlauf rückwärts aus der heutigen Wertung: vor jeder Partie war sie um deren Änderung kleiner
-    let w = n.wertung; const verlauf = [{ w, t: Date.now() }]; for (const p of roh) { w -= p.weiss === id ? p.dw : p.ds; verlauf.push({ w, t: p.ende }); } verlauf.reverse();
+    let w = n.wertung; const verlauf = [{ w, t: Date.now() }]; for (const p of roh) { if ((p.variante || 'normal') !== 'normal') continue; w -= p.weiss === id ? p.dw : p.ds; verlauf.push({ w, t: p.ende }); } verlauf.reverse();
     const b = await db.prepare(`SELECT SUM(CASE WHEN sieger >= 0 AND ((sieger = 0 AND weiss = ?) OR (sieger = 1 AND schwarz = ?)) THEN 1 ELSE 0 END) AS s, SUM(CASE WHEN sieger = -1 THEN 1 ELSE 0 END) AS r, COUNT(*) AS n FROM partie WHERE (weiss = ? AND schwarz = ?) OR (weiss = ? AND schwarz = ?)`).bind(ich.id, ich.id, ich.id, id, id, ich.id).first();
     const fr = id === ich.id ? 'ich' : (await db.prepare('SELECT status FROM freund WHERE a = ? AND b = ?').bind(Math.min(ich.id, id), Math.max(ich.id, id)).first() || {}).status;
     const wo = await db.prepare(`SELECT w.tage, w.zeit, w.siege, ${PUNKTE} AS punkte FROM woche w WHERE w.woche = ? AND w.nutzer = ?`).bind(isoWoche(), id).first();
     let erfolge = {}; try { erfolge = (JSON.parse(n.sicherung || '{}') || {}).erfolge || {}; } catch {}
-    return antwort({ spieler: { ...öffentlich(n), erstellt: n.erstellt, zuletzt: n.zuletzt }, verlauf, partien: roh.slice(0, 10).map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende })),
+    return antwort({ spieler: { ...öffentlich(n), erstellt: n.erstellt, zuletzt: n.zuletzt }, verlauf, partien: roh.slice(0, 10).map(p => ({ id: p.id, weiss: p.weiss, schwarz: p.schwarz, wname: p.wname || '?', sname: p.sname || '?', sieger: p.sieger, grund: p.grund, züge: JSON.parse(p.zuege), zeit: p.zeit, dw: p.dw, ds: p.ds, ende: p.ende, vname: p.variante || 'normal', seed: p.seed || 1 })),
       bilanz: { sieg: b.s || 0, remis: b.r || 0, niederlage: (b.n || 0) - (b.s || 0) - (b.r || 0) }, freund: fr === 'ja' || fr === 'ich' ? fr : fr ? (fr === String(ich.id) ? 'gefragt' : 'anfrage') : null,
       spielt: fr === 'ja' ? ((await (await lobby(env).fetch('https://lobby/laeuft')).json()).find(p => p.weiss.id === id || p.schwarz.id === id) || {}).id || null : null,
       woche: wo ? wo.punkte : 0, erfolge: Object.keys(erfolge).filter(k => typeof k === 'string' && k.length < 20).slice(0, 50) }); }
@@ -466,7 +470,7 @@ export class Lobby {
     if (m.art === 'ping') return ws.send('{"art":"pong"}');
     if (m.art === 'einladen') { const an = +m.an; if (!ZEITEN.includes(m.zeit) || !an || an === ich.id) return;
       if (!(await befreundet(env, ich.id, an)) || (await gesperrt(env, ich.id, an))) return ws.send(JSON.stringify({ art: 'fehler', text: 'keinFreund' }));
-      const l = await this.einladungen(), neu = { nr: zufall(6), von: ich, an, zeit: m.zeit, farbe: [0, 1].includes(m.farbe) ? m.farbe : -1, seit: Date.now() };
+      const l = await this.einladungen(), neu = { nr: zufall(6), von: ich, an, zeit: m.zeit, farbe: [0, 1].includes(m.farbe) ? m.farbe : -1, vname: VAR(m.vname), seit: Date.now() };
       this.einl = l.filter(x => !(x.von.id === ich.id && x.an === an)).concat([neu]); await this.merke(); this.sag(an, { art: 'einladung', e: neu });
       if (!this.da(an)) await sendePush(env, an, 'einladung', ich.name, './#online', 'einladung' + ich.id); this.sag(ich.id, { art: 'eingeladen', e: neu }); return; }
     if (m.art === 'annehmen' || m.art === 'ablehnen' || m.art === 'zurückziehen') { const l = await this.einladungen(), e = l.find(x => x.nr === m.nr); if (!e) return ws.send(JSON.stringify({ art: 'fehler', text: 'weg' }));
@@ -476,7 +480,7 @@ export class Lobby {
       if (m.art !== 'annehmen') { this.sag(e.von.id, { art: 'abgelehnt', nr: e.nr, von: ich }); this.sag(e.an, { art: 'abgelehnt', nr: e.nr, von: ich }); return; }
       const frisch = await this.env.DB.prepare('SELECT * FROM nutzer WHERE id = ?').bind(e.von.id).first(); if (!frisch) return;
       const weissIstEinlader = e.farbe === 0 ? true : e.farbe === 1 ? false : Math.random() < .5;
-      await this.starte(weissIstEinlader ? öffentlich(frisch) : ich, weissIstEinlader ? ich : öffentlich(frisch), e.zeit, true); return; }
+      await this.starte(weissIstEinlader ? öffentlich(frisch) : ich, weissIstEinlader ? ich : öffentlich(frisch), e.zeit, true, e.vname || 'normal'); return; }
     if (m.art === 'suchen') { if (!ZEITEN.includes(m.zeit)) return; ws.serializeAttachment({ ich, sucht: { zeit: m.zeit, seit: Date.now() }, lebt: Date.now() }); ws.send(JSON.stringify({ art: 'sucht' })); await this.paare(); return; }
     if (m.art === 'abbrechen') { ws.serializeAttachment({ ich }); ws.send(JSON.stringify({ art: 'abgebrochen' })); return; }
   }
@@ -498,11 +502,11 @@ export class Lobby {
     if (wartend.length - vergeben.size > 1) await this.state.storage.setAlarm(Date.now() + 2000);
   }
   async alarm() { await this.paare(); }
-  async starte(weiss, schwarz, zeit, freunde) {
-    const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
-    await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss, schwarz, zeit, freunde }) });
-    for (const n of [weiss, schwarz]) this.sag(n.id, { art: 'partie', id, weiss, schwarz, zeit });
-    (await this.läuft())[id] = { id, weiss, schwarz, zeit, seit: Date.now() }; await this.merkeLäuft(); await this.sagFreunden([weiss.id, schwarz.id]);
+  async starte(weiss, schwarz, zeit, freunde, vname = 'normal') {
+    const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id)), seed = SEED(vname);
+    await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss, schwarz, zeit, freunde, vname, seed }) });
+    for (const n of [weiss, schwarz]) this.sag(n.id, { art: 'partie', id, weiss, schwarz, zeit, vname });
+    (await this.läuft())[id] = { id, weiss, schwarz, zeit, vname, seit: Date.now() }; await this.merkeLäuft(); await this.sagFreunden([weiss.id, schwarz.id]);
     return id;
   }
   async webSocketClose(ws) { try { ws.close(); } catch {} }
@@ -511,13 +515,14 @@ export class Lobby {
 
 /* ---------- Partie: Züge prüfen, Uhr führen, Chat weitergeben, Ergebnis speichern ---------- */
 // Wertung ändern und Partie ins Archiv (Tabelle partie) – für Live- und Fernpartien gleich. Unter 2 Zügen: nicht gewertet.
-async function werte(env, id, weiss, schwarz, sieger, grund, züge, zeit) { const db = env.DB; let dw = 0, ds = 0; if (züge.length < 2) return { dw, ds, gewertet: false };
+async function werte(env, id, weiss, schwarz, sieger, grund, züge, zeit, vname = 'normal', seed = 1) { const db = env.DB; let dw = 0, ds = 0; if (züge.length < 2) return { dw, ds, gewertet: false };
   const w = await db.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(weiss).first(), s = await db.prepare('SELECT wertung FROM nutzer WHERE id = ?').bind(schwarz).first();
-  if (!w || !s) return { dw, ds, gewertet: false }; const e = sieger < 0 ? .5 : sieger === 0 ? 1 : 0; dw = elo(w.wertung, s.wertung, e); ds = elo(s.wertung, w.wertung, 1 - e);
+  if (!w || !s) return { dw, ds, gewertet: false }; const gewertet = vname === 'normal'; // Varianten sind ungewertet, zählen aber in Bilanz, Partien und Woche
+  if (gewertet) { const e = sieger < 0 ? .5 : sieger === 0 ? 1 : 0; dw = elo(w.wertung, s.wertung, e); ds = elo(s.wertung, w.wertung, 1 - e); }
   await db.batch([db.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(dw, weiss), db.prepare('UPDATE nutzer SET wertung = MAX(100, wertung + ?), partien = partien + 1 WHERE id = ?').bind(ds, schwarz),
-    db.prepare('INSERT OR REPLACE INTO partie VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, weiss, schwarz, sieger, grund, JSON.stringify(züge), zeit, dw, ds, Date.now())]);
+    db.prepare('INSERT OR REPLACE INTO partie (id, weiss, schwarz, sieger, grund, zuege, zeit, dw, ds, ende, variante, seed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, weiss, schwarz, sieger, grund, JSON.stringify(züge), zeit, dw, ds, Date.now(), vname, seed)]);
   if (sieger >= 0) await wocheSieg(db, sieger === 0 ? weiss : schwarz); // zählt für die Wochen-Rangliste
-  return { dw, ds, gewertet: true }; }
+  return { dw, ds, gewertet }; }
 // Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
 function nurKönig(st, c) { let n = 0; for (const f of st.b) if (f && (f >> 3) === c && (f & 7) !== 6) { if ((f & 7) !== 2 && (f & 7) !== 3) return false; n++; } return n <= 1; }
 const AUSZEIT = 60000; // so lange darf man weg sein, wenn man am Zug ist
@@ -525,7 +530,7 @@ export class Partie {
   constructor(state, env) { this.state = state; this.env = env; this.p = null; state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async lade() { if (!this.p) this.p = await this.state.storage.get('p'); return this.p; }
   async merke() { await this.state.storage.put('p', this.p); }
-  stellung() { const st = new Stellung('normal', 1); for (const z of this.p.züge) st.ziehe(z); return st; }
+  stellung() { const st = new Stellung(this.p.vname || 'normal', this.p.seed || 1); for (const z of this.p.züge) st.ziehe(z); return st; }
   // Zeit abgelaufen, aber der Gegner hat nur König (+ höchstens eine Leichtfigur): unentschieden
   nurKönig(c) { return nurKönig(this.stellung(), c); }
   farbeVon(id) { return this.p.weiss.id === id ? 0 : this.p.schwarz.id === id ? 1 : -1; }
@@ -533,7 +538,7 @@ export class Partie {
   an(farbe, o) { const t = JSON.stringify(o); for (const ws of this.state.getWebSockets('f' + farbe)) { try { ws.send(t); } catch {} } }
   // Uhr: rest[am] läuft seit p.seit
   uhr() { const p = this.p, r = p.rest.slice(); if (!p.ende && p.züge.length >= 2) r[p.züge.length % 2] -= Date.now() - p.seit; return r; }
-  zustand(farbe) { const p = this.p; return { art: 'zustand', id: p.id, weiss: p.weiss, schwarz: p.schwarz, zeit: p.zeit, züge: p.züge, rest: this.uhr(), am: p.züge.length % 2, ende: p.ende, ich: farbe, remis: p.remis, revanche: p.revanche, freunde: p.freunde, textAn: p.textAn, neu: p.neu || null }; }
+  zustand(farbe) { const p = this.p; return { art: 'zustand', id: p.id, weiss: p.weiss, schwarz: p.schwarz, zeit: p.zeit, vname: p.vname || 'normal', seed: p.seed || 1, züge: p.züge, rest: this.uhr(), am: p.züge.length % 2, ende: p.ende, ich: farbe, remis: p.remis, revanche: p.revanche, freunde: p.freunde, textAn: p.textAn, neu: p.neu || null }; }
   async stelleWecker() { const p = this.p; if (p.ende) return this.state.storage.deleteAlarm();
     const am = p.züge.length % 2, zeiten = [];
     if (p.züge.length >= 2) zeiten.push(p.seit + p.rest[am]);
@@ -550,7 +555,7 @@ export class Partie {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/start') { const o = await req.json(); const [m, plus] = o.zeit.split('+').map(Number);
-      this.p = { id: o.id, weiss: o.weiss, schwarz: o.schwarz, zeit: o.zeit, freunde: !!o.freunde, plus: (plus || 0) * 1000, rest: [m * 60000, m * 60000], züge: [], seit: Date.now(), ende: null, remis: -1, revanche: [false, false], textAn: [false, false], weg: [Date.now(), Date.now()] };
+      this.p = { id: o.id, weiss: o.weiss, schwarz: o.schwarz, zeit: o.zeit, vname: VAR(o.vname), seed: o.seed || 1, freunde: !!o.freunde, plus: (plus || 0) * 1000, rest: [m * 60000, m * 60000], züge: [], seit: Date.now(), ende: null, remis: -1, revanche: [false, false], textAn: [false, false], weg: [Date.now(), Date.now()] };
       await this.merke(); await this.stelleWecker(); return Response.json({ ok: true }); }
     await this.lade(); if (!this.p) return new Response('keine Partie', { status: 404 });
     const ich = JSON.parse(req.headers.get('x-nutzer')), farbe = this.farbeVon(ich.id), paar = new WebSocketPair();
@@ -568,8 +573,8 @@ export class Partie {
   spieler(o) { this.an(0, o); this.an(1, o); } // Chat geht nur an die beiden Spieler, nicht an Zuschauer
   async beende(sieger, grund) {
     const p = this.p; if (p.ende) return; p.rest = this.uhr().map(x => Math.max(0, x));
-    const { dw, ds } = await werte(this.env, p.id, p.weiss.id, p.schwarz.id, sieger, grund, p.züge, p.zeit);
-    p.ende = { sieger, grund, dw, ds, gewertet: p.züge.length >= 2 }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
+    const { dw, ds, gewertet } = await werte(this.env, p.id, p.weiss.id, p.schwarz.id, sieger, grund, p.züge, p.zeit, p.vname || 'normal', p.seed || 1);
+    p.ende = { sieger, grund, dw, ds, gewertet }; p.remis = -1; await this.merke(); await this.state.storage.deleteAlarm();
     this.alle({ art: 'ende', ende: p.ende, rest: p.rest });
     try { await anLobby(this.env, '/ende', { id: p.id }); } catch {}
   }
@@ -593,9 +598,9 @@ export class Partie {
     if (m.art === 'remisNein') { if (p.remis === (farbe ^ 1)) { p.remis = -1; await this.merke(); this.alle({ art: 'remisNein', von: farbe }); } return; }
     if (m.art === 'revanche') { if (!p.ende || p.neu) return; p.revanche[farbe] = true; await this.merke();
       if (p.revanche[0] && p.revanche[1]) { const id = zufall(10), stub = this.env.PARTIE.get(this.env.PARTIE.idFromName(id));
-        await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, freunde: p.freunde }) });
-        p.neu = id; await this.merke(); try { await anLobby(this.env, '/laeuft', { id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, seit: Date.now() }); } catch {}
-        return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit }); }
+        await stub.fetch('https://partie/start', { method: 'POST', body: JSON.stringify({ id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, freunde: p.freunde, vname: p.vname || 'normal', seed: SEED(p.vname) }) });
+        p.neu = id; await this.merke(); try { await anLobby(this.env, '/laeuft', { id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, vname: p.vname || 'normal', seit: Date.now() }); } catch {}
+        return this.alle({ art: 'partie', id, weiss: p.schwarz, schwarz: p.weiss, zeit: p.zeit, vname: p.vname || 'normal' }); }
       return this.alle({ art: 'revanche', von: farbe }); }
     if (m.art === 'textAn') { p.textAn[farbe] = !!m.an; await this.merke(); return this.spieler({ art: 'textAn', textAn: p.textAn }); }
     if (m.art === 'sticker') { const nr = +m.nr; if (!(nr >= 0 && nr < 20)) return; return this.spieler({ art: 'chat', von: farbe, sticker: nr, zeit: Date.now() }); }

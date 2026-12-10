@@ -89,10 +89,12 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 
 **Spielerprofil und Zuschauen (10.12. abends):** `GET /api/spieler/{id}` (gesperrte → 404). Die Lobby speichert laufende Live-Partien unter `läuft` (Storage, älter als 4 h wird vergessen); `starte()`, Revanche und `Partie.beende()` halten das aktuell, Freunde bekommen `{art:'spielt'}`. Zuschauer verbinden sich mit `/ws/partie/{id}` wie Spieler (Tag `zuschauer`, Farbe −1); 403 für Nicht-Freunde, 429 ab 20. Chat, Sticker und `textAn` gehen nur an die Spieler (`spieler()`).
 
+**Varianten online (10.12. abends):** Einladung (`vname`), `fern/neu` und `turnier/neu` nehmen eine Variante; der Server würfelt den Seed (nur 960, beim Turnier einer für alle Partien) und prüft jeden Zug mit `new Stellung(variante, seed)`. `werte()` rechnet für Varianten keine Elo (dw = ds = 0, `gewertet: false`), zählt aber Partie, Bilanz und Wochen-Sieg. Der Wertungsverlauf im Profil lässt Varianten weg.
+
 ## 9. Offen / nächste Schritte
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
 3. **Online mit echten Freunden ausprobieren:** Mobilfunk, App im Hintergrund (nach 60 s weg = verloren), Einladungslink über WhatsApp.
    Gemeldete Chats ab und zu ansehen (siehe Abschnitt 8). Gratis-Kontingent von Cloudflare reicht für kleine Runden; bei vielen Spielern prüfen.
-4. Später möglich: eigene Figurensätze, Online-Varianten (Schach 960 …), schönere Bilder für Marmor/Ebenholz. Turniere im K.-o.-System oder für Fremde.
+4. Später möglich: eigene Figurensätze, schönere Bilder für Marmor/Ebenholz. Turniere im K.-o.-System oder für Fremde.

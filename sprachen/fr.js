@@ -749,6 +749,7 @@ SPRACHEN.fr = {
   "spielt gerade": "joue en ce moment",
   "👁 Zuschauer: {0}": "👁 Spectateurs : {0}",
   "Deine Freunde können deinen Live-Partien zuschauen.": "Tes amis peuvent regarder tes parties en direct.",
+  "Varianten zählen nicht für die Wertung – Siege aber für die Woche.": "Les variantes ne comptent pas pour le classement – mais les victoires comptent pour la semaine.",
   lektionen: [
     { titel: "La tour", text: "La tour se déplace en ligne droite : en avant, en arrière ou sur le côté – aussi loin qu'elle veut, mais elle ne saute pas par-dessus les pièces. Prends le pion noir avec la tour.", tipp: "La tour en a1 peut monter toute la colonne a.", fertig: "Exactement ! Prendre, c'est aller sur la case d'une pièce adverse." },
     { titel: "Le fou", text: "Le fou se déplace en diagonale, aussi loin qu'il veut. Il reste toujours sur les cases de sa couleur. Prends le pion en h6.", tipp: "Suis la diagonale de c1 vers le haut à droite.", fertig: "Super ! Chaque joueur a un fou pour les cases claires et un pour les cases foncées." },
