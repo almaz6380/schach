@@ -524,19 +524,40 @@ def setze_preis(tok, aid):
     print(f'    FEHLER: {fehler_text(res)}' if res.get('_fehler') else '    ok')
 
 
+# Festland-China nicht: Apple verlangt dort eine AIGC-Erklaerung (sperrte die Einreichung am
+# 11.12.2026: „…AIGENERATEFD…NEW_APP_SUBMISSION_BLOCK“), und Online-Apps brauchen eine ICP-Lizenz.
+OHNE_LAENDER = {'CHN'}
+
+
+def ohne_laender(tok, avid):
+    url = f'{V2}/appAvailabilities/{avid}/territoryAvailabilities?limit=200&include=territory'
+    while url:
+        res = api(tok, url, fatal=False)
+        for t in res.get('data', []):
+            land = ((t.get('relationships') or {}).get('territory') or {}).get('data', {}).get('id')
+            if land in OHNE_LAENDER and t['attributes'].get('available'):
+                print(f'  {land} -> nicht verfuegbar')
+                if not TROCKEN:
+                    r = api(tok, f'territoryAvailabilities/{t["id"]}', 'PATCH', {'data': {
+                        'type': 'territoryAvailabilities', 'id': t['id'], 'attributes': {'available': False}}}, fatal=False)
+                    print(f'    FEHLER: {fehler_text(r)}' if r.get('_fehler') else '    ok')
+        url = (res.get('links') or {}).get('next')
+
+
 def setze_verfuegbarkeit(tok, aid):
-    """In allen Laendern, auch in kuenftigen."""
+    """In allen Laendern (ausser OHNE_LAENDER), auch in kuenftigen."""
     da = api(tok, f'apps/{aid}/appAvailabilityV2', fatal=False)
     if da.get('data'):
         print('  Verfuegbarkeit steht schon')
+        ohne_laender(tok, da['data']['id'])
         return
     laender = []
     url = 'territories?limit=200'
     while url:
         res = api(tok, url)
-        laender += [t['id'] for t in res.get('data', [])]
+        laender += [t['id'] for t in res.get('data', []) if t['id'] not in OHNE_LAENDER]
         url = (res.get('links') or {}).get('next')
-    print(f'  Verfuegbarkeit -> alle {len(laender)} Laender')
+    print(f'  Verfuegbarkeit -> {len(laender)} Laender (ohne {", ".join(sorted(OHNE_LAENDER))})')
     if TROCKEN:
         return
     res = api(tok, f'{V2}/appAvailabilities', 'POST', {
