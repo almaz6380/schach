@@ -28,8 +28,10 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
 - Bauen: `.github/workflows/android.yml` (Push auf main baut nur; hochladen nur per Knopf mit `upload`) und `ios.yml`
   (nur per Knopf). Store-Einträge: `store.yml` mit `scripts/asc.py`, `scripts/play-upload.py` (Kopien aus wellapps.app),
   Texte `store/texte/{de,en}.json`, Bilder `store/bilder/` (iOS 1320×2868, Android 1080×1920, Feature-Grafik 1024×500).
-- Schlüssel (Signieren, Store-Zugänge) kommen als Secrets per Workflow „Schluessel nach schach“ aus almaz6380/Loonpop
-  (Token-Secret `SCHACH_TOKEN` dort). Nach dem Kopieren den Workflow in Loonpop wieder entfernen.
+- **Echte Store-Builds laufen in almaz6380/Loonpop** (Actions → „Schach Android“ / „Schach iOS“, nur per Knopf). Dort
+  liegen die Schlüssel; die Läufe holen `main` aus diesem Repo. Die Schlüssel werden nicht hierher kopiert – die
+  Workflows hier bauen deshalb nur mit Debug-Schlüssel (Probe, ob alles baut). iOS holt das Profil „schach AppStore“
+  selbst (`scripts/profil-holen.py`), dafür muss die App in App Store Connect angelegt sein.
 - **Nie hochladen oder einreichen ohne Josefs ausdrückliches „ja“.**
 - Apple 1.2 (Chat): Nutzungsbedingungen `nutzung.html` (keine Toleranz für anstößige Inhalte) müssen beim Registrieren
   angehakt werden (`#oRegeln`); Melden, Blockieren, Stummschalten und Konto löschen gibt es in der App.
