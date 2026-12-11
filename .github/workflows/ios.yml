@@ -1,4 +1,4 @@
-# Schach Akademie fuer den App Store bauen (und auf Wunsch zu App Store Connect hochladen).
+# Chess University (Schach) fuer den App Store bauen (und auf Wunsch zu App Store Connect hochladen).
 # Vorlage: almaz6380/wellapps.app ios.yml. Echte Builds: Loonpop-Workflow „Schach iOS“.
 name: iOS
 

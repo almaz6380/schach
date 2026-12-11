@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""App Store Connect ueber die API steuern — Fassung fuer Schach Akademie (Kopie aus wellapps.app, 10.12.2026).
+"""App Store Connect ueber die API steuern — Fassung fuer Chess University (Kopie aus wellapps.app, 10.12.2026).
 
 Schlanke Kopie von almaz6380/anigosha scripts/asc.py: dieselben, dort am echten
 Endpunkt erprobten Bausteine (Token, Upload, Bildtausch, Einreichen), aber ohne
@@ -370,7 +370,7 @@ ALTER_NEIN = [
     'ageAssurance', 'healthOrWellnessTopics', 'socialMedia', 'socialMediaAgeRestricted',
     'datingAndRelationships', 'sharedLocation',
 ]
-# Schach Akademie: keine Werbung. Chat mit anderen Spielern (Filter, Melden, Blockieren) und
+# Chess University: keine Werbung. Chat mit anderen Spielern (Filter, Melden, Blockieren) und
 # Spielernamen/Vereinsnamen sind Nutzerinhalte; Turniere/Arena/Ranglisten ohne Preise = 'contests' leicht.
 ALTER_JA = ['messagingAndChat', 'userGeneratedContent']
 ALTER_MILD = ['contests']
@@ -407,7 +407,7 @@ def alter_setzen(tok):
 # geklickt werden.
 COPYRIGHT = '2026 Josef Gallab'
 KATEGORIE, UNTERKATEGORIE = 'GAMES', 'GAMES_BOARD'
-PRUEF_NOTIZ = ('Schach Akademie is a chess app. Playing against the computer, two players on one phone, '
+PRUEF_NOTIZ = ('Chess University is a chess app. Playing against the computer, two players on one phone, '
                'all lessons, puzzles and quizzes work offline and without an account. Online features (games '
                'with friends or other players, chat, clubs, tournaments, leaderboards) need a free account: '
                'tap "Online" at the bottom, then "Create account" with any e-mail address; a 6-digit code is '

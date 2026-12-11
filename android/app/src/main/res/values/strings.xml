@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Schach Akademie</string>
-    <string name="title_activity_main">Schach Akademie</string>
+    <string name="app_name">Chess University</string>
+    <string name="title_activity_main">Chess University</string>
     <string name="package_name">at.gallab.schach</string>
     <string name="custom_url_scheme">at.gallab.schach</string>
 </resources>

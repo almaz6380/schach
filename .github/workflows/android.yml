@@ -1,4 +1,4 @@
-# Schach Akademie fuer Google Play bauen (und auf Wunsch hochladen).
+# Chess University (Schach) fuer Google Play bauen (und auf Wunsch hochladen).
 # Vorlage: almaz6380/wellapps.app android.yml. Echte (signierte) Builds: Loonpop-Workflow „Schach Android“
 # (ANDROID_KEYSTORE_*, ANDROID_KEY_*, PLAY_SERVICE_ACCOUNT_JSON).
 name: Android

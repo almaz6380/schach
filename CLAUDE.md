@@ -18,8 +18,10 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
   Gleiche deutsche Wörter mit verschiedener Bedeutung: `tx('Schach|Gebot')` (alles ab `|` wird auf Deutsch nicht gezeigt).
 - **Neue Datei** → in `sw.js` in `DATEIEN` eintragen und `VERSION` erhöhen, sonst fehlt sie ohne Internet.
 
-## Store-App „Schach Akademie“ und wellapps.app (11.12.2026)
-- **Store-App** (Google Play und App Store, `at.gallab.schach`, Team JU8STVD4SJ): Capacitor-Hülle in `android/`, `ios/`,
+## Store-App „Chess University“ (de „Schach Universität“) und wellapps.app (11.12.2026)
+- **Store-App** „Chess University“ (Google Play und App Store, `at.gallab.schach`, Team JU8STVD4SJ; Apple-SKU `chess-academy`).
+  Name auf dem Handy: `values/strings.xml` + `values-de/` (Android), `Info.plist` + `{en,de}.lproj/InfoPlist.strings` (iOS).
+  Capacitor: Capacitor-Hülle in `android/`, `ios/`,
   `capacitor.config.json`, `package.json`. Die App bringt die Dateien selbst mit (`webDir: paket`, gebaut mit
   `node werkzeug/paket.mjs`, nicht im Repo). Das ist nur die Verpackung – die App selbst bleibt ohne Build-Tool.
   In der App: `IN_APP` (Capacitor) → kein Service Worker, keine Web-Benachrichtigungen (Hinweis auf die Web-Version),

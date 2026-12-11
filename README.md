@@ -23,7 +23,7 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 ## Wo es die App gibt
 - Im Browser: https://almaz6380.github.io/schach/ (auch zum Home-Bildschirm hinzufügen)
 - Auf wellapps.app als Spiel „Schach Akademie“
-- Als App „Schach Akademie“ für Android und iPhone (in Vorbereitung)
+- Als App „Chess University“ (deutsch „Schach Universität“) für Android und iPhone (in Vorbereitung)
 
 ## Spielen
 **https://almaz6380.github.io/schach/**

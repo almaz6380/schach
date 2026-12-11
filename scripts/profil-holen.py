@@ -37,7 +37,7 @@ def bundle_id(tok):
         # WELLapps (08.12.2026): Die App-ID gibt es beim ersten Lauf noch nicht. Die API darf sie
         # anlegen (anders als den App-Eintrag selbst, den Josef in App Store Connect anlegt).
         res = asc.api(tok, 'bundleIds', 'POST', {'data': {'type': 'bundleIds', 'attributes': {
-            'identifier': asc.BUNDLE, 'name': 'Schach Akademie', 'platform': 'IOS'}}})
+            'identifier': asc.BUNDLE, 'name': 'Chess University', 'platform': 'IOS'}}})
         print(f'App-ID {asc.BUNDLE} angelegt.')
         return res['data']['id']
     return treffer[0]['id']
