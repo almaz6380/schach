@@ -3,6 +3,10 @@
 Schach fürs Handy als **eine HTML-Datei**: ohne Anmeldung, ohne Werbung, ohne Server, ohne Schlüssel.
 Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen**.
 
+## Aufbau
+Leiste unten mit 5 Reitern: **Spielen** (gegen den Computer, online, zu zweit) · **Lernen** (Akademie) · **Rätsel** (Tages-Aufgabe, auf Zeit, Archiv, Duelle) · **Online** (Freunde, Turniere, Vereine, Arena) · **Profil** (Statistik, Erfolge, Sammlung, Einstellungen, Konto).
+Findet die Gegnersuche länger als 30 Sekunden niemanden, kann man solange gegen den Computer spielen – kommt ein Gegner, wird die Computer-Partie gespeichert und die Online-Partie beginnt.
+
 ## Was die App von den großen Schach-Seiten abhebt
 - **Erklär-Modus in einfachen Worten:** Nach der Partie zeigt die App deinen größten Fehler mit roten und grünen
   Pfeilen und einem Satz wie „Das kostet die Dame – besser war Sf6“. Ohne Zahlen-Kauderwelsch.
@@ -13,7 +17,7 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
   - **Trainingspartie:** der Trainer zeigt die drei besten Züge als Pfeile, warnt bei Fehlern („Das kostet die Dame“) und lässt beliebig zurücknehmen.
   - **Eröffnungstraining:** 12 Eröffnungen, 24 Linien, mit Sternen und Wiederholung.
   - **Taktik:** 114 Aufgaben (Gabel, ungedeckte Figur …). **Endspiele:** 6 Grundendspiele gegen die stärkste Stufe.
-  - **Quiz:** 40 Wissensfragen und Stellungsfragen. **Weisheiten:** 48 Merksätze, eine davon täglich auf der Startseite.
+  - **Quiz:** 40 Wissensfragen und Stellungsfragen. **Weisheiten:** 48 Merksätze, eine davon täglich in der Akademie.
 - **Außerdem:** Schachschule (14 Lektionen zum Mitmachen), Aufgaben-Archiv (156 Matt-Aufgaben), Aufgaben auf Zeit (3 Minuten),
   Tages-Aufgabe mit Serie. Auf Wunsch zeigt die Gefahren-Hilfe bedrohte Figuren rot.
 - **Schachuhr** (3+2, 5, 10 Minuten), **Statistik** je Stufe und Variante, **Eröffnungsnamen** während der Partie, **22 Erfolge**.

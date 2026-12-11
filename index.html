@@ -119,7 +119,7 @@
   /* Startseite */
   #menü { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto;
     background: var(--grund);
-    padding: calc(10px + env(safe-area-inset-top)) 14px calc(150px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+    padding: calc(10px + env(safe-area-inset-top)) 14px calc(100px + env(safe-area-inset-bottom)); box-sizing: border-box; }
   #menü.an { display: flex; }
   #menü > * { position: relative; }
   #kopf { display: flex; align-items: center; gap: 6px; min-height: 52px; } #kopf .platz { flex: 1; }
@@ -150,12 +150,19 @@
   .vzeile .punkt { width: 11px; height: 11px; border-radius: 50%; flex: none; } .punkt.p0 { background: #9fcf7a; } .punkt.p1 { background: #A0A8B4; } .punkt.p2 { background: #d06a55; }
   .vzeile b { display: block; font-weight: 600; font-size: 15px; color: var(--elfenbein); } .vzeile small { display: block; font-size: 12px; color: var(--leise); margin-top: 2px; }
   .vleer { padding: 16px; text-align: center; color: var(--leise); font-size: 14px; }
-  #menü > #unten { position: fixed; left: 0; right: 0; bottom: 0; padding: 26px 14px env(safe-area-inset-bottom); background: linear-gradient(180deg, rgba(15,23,42,0), var(--grund) 28px); z-index: 1; }
-  #untenReihe { display: flex; gap: 10px; } #mSpielen { flex: 1; height: 58px; font-size: 23px; letter-spacing: .02em; }
-  .kzwei { width: 66px; height: 58px; flex: none; border-radius: 13px; color: var(--gold); background: var(--fläche); box-shadow: inset 0 0 0 1.5px var(--linie); font-size: 10px; } .kzwei small { display: block; margin-top: 2px; }
-  #leiste { display: flex; margin-top: 10px; border-top: 1px solid var(--linie); }
-  #leiste button { flex: 1; padding: 7px 0 8px; color: var(--leise); font-size: 11px; } #leiste button.an { color: var(--gold); } #leiste span { display: block; margin-top: 2px; }
-  #mehr .holz.gross { width: 100%; margin-bottom: 8px; }
+  /* Leiste unten: auf allen 5 Reiter-Seiten, nicht über Fenstern und nicht beim Spielen */
+  #leiste { position: fixed; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 7; display: none; max-width: 560px; margin: 0 auto; }
+  body.leisteAn #leiste { display: flex; }
+  #leiste button { flex: 1; min-width: 0; padding: 8px 0 7px; color: var(--leise); font-size: 11px; } #leiste button.an { color: var(--gold); } #leiste span { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #suchStreifen { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 64px); z-index: 8; display: none; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; font-size: 14px; color: var(--elfenbein); background: rgba(30,41,59,.94); box-shadow: inset 0 0 0 1px var(--gold), 0 6px 20px rgba(2,6,23,.5); white-space: nowrap; }
+  body.suchtNebenbei #suchStreifen { display: flex; } #suchStreifen b { font-variant-numeric: tabular-nums; color: var(--gold); } #suchStreifen button { padding: 5px 12px; border-radius: 999px; font-size: 13px; color: var(--elfenbein); background: rgba(255,255,255,.1); }
+  #spielKarten { margin-top: 2px; } #spielKarten .akachel { min-height: 118px; }
+  #spielKarten .haupt { min-height: 0; flex-direction: row; align-items: center; gap: 14px; padding: 16px 16px; }
+  #spielKarten .haupt .asym { width: 60px; height: 60px; flex: none; background: rgba(26,18,3,.14); box-shadow: none; color: var(--auf-akzent); } #spielKarten .haupt .asym svg.ik { width: 34px; height: 34px; }
+  #spielKarten .haupt b { font-size: 22px; color: var(--auf-akzent); display: block; } #spielKarten .haupt small { display: block; margin-top: 3px; font-size: 13px; color: #3A2603; }
+  #spielKarten small.kdran { color: var(--gold); }
+  .kreihe .asym { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(245,158,11,.12); box-shadow: inset 0 0 0 1px rgba(245,158,11,.25); }
+  .kreihe .asym svg.ik { width: 24px; height: 24px; } .preihe { margin-top: 8px; text-align: start; } .preihe .ktext small { color: var(--leise); }
   #menü h1, .skopf h1 { margin: 0 0 0 4px; font-family: var(--serif); font-weight: 800; font-size: 28px; color: var(--elfenbein); }
   .tabelle { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; } .tabelle td, .tabelle th { padding: 5px 4px; border-bottom: 1px solid var(--linie); }
   .tabelle th { font-weight: 600; color: var(--leise); font-size: 12px; } .tabelle td:first-child, .tabelle th:first-child { text-align: left; } .tabelle td { color: var(--elfenbein); }
@@ -165,7 +172,7 @@
   /* Akademie: ganze Seite */
   .seite { position: fixed; inset: 0; z-index: 6; display: none; flex-direction: column; overflow-x: hidden; overflow-y: auto; box-sizing: border-box;
     background: var(--grund);
-    padding: calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+    padding: calc(10px + env(safe-area-inset-top)) 14px calc(100px + env(safe-area-inset-bottom)); }
   .seite.an { display: flex; }
   .skopf { display: flex; align-items: center; gap: 10px; min-height: 52px; } .skopf .kbtn { padding: 8px; } [dir=rtl] .skopf .kbtn svg { transform: scaleX(-1); }
   .seite .kkarte { flex: none; min-height: 0; margin-top: 10px; }
@@ -336,17 +343,16 @@
   #menü, .seite { background: transparent; }
   body.menüAn #app, body.seiteAn #app, body.seiteAn #menü { visibility: hidden; } /* sonst schimmert das Brett durchs Glas */
   #menü > * { flex-shrink: 0; }
-  #kZiele, .kkarte, .kachel, #verlauf, .akachel, .kreihe, #kKonto .kkonto, .okarte, .streifen, .holz, .kbtn, .kzwei, #leiste, #rückText, #trainer, .zahlen div {
+  #kZiele, .kkarte, .kachel, #verlauf, .akachel, .kreihe, #kKonto .kkonto, .okarte, .streifen, .holz, .kbtn, #leiste, #rückText, #trainer, .zahlen div {
     background: var(--fläche); -webkit-backdrop-filter: var(--glas-blur); backdrop-filter: var(--glas-blur); box-shadow: var(--glas-rand), 0 10px 30px rgba(2,6,23,.35); border: 0; }
   .kkarte, .akachel, #kKonto .kkonto, .okarte { border-radius: 24px; } .kachel, #verlauf, .kreihe { border-radius: 18px; }
-  .holz, .wahl, .kbtn, .kzwei { border-radius: 16px; }
+  .holz, .wahl, .kbtn { border-radius: 16px; }
   .wahl { background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--linie); } .wahl:active { background: rgba(255,255,255,.12); }
-  button.gold, .wahl.an, .raster .wahl.erledigt, #qAntworten .wahl.richtig { color: var(--auf-akzent); background: linear-gradient(180deg, #FCD34D, #F59E0B 55%, #EA8A06); box-shadow: 0 6px 22px rgba(245,158,11,.38), inset 0 1px 0 rgba(255,255,255,.45); border-radius: 16px; }
+  button.gold, #spielKarten .haupt, .wahl.an, .raster .wahl.erledigt, #qAntworten .wahl.richtig { color: var(--auf-akzent); background: linear-gradient(180deg, #FCD34D, #F59E0B 55%, #EA8A06); box-shadow: 0 6px 22px rgba(245,158,11,.38), inset 0 1px 0 rgba(255,255,255,.45); border-radius: 16px; }
   .wahl.an small { color: #3A2603; opacity: 1; }
   .ksym, .akachel .asym { background: rgba(245,158,11,.12); box-shadow: inset 0 0 0 1px rgba(245,158,11,.25); }
   canvas.mini { border-radius: 12px; box-shadow: 0 8px 24px rgba(2,6,23,.5); }
-  #menü > #unten { background: linear-gradient(180deg, rgba(15,23,42,0), rgba(15,23,42,.7) 40px); }
-  #leiste { border-radius: 22px; border-top: 0; padding: 2px 4px; }
+  #leiste { border-radius: 22px; border-top: 0; padding: 2px 4px; background: rgba(30,41,59,.82); }
   .fenster { background: rgba(2,6,23,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .karte { background: rgba(30,41,59,.72); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(2,6,23,.6); border-radius: 28px; }
   .karte h2 { color: var(--elfenbein); }
@@ -362,8 +368,8 @@
   #lernen > *, #online > * { position: relative; }
   #kopf { margin-bottom: 150px; } #kopf h1, .skopf h1 { text-shadow: 0 2px 12px rgba(0,0,0,.6); }
   #lernen .skopf, #online .skopf { margin-bottom: 150px; }
-  #kSchule .ksym, #kZeit .ksym { background: url(bilder/kopf-akademie.webp) 40% 35% / auto 170%; } #kZeit .ksym { background-image: url(bilder/kopf-online.webp); }
-  #kSchule .ksym svg, #kZeit .ksym svg { display: none; }
+  #kZeit .ksym { background: url(bilder/kopf-online.webp) 40% 35% / auto 170%; }
+  #kZeit .ksym svg { display: none; }
   /* Ohne Unschärfe (alte Handys): deckende Flächen statt Glas */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root { --fläche: var(--fläche-voll); } .karte { background: var(--fläche-voll); } #toast { background: var(--fläche-voll); } }
@@ -432,6 +438,7 @@
   </div>
 </div>
 
+<div id="suchStreifen"><span>🔎 <span data-t>Suche läuft</span> <b id="suchStreifenUhr"></b></span><button id="suchStreifenAbbr" data-t>Abbrechen</button></div>
 <div id="menü" class="an">
   <div id="kopf">
     <span id="logo"><svg class="ik"><use href="#iBauer"/></svg></span><h1 data-t>Schach</h1><span class="platz"></span>
@@ -440,45 +447,55 @@
     <button class="kbtn" id="sErfolge"><svg class="ik"><use href="#iPokal"/></svg><b id="kErfolgZahl">0</b></button>
     <button class="kbtn" id="sEinst"><svg class="ik"><use href="#iZahnrad"/></svg></button>
   </div>
-  <div id="kKonto"></div>
-  <div id="karten">
-    <div class="kkarte" id="kTag"><canvas class="mini" id="miniTag" width="240" height="240"></canvas>
-      <div class="ktext"><b data-t>Tages-Aufgabe</b><small id="mTagText"></small><button class="gold" id="mTag" data-t>Lösen</button></div></div>
-    <div class="kkarte weis" id="kWeis"><div class="ksym"><svg class="ik"><use href="#iTipp"/></svg></div>
-      <div class="ktext"><b data-t>Weisheit des Tages</b><small id="kWeisText"></small><button class="gold" id="kWeisLos" data-t>Mehr Weisheiten</button></div></div>
-    <div class="kkarte" id="kZeit"><div class="ksym"><svg class="ik"><use href="#iUhr"/></svg></div>
-      <div class="ktext"><b data-t>Aufgaben auf Zeit</b><small id="kZeitText"></small><button class="gold" id="kZeitLos" data-t>Start</button></div></div>
-    <div class="kkarte" id="kSchule"><div class="ksym"><svg class="ik"><use href="#iHut"/></svg></div>
-      <div class="ktext"><b data-t>Schachschule</b><small id="kSchuleText"></small><div class="balken"><i id="kSchuleBalken"></i></div><button class="gold" id="kSchuleLos" data-t>Weiter lernen</button></div></div>
+  <div class="agitter" id="spielKarten">
+    <button class="akachel breit haupt" id="mSpielen"><span class="asym"><svg class="ik"><use href="#iBauer"/></svg></span><span class="ktext"><b data-t>Gegen den Computer</b><small data-t>10 Stufen und 8 Gegner mit Charakter</small></span></button>
+    <button class="akachel" id="mOnline"><span class="asym"><svg class="ik"><use href="#iWelt"/></svg></span><b data-t>Online spielen</b><small id="mOnlineText"></small></button>
+    <button class="akachel" id="mZwei"><span class="asym"><svg class="ik"><use href="#iZwei"/></svg></span><b data-t>Zu zweit</b><small data-t>Abwechselnd an einem Handy</small></button>
   </div>
   <div id="kZiele"></div>
-  <button class="kreihe" id="kFehler" style="display:none"><canvas class="mini" id="miniFehler" width="160" height="160"></canvas>
-    <span class="ktext"><b data-t>Eigene Fehler üben</b><small id="kFehlerText"></small></span><svg class="ik"><use href="#iRechts"/></svg></button>
   <button class="kreihe" id="weiter" style="display:none"><canvas class="mini" id="miniWeiter" width="160" height="160"></canvas>
     <span class="ktext"><b data-t>Partie fortsetzen</b><small id="weiterText"></small></span><svg class="ik"><use href="#iRechts"/></svg></button>
   <div class="ktitel"><span data-t>Deine Zahlen</span><button id="sStat" data-t>Alle ansehen</button></div>
   <div id="kacheln"></div>
   <div class="ktitel"><span data-t>Letzte Partien</span></div>
   <div id="verlauf"></div>
-  <div id="unten">
-    <div id="untenReihe"><button class="gold" id="mSpielen" data-t>Neue Partie</button>
-      <button class="kzwei" id="mZwei"><svg class="ik"><use href="#iZwei"/></svg><small data-t>Zu zweit</small></button></div>
-    <nav id="leiste">
-      <button class="an" id="tSpielen"><svg class="ik"><use href="#iBauer"/></svg><span data-t>Spielen</span></button>
-      <button id="tAufgaben"><svg class="ik"><use href="#iRätsel"/></svg><span data-t>Aufgaben</span></button>
-      <button id="mLernen"><svg class="ik"><use href="#iHut"/></svg><span data-t>Lernen</span></button>
-      <button id="tOnline"><svg class="ik"><use href="#iWelt"/></svg><span data-t>Online</span></button>
-      <button id="tMehr"><svg class="ik"><use href="#iMehr"/></svg><span data-t>Mehr</span></button>
-    </nav>
-  </div>
 </div>
-<div id="mehr" class="fenster"><div class="karte">
-  <h2 data-t>Mehr</h2>
-  <button class="holz gross" id="mStat" data-t>Statistik</button>
-  <button class="holz gross" id="mErfolge" data-t>Erfolge</button>
-  <button class="holz gross" id="mEinst" data-t>Einstellungen</button>
-  <button class="holz klein" id="mehrZurück" data-t>Zurück</button>
-</div></div>
+<div id="lernen" class="seite">
+  <div class="skopf"><button class="kbtn" id="lZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Akademie</h1></div>
+  <div class="kkarte rang"><canvas id="aRangBild" width="184" height="184"></canvas>
+    <div class="ktext"><small data-t>Dein Rang</small><b id="aRangName"></b><div class="balken"><i id="aRangBalken"></i></div><small id="aRangText"></small></div></div>
+  <div class="kkarte weis" id="kWeis"><div class="ksym"><svg class="ik"><use href="#iTipp"/></svg></div>
+      <div class="ktext"><b data-t>Weisheit des Tages</b><small id="kWeisText"></small><button class="gold" id="kWeisLos" data-t>Mehr Weisheiten</button></div></div>
+  <div class="ktitel"><span data-t>Üben und lernen</span></div>
+  <div class="agitter" id="aKacheln"></div>
+</div>
+<div id="online" class="seite">
+  <div class="skopf"><button class="kbtn" id="oZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Online</h1></div>
+  <div id="oInhalt"></div>
+</div>
+<div id="raetsel" class="seite">
+  <div class="skopf"><button class="kbtn" id="rsZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Rätsel</h1></div>
+  <div class="kkarte" id="kTag"><canvas class="mini" id="miniTag" width="240" height="240"></canvas>
+      <div class="ktext"><b data-t>Tages-Aufgabe</b><small id="mTagText"></small><button class="gold" id="mTag" data-t>Lösen</button></div></div>
+  <div class="kkarte" id="kZeit"><div class="ksym"><svg class="ik"><use href="#iUhr"/></svg></div>
+      <div class="ktext"><b data-t>Aufgaben auf Zeit</b><small id="kZeitText"></small><button class="gold" id="kZeitLos" data-t>Start</button></div></div>
+  <button class="kreihe" id="kFehler" style="display:none"><canvas class="mini" id="miniFehler" width="160" height="160"></canvas>
+    <span class="ktext"><b data-t>Eigene Fehler üben</b><small id="kFehlerText"></small></span><svg class="ik"><use href="#iRechts"/></svg></button>
+  <div class="ktitel"><span data-t>Mehr Rätsel</span></div>
+  <div class="agitter" id="rKacheln"></div>
+</div>
+<div id="profil" class="seite">
+  <div class="skopf"><button class="kbtn" id="pZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Profil</h1></div>
+  <div id="kKonto"></div>
+  <div id="pReihen"></div>
+</div>
+<nav id="leiste">
+  <button class="an" id="tSpielen"><svg class="ik"><use href="#iBauer"/></svg><span data-t>Spielen</span></button>
+  <button id="mLernen"><svg class="ik"><use href="#iHut"/></svg><span data-t>Lernen</span></button>
+  <button id="tRaetsel"><svg class="ik"><use href="#iRätsel"/></svg><span data-t>Rätsel</span></button>
+  <button id="tOnline"><svg class="ik"><use href="#iWelt"/></svg><span data-t>Online</span></button>
+  <button id="tProfil"><svg class="ik"><use href="#iPerson"/></svg><span data-t>Profil</span></button>
+</nav>
 
 <div id="neu" class="fenster"><div class="karte">
   <button id="neuZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button>
@@ -518,17 +535,6 @@
   <div id="balken"><i></i></div>
   <div id="ergKnöpfe"></div>
 </div></div>
-<div id="lernen" class="seite">
-  <div class="skopf"><button class="kbtn" id="lZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Akademie</h1></div>
-  <div class="kkarte rang"><canvas id="aRangBild" width="184" height="184"></canvas>
-    <div class="ktext"><small data-t>Dein Rang</small><b id="aRangName"></b><div class="balken"><i id="aRangBalken"></i></div><small id="aRangText"></small></div></div>
-  <div class="ktitel"><span data-t>Üben und lernen</span></div>
-  <div class="agitter" id="aKacheln"></div>
-</div>
-<div id="online" class="seite">
-  <div class="skopf"><button class="kbtn" id="oZurück" aria-label="Zurück"><svg class="ik"><use href="#iLinks"/></svg></button><h1 data-t>Online</h1></div>
-  <div id="oInhalt"></div>
-</div>
 <div id="quiz" class="fenster"><div class="karte">
   <div class="qkopf"><span id="qNr"></span><span id="qStand"></span></div>
   <div id="qLeiste"></div>
@@ -1517,7 +1523,7 @@ function neuePartie(o) {
   P.startFiguren = zähleFiguren(baueStellung({ vname: o.vname, seed: o.seed, fen: o.fen }));
   A.dreh = P.modus === 'zwei' ? !!(E.autoDreh && P.st.am) : P.farbe === 1; A.anim = null; A.drehLauf = false; A.drehBald = false; A.drehNr = (A.drehNr || 0) + 1; if (raum) raum.drehStart = 0; for (const x of c2.getAnimations()) x.cancel(); document.body.classList.remove('rück'); document.body.classList.toggle('aufgabe', P.modus === 'aufgabe' || P.modus === 'taktik'); document.body.classList.toggle('schule', P.modus === 'schule' || P.modus === 'eröffnung'); $('leListe').querySelector('small').textContent = tx(P.modus === 'eröffnung' ? 'Eröffnungen' : 'Lektionen'); document.body.classList.toggle('training', P.training || !!P.endspiel); document.body.classList.toggle('online', P.modus === 'online' || P.modus === 'ansicht' || P.modus === 'zuschauen' || P.modus === 'fern'); document.body.classList.toggle('fern', P.modus === 'fern'); document.body.classList.toggle('ansicht', P.modus === 'ansicht' || P.modus === 'zuschauen');
   if (P.training) trainer(tx('Ich schaue dir über die Schulter: Bei einem Fehler warne ich dich, und mit „Tipp“ zeige ich dir die drei besten Züge.'));
-  $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an');
+  $('menü').classList.remove('an'); $('neu').classList.remove('an'); $('ergebnis').classList.remove('an'); for (const f of SEITEN) $(f).classList.remove('an');
   P.legal = P.st.züge(); const l = P.züge.length ? P.züge[P.züge.length - 1] : 0; zeigeStellung(P.st, l ? [zVon(l), zielFeld(P.st, l)] : null); weiter();
 }
 /* ---------- Schachuhr ---------- */
@@ -1813,7 +1819,7 @@ $('bAufgeben').onclick = () => { if (!P.aktiv) return; if (P.modus === 'zuschaue
   P.lauf++; beende({ sieger: P.modus === 'computer' ? P.farbe ^ 1 : P.st.am ^ 1, grund: 'aufgabe' }); };
 
 /* ---------- Menü ---------- */
-function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz', 'online', 'chat']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
+function zumMenü() { if (clipLäuft) return; P.lauf++; P.zeitLauf = null; for (const f of ['lernen', 'liste', 'quiz', 'online', 'raetsel', 'profil', 'chat']) $(f).classList.remove('an'); P.denkt = false; P.rück = null; document.body.classList.remove('rück'); $('ergebnis').classList.remove('an'); $('neu').classList.remove('an'); zeichneMenü(); $('menü').classList.add('an'); }
 /* ---------- Startseite ---------- */
 // Kleines Brett für Karten der Startseite; dreh = von Schwarz aus gesehen
 function miniBrett(cv, st, dreh) { const w = st.v.w, h = st.v.h, c = cv.getContext('2d'), q = cv.width / w; c.clearRect(0, 0, cv.width, cv.height);
@@ -1827,13 +1833,12 @@ function zeichneStartseite() {
   $('kSerieZahl').textContent = serie; $('kSerie').classList.toggle('aus', !serie); $('kErfolgZahl').textContent = nErf;
   if (AUFG.length) { try { const a = AUFG[aufgabeIndex(datumHeute())], st = Stellung.ausFEN(a.f); miniBrett($('miniTag'), st, st.am === 1); } catch {} } else $('kTag').style.display = 'none';
   $('kZeitText').textContent = tx('3 Minuten · Rekord: {0}', lager.lies('rekord', 0));
-  if (WEIS.length) $('kWeisText').textContent = '„' + weisheitT(weisheitIndex(datumHeute())) + '“'; else $('kWeis').style.display = 'none';
-  const lek = lager.lies('lektionen', []); $('kSchuleText').textContent = lek.length >= LEKT.length ? tx('Alles geschafft!') : tx('{0} von {1} Lektionen', lek.length, LEKT.length);
-  $('kSchuleBalken').style.width = (LEKT.length ? lek.length / LEKT.length * 100 : 0) + '%';
   zeichneZiele();
   const ff = kisteFällig(); $('kFehler').style.display = ff.length ? 'flex' : 'none';
   if (ff.length) { try { const st = Stellung.ausFEN(ff[0].f); miniBrett($('miniFehler'), st, st.am === 1); } catch {} $('kFehlerText').textContent = tx(ff.length === 1 ? 'Eine Stellung aus deinen Partien wartet' : '{0} Stellungen aus deinen Partien warten', ff.length); }
   try { zeichneKonto(); } catch {} // erst da, wenn der Online-Teil geladen ist
+  try { $('mOnlineText').innerHTML = !KONTO ? tx('Gegner suchen oder Freunde herausfordern') : fernDranZahl() ? `<span class="kdran">${tx(fernDranZahl() === 1 ? 'Du bist dran in 1 Fernpartie' : 'Du bist dran in {0} Fernpartien', fernDranZahl())}</span>`
+    : duellDranZahl() ? `⚔️ ${tx('Ein Rätsel-Duell wartet auf dich')}` : rätselDranZahl() ? `🧩 ${tx('Ein Rätsel wartet auf dich')}` : tx('Wertung {0}', (KONTO.ich || { wertung: 1200 }).wertung) + ' · ' + tx('Gegner suchen'); } catch { $('mOnlineText').textContent = tx('Gegner suchen oder Freunde herausfordern'); }
   const alt = lager.lies('partie', null), weiter = !!(alt && alt.züge && alt.züge.length) || onlineLäuft(); $('weiter').style.display = weiter ? 'flex' : 'none';
   if (onlineLäuft()) { miniBrett($('miniWeiter'), P.st, P.farbe === 1); $('weiterText').textContent = tx('Online gegen {0}', P.spieler[P.farbe ^ 1].name) + ' · ' + tx('{0} Züge', Math.ceil(P.züge.length / 2)); }
   else if (weiter) { try { const st = baueStellung(alt); miniBrett($('miniWeiter'), st, alt.modus === 'computer' && alt.farbe === 1);
@@ -1850,15 +1855,47 @@ $('kacheln').onclick = e => { const b = e.target.closest('.kachel'); if (b) (b.d
 $('kTag').onclick = e => { if (e.target.closest('#mTag')) return; starteAufgabe(); };
 $('kZeit').onclick = () => starteZeit();
 $('kFehler').onclick = () => starteFehler();
-$('kWeis').onclick = () => { zeigeWeisheiten(); P.listeHeim = true; };
-$('kSchule').onclick = () => { const f = lager.lies('lektionen', []); let nr = 0; while (nr < LEKT.length - 1 && f.includes(nr)) nr++; starteLektion(nr); };
+$('kWeis').onclick = () => zeigeWeisheiten();
 $('kSerie').onclick = () => starteAufgabe();
-$('tSpielen').onclick = () => $('menü').scrollTo({ top: 0, behavior: 'smooth' });
-$('tAufgaben').onclick = () => { zeigeArchiv(); P.listeHeim = true; };
-$('tMehr').onclick = () => $('mehr').classList.add('an');
-$('mehrZurück').onclick = () => $('mehr').classList.remove('an');
-$('mehr').addEventListener('click', e => { if (e.target === $('mehr')) $('mehr').classList.remove('an'); });
-for (const [m, z] of [['mStat', 'sStat'], ['mErfolge', 'sErfolge'], ['mEinst', 'sEinst']]) $(m).onclick = () => { $('mehr').classList.remove('an'); $(z).click(); };
+/* ---------- Reiter: Spielen · Lernen · Rätsel · Online · Profil ---------- */
+const SEITEN = ['lernen', 'online', 'raetsel', 'profil'];
+// Eine Reiter-Seite zeigen (null = Spielen/Startseite); schließt die anderen Seiten und offene Listen/Fenster darüber
+function zeigeSeite(id) { const warOnline = $('online').classList.contains('an');
+  for (const f of ['liste', 'quiz', 'ergebnis', 'statistik', 'einst', 'neu']) $(f).classList.remove('an');
+  for (const x of SEITEN) if (x !== id) $(x).classList.remove('an');
+  if (warOnline && id !== 'online') { try { zeichneKonto(); if (KONTO) sichere(); } catch {} }
+  if (!id && !$('menü').classList.contains('an')) zumMenü();
+  if (id) { $(id).classList.add('an'); $(id).scrollTop = 0; } else zeichneStartseite();
+  if (window.leisteMarke) leisteMarke(); }
+function zeigeRätselSeite() { zeichneStartseite(); zeichneMenü();
+  const gel = lager.lies('aufgabenGelöst', []).length, kachel = (id, ik, titel, text) => `<button class="akachel" id="${id}"><span class="asym"><svg class="ik"><use href="#${ik}"/></svg></span><b>${titel}</b><small>${text}</small></button>`;
+  $('rKacheln').innerHTML = kachel('rArchiv', 'iRätsel', tx('Aufgaben-Archiv'), tx('{0} Aufgaben · {1} gelöst', AUFG.length, gel))
+    + (TAKTIK.length ? kachel('rTaktik', 'iFahne', tx('Taktik'), tx('{0} von {1} gelöst', lager.lies('taktik', []).length, TAKTIK.length)) : '')
+    + kachel('rDuelle', 'iUhr', tx('Rätsel-Duelle'), tx('Gegen Freunde: dieselben Aufgaben, wer mehr löst, gewinnt'))
+    + kachel('rFreunde', 'iZwei', tx('Rätsel von Freunden'), tx('Matt-Rätsel, die dir Freunde schicken'))
+    + `<button class="akachel breit" id="rBauen"><span class="asym"><svg class="ik"><use href="#iTipp"/></svg></span><b>${tx('Rätsel bauen')}</b><small>${tx('Stell eine Stellung auf und schick sie einem Freund')}</small></button>`;
+  zeigeSeite('raetsel'); }
+// Online-Teile der Rätsel-Seite: ohne Konto erst anmelden
+const zuOnline = (ansicht, ziel) => { if (!KONTO) return zeigeOnline('anmelden'); zeigeOnline(ansicht); if (ziel) setTimeout(() => { const z = $(ziel); if (z) z.scrollIntoView({ block: 'center' }); }, 50); };
+$('rKacheln').onclick = e => { const b = e.target.closest('.akachel'); if (!b) return;
+  if (b.id === 'rArchiv') { zeigeArchiv(); P.listeHeim = true; } else if (b.id === 'rTaktik') zeigeTaktiken();
+  else if (b.id === 'rDuelle') zuOnline('profil', 'oDuelle'); else if (b.id === 'rFreunde') zuOnline('profil', 'oRaetsel'); else if (b.id === 'rBauen') zuOnline('bauen'); };
+function zeigeProfilSeite() { const n = sterne(), erf = lager.lies('erfolge', {}), nErf = ERFOLGE.filter(x => erf[x[0]]).length, pfeil = '<svg class="ik"><use href="#iRechts"/></svg>';
+  const reihe = (id, ik, titel, text) => `<button class="kreihe preihe" id="${id}"><span class="asym"><svg class="ik"><use href="#${ik}"/></svg></span><span class="ktext"><b>${titel}</b><small>${text}</small></span>${pfeil}</button>`;
+  $('pReihen').innerHTML = reihe('pStat', 'iBuch', tx('Statistik'), tx('Siege, Stufen, Varianten und Rätsel'))
+    + reihe('pErfolge', 'iPokal', tx('Erfolge'), tx('{0} von {1} freigeschaltet', nErf, ERFOLGE.length))
+    + reihe('pSammlung', 'iBauer', tx('Sammlung'), tx('Bretter und Figuren') + ' · ' + n + ' ★')
+    + reihe('pEinst', 'iZahnrad', tx('Einstellungen'), tx('Brett, Figuren, Ton, Sprache'))
+    + (KONTO ? reihe('pKonto', 'iPerson', tx('Konto & Datenschutz'), tx('E-Mail, Passwort, Benachrichtigungen, Meine Daten')) : '')
+    + RECHT();
+  try { zeichneKonto(); } catch {} zeigeSeite('profil'); }
+$('pReihen').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'pStat') zeigeStatistik(); else if (b.id === 'pErfolge') zeigeErfolge(); else if (b.id === 'pSammlung') { zeigeSammlung(); P.listeHeim = true; }
+  else if (b.id === 'pEinst') $('sEinst').click(); else if (b.id === 'pKonto') zeigeOnline('konto'); };
+$('tSpielen').onclick = () => { if ($('menü').classList.contains('an') && !document.querySelector('.seite.an')) return $('menü').scrollTo({ top: 0, behavior: 'smooth' }); zeigeSeite(null); };
+$('tRaetsel').onclick = zeigeRätselSeite; $('rsZurück').onclick = () => zeigeSeite(null);
+$('tProfil').onclick = zeigeProfilSeite; $('pZurück').onclick = () => zeigeSeite(null);
+$('mOnline').onclick = () => zuOnline('profil', 'oGegner');
 function zeichneMenü() {
   for (const b of $('wModus').children) b.classList.toggle('an', b.dataset.modus === E.modus);
   const v = $('wVariante'); v.innerHTML = ''; for (const k of Object.keys(VARIANTEN)) { const b = document.createElement('button'); b.className = 'wahl' + (k === E.vname ? ' an' : ''); b.dataset.variante = k; b.innerHTML = `${tx(VARIANTEN[k].name)}<small>${tx(VARIANTEN[k].kurz)}</small>`; b.onclick = () => { E.vname = k; speichereE(); zeichneMenü(); }; v.appendChild(b); }
@@ -2146,11 +2183,10 @@ function zeigeLernen() { const gel = lager.lies('aufgabenGelöst', []).length, l
     kachel('lEnd', 'iFahne', tx('Endspiele'), tx('{0} von {1} Sternen', Object.values(lager.lies('endspiel', {})).reduce((a, b) => a + b, 0), ENDSPIELE.length * 3), balken(Object.values(lager.lies('endspiel', {})).reduce((a, b) => a + b, 0), ENDSPIELE.length * 3)) +
     kachel('lSchule', 'iHut', tx('Schachschule'), tx('{0} Lektionen · {1} geschafft', LEKT.length, lek), balken(lek, LEKT.length)) +
     kachel('lQuiz', 'iFrage', tx('Quiz'), tx('{0} von {1} Fragen gekonnt', gek, QUIZ.length), balken(gek, QUIZ.length)) +
-    kachel('lArchiv', 'iRätsel', tx('Aufgaben-Archiv'), tx('{0} Aufgaben · {1} gelöst', AUFG.length, gel), balken(gel, AUFG.length)) +
-    kachel('lZeit', 'iUhr', tx('Aufgaben auf Zeit'), tx('3 Minuten · Rekord: {0}', rek)) +
     kachel('lWeis', 'iTipp', tx('Weisheiten'), tx('{0} Merksätze für bessere Partien', WEIS.length));
-  for (const f of ['liste', 'quiz', 'ergebnis']) $(f).classList.remove('an'); $('lernen').classList.add('an'); }
-const AKADEMIE = { lFehler: () => zeigeFehlerKiste(), lTraining: () => { $('lernen').classList.remove('an'); öffneNeu(true); }, lSchule: () => zeigeLektionen(), lArchiv: () => zeigeArchiv(), lZeit: () => { $('lernen').classList.remove('an'); starteZeit(); }, lQuiz: () => starteQuiz(), lEröff: () => zeigeEröffnungen(), lTaktik: () => zeigeTaktiken(), lEnd: () => zeigeEndspiele(), lWeis: () => zeigeWeisheiten() };
+  if (WEIS.length) $('kWeisText').textContent = '„' + weisheitT(weisheitIndex(datumHeute())) + '“'; else $('kWeis').style.display = 'none';
+  zeigeSeite('lernen'); }
+const AKADEMIE = { lFehler: () => zeigeFehlerKiste(), lTraining: () => { $('lernen').classList.remove('an'); öffneNeu(true); }, lSchule: () => zeigeLektionen(), lQuiz: () => starteQuiz(), lEröff: () => zeigeEröffnungen(), lTaktik: () => zeigeTaktiken(), lEnd: () => zeigeEndspiele(), lWeis: () => zeigeWeisheiten() };
 $('aKacheln').onclick = e => { const b = e.target.closest('.akachel'); if (b && AKADEMIE[b.id]) AKADEMIE[b.id](); };
 // Weisheiten: eine pro Tag auf der Startseite, alle zum Durchlesen
 function weisheitIndex(s) { const n = WEIS.length; return ((tagNummer(s) * 31 + 7) % n + n) % n; }
@@ -2260,7 +2296,7 @@ function zeigePush() { const el = $('oPush'); if (!el) return; const st = pushSt
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (!e.data || e.data.art !== 'push') return; const m = /#fern=([0-9a-f]+)/.exec(e.data.url || ''), t = /#turnier=([0-9a-f]+)/.exec(e.data.url || ''); if (m && KONTO) öffneFern(m[1]); else if (t && KONTO) { TU.liste = null; ladeTurniere(); öffneTurnier(t[1]); } else if (/#woche/.test(e.data.url || '') && KONTO) { O.rangArt = 'woche'; O.wocheArt = 'liga'; zeigeOnline('profil'); ladeWoche(); } else if (/#online|#duell=|#raetsel=/.test(e.data.url || '')) zeigeOnline('profil'); });
 function angemeldet(o, name) { KONTO = { name: o.ich.name || name, schlüssel: o.schlüssel, ich: o.ich, email: o.email }; lager.schreib('konto', KONTO); übernimm(o.sicherung); sichere(); zeichneMenü(); verbindeLobby(); freundPerLink(); vereinPerLink(); pushErneuern(); ladeFern(); ladeTurniere(); wocheSende(); ladeWoche(); }
 
-function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').classList.add('an'); const el = $('oInhalt'); zeichneKonto();
+function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; if (!$('online').classList.contains('an')) zeigeSeite('online'); else if (window.leisteMarke) leisteMarke(); const el = $('oInhalt'); zeichneKonto();
   $('online').querySelector('h1').textContent = KONTO ? tx('Online') : tx('Dein Konto');
   if (!navigator.onLine) { el.innerHTML = `<div class="okarte"><h3>${tx('Online braucht Internet')}</h3><p>${tx('Gerade hat dein Handy keine Verbindung. Alles andere in der App geht trotzdem.')}</p><button class="gold" id="oNochmal">${tx('Nochmal versuchen')}</button></div>`;
     $('oNochmal').onclick = () => zeigeOnline(); return; }
@@ -2268,6 +2304,7 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (!KONTO) return zeigeAnmelden(el);
   if (O.ansicht === 'email') return zeigeEmailForm(el);
   if (O.ansicht === 'admin') return zeigeAdmin(el);
+  if (O.ansicht === 'konto') { zeigeKontoSeite(el); return frischIch('konto', zeigeKontoSeite); }
   if (O.ansicht === 'passwort' || O.ansicht === 'löschen') return zeigeKontoForm(el);
   if (O.ansicht === 'suche') return zeigeSuche(el);
   if (O.ansicht === 'fordern') return zeigeFordern(el);
@@ -2276,11 +2313,13 @@ function zeigeOnline(ansicht) { if (ansicht) O.ansicht = ansicht; $('online').cl
   if (O.ansicht === 'spieler') return zeigeSpieler(el);
   if (O.ansicht === 'bauen') return zeigeBauen(el);
   if (O.ansicht === 'arena') return zeigeArena(el);
-  zeigeProfil(el); rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; KONTO.email = o.email; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === 'profil') zeigeProfil($('oInhalt')); })
+  zeigeProfil(el); frischIch('profil', zeigeProfil); }
+// Eigene Daten (Wertung, Admin, E-Mail) frisch vom Server holen und die Ansicht neu zeichnen, wenn sie noch offen ist
+function frischIch(ansicht, zeige) { rufe('ich').then(o => { if (!KONTO) return zeigeOnline(); KONTO.ich = o.ich; KONTO.email = o.email; lager.schreib('konto', KONTO); if ($('online').classList.contains('an') && O.ansicht === ansicht) zeige($('oInhalt')); })
     .catch(e => { if (!KONTO) { toast(tx('Bitte melde dich neu an.')); zeigeOnline('anmelden'); } }); }
 const BETREIBER = 'Josef Gallab, St. Johann in Tirol, Österreich';
 // In der Store-App öffnen sich die Rechtstexte im Browser (Web-Adresse), sonst als eigene Seite
-const RECHT = () => `<p class="orecht"><a href="${IN_APP ? WEB_URL : ''}impressum.html" target="_blank" rel="noopener">${tx('Impressum')}</a> · <a href="${IN_APP ? WEB_URL : ''}datenschutz.html" target="_blank" rel="noopener">${tx('Datenschutz')}</a · <a href="${IN_APP ? WEB_URL : ''}nutzung.html" target="_blank" rel="noopener">${tx('Nutzungsbedingungen')}</a></p>`;
+const RECHT = () => `<p class="orecht"><a href="${IN_APP ? WEB_URL : ''}impressum.html" target="_blank" rel="noopener">${tx('Impressum')}</a> · <a href="${IN_APP ? WEB_URL : ''}datenschutz.html" target="_blank" rel="noopener">${tx('Datenschutz')}</a> · <a href="${IN_APP ? WEB_URL : ''}nutzung.html" target="_blank" rel="noopener">${tx('Nutzungsbedingungen')}</a></p>`;
 if (IN_APP) document.querySelectorAll('#einst .orecht a').forEach(a => { a.href = WEB_URL + a.getAttribute('href'); });
 // Store-App: Links mit target=_blank (Rechtstexte, Lizenzen, Web-Version) öffnen im Browser des Handys – Capacitor gibt fremde Adressen beim Navigieren an das System weiter
 if (IN_APP) document.addEventListener('click', e => { const a = e.target.closest('a[target="_blank"]'); if (!a || !/^https?:/.test(a.href)) return; e.preventDefault(); location.href = a.href; }, true);
@@ -2338,13 +2377,13 @@ function zeigeCode(el) { const W = O.warte, art = W.art, an = art === 'reset' ? 
     mitKnopf($('oLos'), zeig, async () => {
       if (art === 'neu') { const o = await rufe('bestaetigen', { email: W.email, code }); O.warte = null; angemeldet(o, W.d.name); ton('sieg'); toast(tx('Willkommen, {0}!', o.ich.name)); return zeigeOnline('profil'); }
       if (art === 'reset') { const o = await rufe('zuruecksetzen', { wer: W.wer, code, geheim: await strecke($('oPw').value) }); O.warte = null; angemeldet(o, o.ich.name); toast(tx('Neues Passwort gespeichert.')); return zeigeOnline('profil'); }
-      const o = await rufe('emailok', { email: W.email, code }); O.warte = null; KONTO.email = o.email; lager.schreib('konto', KONTO); toast(tx('Neue E-Mail gespeichert.')); zeigeOnline('profil'); }); };
+      const o = await rufe('emailok', { email: W.email, code }); O.warte = null; KONTO.email = o.email; lager.schreib('konto', KONTO); toast(tx('Neue E-Mail gespeichert.')); zeigeOnline('konto'); }); };
   for (const i of el.querySelectorAll('input')) i.onkeydown = e => { if (e.key === 'Enter') $('oLos').click(); }; }
 function zeigeEmailForm(el) {
   el.innerHTML = `<div class="okarte"><h3>${tx('E-Mail ändern')}</h3><p>${tx('Jetzt: {0}', esc(KONTO.email || '–'))}</p>
     ${feld('oEmail', tx('Neue E-Mail'), 'email', 'email', ' inputmode="email"')}${feld('oAlt', tx('Passwort'), 'password', 'current-password')}
     <div class="ofehler" id="oFehler"></div><button class="gold" id="oLos">${tx('Code schicken')}</button><button class="holz klein" id="oAbbr">${tx('Abbrechen')}</button></div>`;
-  const zeig = t => { $('oFehler').textContent = t; }; $('oAbbr').onclick = () => zeigeOnline('profil');
+  const zeig = t => { $('oFehler').textContent = t; }; $('oAbbr').onclick = () => zeigeOnline('konto');
   $('oLos').onclick = () => { const email = $('oEmail').value.trim(); if (!EMAIL.test(email)) return zeig(tx(FEHLER.email));
     mitKnopf($('oLos'), zeig, async () => { const d = { email, geheim: await strecke($('oAlt').value), sprache: SPR }; await rufe('email', d); O.warte = { art: 'aendern', email, d }; zeigeOnline('code'); }, tx('Das Passwort stimmt nicht.')); }; }
 // Konto-Karte auf der Startseite: angemeldet → Name und Wertung; sonst Konto anlegen / Anmelden / Gast
@@ -2352,7 +2391,7 @@ function zeichneKonto() { const el = $('kKonto'), pfeil = '<svg class="ik"><use 
   if (KONTO) { const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, figur: 2 };
     el.innerHTML = `<button class="kreihe" id="kKontoIch"><canvas id="kKontoBild" width="112" height="112"></canvas><span class="ktext"><small>${tx('Angemeldet als')}</small><b>${esc(ich.name)}</b><small>${tx('Wertung {0}', ich.wertung)} · ${tx('Online spielen')}</small>${KONTO.woche && KONTO.woche.woche === wocheJetzt() ? `<small>${ligaName(KONTO.woche.liga || 0)}${KONTO.woche.ligaPlatz ? ' · ' + tx('Platz {0}', KONTO.woche.ligaPlatz) + ' · ' + tx('{0} Punkte', KONTO.woche.punkte) : ''}</small>` : ''}${fernDranZahl() ? `<small class="kdran">${tx(fernDranZahl() === 1 ? 'Du bist dran in 1 Fernpartie' : 'Du bist dran in {0} Fernpartien', fernDranZahl())}</small>` : ''}${duellDranZahl() ? `<small class="kdran">⚔️ ${tx('Ein Rätsel-Duell wartet auf dich')}</small>` : ''}${rätselDranZahl() ? `<small class="kdran">🧩 ${tx('Ein Rätsel wartet auf dich')}</small>` : ''}</span>${pfeil}</button>`;
     try { $('kKontoBild').getContext('2d').drawImage(figurBild(ich.figur || 2, 90), 11, 8, 90, 90); } catch {}
-    $('kKontoIch').onclick = () => zeigeOnline('profil'); return; }
+    $('kKontoIch').onclick = () => zeigeOnline('konto'); return; }
   if (lager.lies('gast', false)) { el.innerHTML = `<button class="kreihe" id="kKontoGast"><span class="ksym"><svg class="ik"><use href="#iPerson"/></svg></span><span class="ktext"><b>${tx('Gast')}</b><small>${tx('Tippe hier, um ein Konto anzulegen oder dich anzumelden.')}</small></span>${pfeil}</button>`;
     $('kKontoGast').onclick = () => zeigeOnline('anmelden'); return; }
   el.innerHTML = `<div class="kkonto"><div class="kkopf"><span class="ksym"><svg class="ik"><use href="#iPerson"/></svg></span><span class="ktext"><b>${tx('Dein Konto')}</b><small>${tx('Mit Freunden online spielen und deinen Fortschritt auf jedem Handy sichern.')}</small></span></div>
@@ -2364,7 +2403,7 @@ async function zeigeAdmin(el) {
   el.innerHTML = `<div class="okarte"><h3>${tx('Meldungen (Admin)')}</h3><p>${tx('Hier siehst du, wer wen gemeldet hat. Gesperrte Spieler können sich nicht mehr anmelden.')}</p><button class="holz klein" id="oAbbr">${tx('Zurück')}</button></div>
     <div class="ktitel"><span>${tx('Meldungen')}</span></div><div id="oMeld"><p class="oleer">${tx('Lädt …')}</p></div>
     <div class="ktitel"><span>${tx('Gesperrte Spieler')}</span></div><div class="okarte" id="oGesp"><p class="oleer">${tx('Lädt …')}</p></div>`;
-  $('oAbbr').onclick = () => zeigeOnline('profil');
+  $('oAbbr').onclick = () => zeigeOnline('konto');
   const tun = async (pfad, d) => { try { await rufe('admin/' + pfad, d); toast(tx('Erledigt ✓')); } catch (e) { toast(fehlerText(e)); } zeigeAdmin(el); };
   try { const [m, g] = await Promise.all([rufe('admin/meldungen'), rufe('admin/gesperrt')]); if (O.ansicht !== 'admin' || !$('oMeld')) return;
     $('oMeld').innerHTML = m.liste.length ? m.liste.map(x => `<div class="okarte omeldung"><p><b>${esc(x.von.name)}</b> → <b>${esc(x.an.name)}</b>${x.an.gesperrt ? ' · ' + tx('gesperrt') : ''}<br><small>${new Date(x.zeit).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' })}</small></p>
@@ -2378,7 +2417,6 @@ async function zeigeAdmin(el) {
   } catch (e) { if ($('oMeld')) $('oMeld').innerHTML = `<div class="okarte"><p class="oleer">${fehlerText(e)}</p></div>`; } }
 const verdeckt = e => { const [a, b] = String(e || '').split('@'); return b ? a.slice(0, 2) + '…@' + b : '–'; };
 function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, partien: 0, figur: 2 };
-  const ges = KONTO.gesichert ? new Date(KONTO.gesichert).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' }) : '–';
   el.innerHTML = `<div class="kkarte rang"><canvas class="oFigur" id="oBild" width="184" height="184"></canvas><div class="ktext"><small>${tx('Angemeldet als')}</small><b id="oName">${esc(ich.name)}</b>
       <small>${tx('Wertung {0}', ich.wertung)} · ${tx('{0} Online-Partien', ich.partien)}</small><small>${tx('Tipp auf die Figur, um dein Bild zu ändern.')}</small></div></div>
     <div id="oSpiel"></div>
@@ -2394,18 +2432,25 @@ function zeigeProfil(el) { O.ansicht = 'profil'; const ich = KONTO.ich || { name
       <div class="ozwei"><button class="holz klein" id="oHinzu">${tx('Freund hinzufügen')}</button><button class="holz klein" id="oLink">${tx('Einladungslink teilen')}</button></div></div>
     <div class="ktitel"><span>${tx('Rangliste')}</span></div><div class="okarte"><div class="oreiter" id="oRangReiter"><button class="wahl" data-r="freunde">${tx('Freunde')}</button><button class="wahl" data-r="alle">${tx('Alle')}</button><button class="wahl" data-r="woche">${tx('Woche')}</button></div><div id="oRang"></div></div>
     <div class="ktitel"><span>${tx('Letzte Online-Partien')}</span></div><div class="okarte" id="oPartien"><p class="oleer">${tx('Lädt …')}</p></div>
-    <div class="ktitel"><span>${tx('Benachrichtigungen')}</span></div><div class="okarte" id="oPush"></div>
+    <button class="olink" id="oZumKonto">${tx('Konto & Datenschutz')} ›</button>`;
+  const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
+  cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
+  $('oZumKonto').onclick = () => zeigeOnline('konto');
+  $('oHinzu').onclick = () => zeigeOnline('suche'); $('oLink').onclick = teileEinladung; zeigeVerein(); ladeVerein(); zeigeArenaKarte(); ladeArena(); zeigeEinladungen(); zeigeFreunde(); ladeFreunde(); verbindeLobby(); zeigeLaufend(); zeigeSuchen(); zeigeRang(); ladeRang(); ladePartien(); zeigeFern(); ladeFern(); zeigeTurniere(); ladeTurniere(); zeigeDuelle(); ladeDuelle(); zeigeRätsel(); ladeRätsel(); }
+// Konto & Datenschutz (über Profil erreichbar): Benachrichtigungen, Sicherung, E-Mail, Passwort, Abmelden, Löschen, Meine Daten
+const KONTO_ANSICHT = new Set(['konto', 'passwort', 'email', 'löschen', 'admin']);
+function zeigeKontoSeite(el) { O.ansicht = 'konto'; const ich = KONTO.ich || { name: KONTO.name, wertung: 1200, partien: 0, figur: 2 };
+  const ges = KONTO.gesichert ? new Date(KONTO.gesichert).toLocaleString(SPR, { dateStyle: 'short', timeStyle: 'short' }) : '–';
+  el.innerHTML = `<button class="olink" id="oKontoZurück">‹ ${tx('Profil')}</button><div class="ktitel"><span>${tx('Benachrichtigungen')}</span></div><div class="okarte" id="oPush"></div>
     <div class="ktitel"><span>${tx('Dein Konto')}</span></div>
     <div class="okarte"><p>${tx('Dein Fortschritt (Akademie, Aufgaben, Erfolge, Statistik) wird gesichert. Meldest du dich auf einem anderen Handy an, ist er dort auch.')}</p><p id="oGesichert">${tx('Zuletzt gesichert: {0}', ges)}</p><p>${tx('E-Mail: {0}', esc(verdeckt(KONTO.email)))}</p>
       <div class="oknöpfe"><button class="holz klein" id="oSichern">${tx('Jetzt sichern')}</button><button class="holz klein" id="oPasswort">${tx('Passwort ändern')}</button><button class="holz klein" id="oEmailNeu">${tx('E-Mail ändern')}</button><button class="holz klein" id="oAbmelden">${tx('Abmelden')}</button><button class="holz klein" id="oLöschen">${tx('Konto löschen')}</button></div>
       ${ich.admin ? `<button class="gold" id="oAdmin" style="margin-top:8px">${tx('Meldungen (Admin)')}</button>` : ''}</div>
     <div class="ktitel"><span>${tx('Datenschutz')}</span></div><p class="oklein">${DATENSCHUTZ()}</p><button class="holz klein" id="oMeineDaten">${tx('Meine Daten herunterladen')}</button>${RECHT()}`;
+  zeigePush(); $('oKontoZurück').onclick = zeigeProfilSeite;
   $('oMeineDaten').onclick = () => mitKnopf($('oMeineDaten'), t => t && toast(t), async () => { const d = await rufe('meineDaten'), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'schach-meine-daten.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(tx('Deine Daten sind heruntergeladen.')); });
-  const cv = $('oBild'), c = cv.getContext('2d'); try { c.drawImage(figurBild(ich.figur || 2, 150), 17, 12, 150, 150); } catch {}
-  cv.onclick = async () => { const f = (ich.figur || 2) % 6 + 1; ich.figur = f; KONTO.ich = ich; lager.schreib('konto', KONTO); zeigeProfil(el); try { await rufe('figur', { figur: f }); } catch {} };
-  $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeProfil(el); };
-  $('oHinzu').onclick = () => zeigeOnline('suche'); $('oLink').onclick = teileEinladung; zeigeVerein(); ladeVerein(); zeigeArenaKarte(); ladeArena(); zeigeEinladungen(); zeigeFreunde(); ladeFreunde(); verbindeLobby(); zeigeLaufend(); zeigeSuchen(); zeigeRang(); ladeRang(); ladePartien(); zeigePush(); zeigeFern(); ladeFern(); zeigeTurniere(); ladeTurniere(); zeigeDuelle(); ladeDuelle(); zeigeRätsel(); ladeRätsel();
+  $('oSichern').onclick = async () => { const ok = await sichere(); toast(tx(ok ? 'Gesichert ✓' : FEHLER.netz)); if (ok) zeigeKontoSeite(el); };
   $('oPasswort').onclick = () => zeigeOnline('passwort'); $('oEmailNeu').onclick = () => zeigeOnline('email'); if ($('oAdmin')) $('oAdmin').onclick = () => zeigeOnline('admin'); $('oLöschen').onclick = () => zeigeOnline('löschen');
   $('oAbmelden').onclick = async () => { await sichere(); let ep; try { ep = pushGeht() && (await pushAbo(false))?.endpoint; } catch {} try { await rufe('abmelden', ep ? { endpoint: ep } : {}); } catch {} trenneLobby(); KONTO = null; lager.schreib('konto', null); toast(tx('Abgemeldet')); zeigeOnline('anmelden'); }; }
 function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
@@ -2413,14 +2458,14 @@ function zeigeKontoForm(el) { const lösch = O.ansicht === 'löschen';
     <label for="oAlt">${tx(lösch ? 'Passwort' : 'Altes Passwort')}</label><input id="oAlt" type="password" autocomplete="current-password">
     ${lösch ? '' : `<label for="oNeu">${tx('Neues Passwort')}</label><input id="oNeu" type="password" autocomplete="new-password"><label for="oNeu2">${tx('Passwort wiederholen')}</label><input id="oNeu2" type="password" autocomplete="new-password">`}
     <div class="ofehler" id="oFehler"></div><button class="gold" id="oLos">${tx(lösch ? 'Endgültig löschen' : 'Passwort ändern')}</button><button class="holz klein" id="oAbbr">${tx('Abbrechen')}</button></div>`;
-  $('oAbbr').onclick = () => zeigeOnline('profil');
+  $('oAbbr').onclick = () => zeigeOnline('konto');
   $('oLos').onclick = async () => { const zeig = t => { $('oFehler').textContent = t; }, alt = $('oAlt').value; zeig('');
     if (!lösch && $('oNeu').value.length < 6) return zeig(tx('Das Passwort braucht mindestens 6 Zeichen.'));
     if (!lösch && $('oNeu').value !== $('oNeu2').value) return zeig(tx('Die beiden Passwörter sind nicht gleich.'));
     $('oLos').disabled = true;
     try { const a = await strecke(alt);
       if (lösch) { await rufe('konto', { geheim: a }, 'DELETE'); trenneLobby(); KONTO = null; lager.schreib('konto', null); toast(tx('Dein Konto ist gelöscht.')); return zeigeOnline('anmelden'); }
-      await rufe('passwort', { alt: a, geheim: await strecke($('oNeu').value) }); toast(tx('Neues Passwort gespeichert.')); zeigeOnline('profil'); }
+      await rufe('passwort', { alt: a, geheim: await strecke($('oNeu').value) }); toast(tx('Neues Passwort gespeichert.')); zeigeOnline('konto'); }
     catch (e) { zeig(fehlerText(e, tx('Das Passwort stimmt nicht.'))); $('oLos').disabled = false; } }; }
 /* ---------- Online: Freunde und Einladungen ---------- */
 // Lobby = eine WebSocket-Verbindung zum Server, solange die App offen ist: Einladungen, Freundschaften, Partie-Start
@@ -2463,7 +2508,9 @@ function lobbyNachricht(m) { const ich = meineId();
   else if (m.art === 'arenaPause') { AR.wartet = false; zeigeArenaSeite(); }
   else if (m.art === 'arenaZu') { if (AR.wartet) toast(tx('Die Arena ist vorbei.'), 3000); AR.wartet = false; ladeArena(); }
   else if (m.art === 'arena') ladeArena();
-  else if (m.art === 'partie') { L.sucht = null; if (m.arena) { AR.wartet = false; AR.letzter = m.weiss.id === ich ? m.schwarz.id : m.weiss.id; } L.einl = L.einl.filter(x => !((x.von.id === m.weiss.id || x.von.id === m.schwarz.id) && (x.an === m.weiss.id || x.an === m.schwarz.id))); schließePost(); starteOnline(m.id); }
+  else if (m.art === 'partie') { L.sucht = null; document.body.classList.remove('suchtNebenbei');
+    // Lief nebenbei eine Computer-Partie: speichern (später über „Partie fortsetzen“ weiter) und Bescheid sagen
+    if (!m.arena && P.aktiv && P.modus === 'computer' && !P.ende) { speicherePartie(); const g = m.weiss.id === ich ? m.schwarz : m.weiss; setTimeout(() => toast(tx('Gegner gefunden: {0} ({1}) – deine Computer-Partie ist gespeichert.', g.name, g.wertung), 4000), 2600 / TEMPO); } if (m.arena) { AR.wartet = false; AR.letzter = m.weiss.id === ich ? m.schwarz.id : m.weiss.id; } L.einl = L.einl.filter(x => !((x.von.id === m.weiss.id || x.von.id === m.schwarz.id) && (x.an === m.weiss.id || x.an === m.schwarz.id))); schließePost(); starteOnline(m.id); }
   else if (m.art === 'fehler') toast(m.text === 'nichtDa' ? tx('{0} ist gerade nicht in der App. Die Einladung bleibt – versuch es später.', m.name) : m.text === 'weg' ? tx('Diese Einladung gibt es nicht mehr.') : tx('Das hat nicht geklappt. Versuch es gleich noch einmal.'), 3500);
   if (onlineSichtbar()) { zeigeEinladungen(); zeigeFreunde(); zeigeSuchen(); } }
 // Kleines Fenster oben: Einladung oder Remis-Angebot
@@ -2537,13 +2584,30 @@ function zeigeFordern(el) { const f = O.gegner; if (!f) return zeigeOnline('prof
 /* ---------- Online: Gegner suchen, Rangliste, letzte Partien ---------- */
 const SUCHZEITEN = ['3+2', '5', '10'];
 function zeigeSuchen() { const el = $('oGegner'); if (!el) return; O.suchZeit = O.suchZeit || '5';
-  if (L.sucht) { const sek = Math.floor((Date.now() - L.sucht.seit) / 1000);
-    el.innerHTML = `<div class="osuche">${tx('Suche einen Gegner …')}<small><span id="oSuchUhr">${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}</span> · ${zeitText(L.sucht.zeit)} · ${tx('ähnliche Wertung wie du')}</small></div><button class="holz klein" id="oSuchAbbr">${tx('Abbrechen')}</button>`;
-    $('oSuchAbbr').onclick = () => { lobbySende({ art: 'abbrechen' }); L.sucht = null; zeigeSuchen(); }; return; }
+  if (L.sucht) { const lange = Date.now() - L.sucht.seit >= SUCH_LANGE;
+    el.innerHTML = `<div class="osuche">${tx('Suche einen Gegner …')}<small><span id="oSuchUhr">${suchUhr()}</span> · ${zeitText(L.sucht.zeit)} · ${tx('ähnliche Wertung wie du')}</small></div>`
+      + (lange ? `<p>${tx('Gerade sucht niemand mit deiner Bedenkzeit. Spiel solange gegen den Computer – die Suche läuft weiter, und sobald jemand da ist, geht es los.')}</p><button class="gold" id="oSuchComp">${tx('Solange gegen den Computer spielen')}</button>` : '')
+      + `<button class="holz klein" id="oSuchAbbr">${tx('Abbrechen')}</button>`;
+    if (lange) $('oSuchComp').onclick = solangeComputer;
+    $('oSuchAbbr').onclick = sucheAbbrechen; return; }
   el.innerHTML = `<h3>${tx('Gegen andere spielen')}</h3><p>${tx('Wir suchen dir einen Gegner mit ähnlicher Wertung.')}</p><div class="oreiter" id="oSuchZeiten">${SUCHZEITEN.map(z => `<button class="wahl${O.suchZeit === z ? ' an' : ''}" data-z="${z}">${zeitKnopf(z)}</button>`).join('')}</div><button class="gold" id="oSuchen">${tx('Gegner suchen')}</button>`;
   $('oSuchZeiten').onclick = ev => { const b = ev.target.closest('button'); if (b) { O.suchZeit = b.dataset.z; zeigeSuchen(); } };
   $('oSuchen').onclick = () => { if (onlineLäuft()) return toast(tx('Spiel erst deine laufende Partie zu Ende.')); if (lobbySende({ art: 'suchen', zeit: O.suchZeit })) { L.sucht = { zeit: O.suchZeit, seit: Date.now() }; zeigeSuchen(); } }; }
-setInterval(() => { if (L.sucht && $('oSuchUhr')) { const sek = Math.floor((Date.now() - L.sucht.seit) / 1000); $('oSuchUhr').textContent = Math.floor(sek / 60) + ':' + String(sek % 60).padStart(2, '0'); } }, 1000);
+// Lange Suche: nach 30 s darf man solange gegen den Computer spielen; die Suche läuft weiter (Lobby-Verbindung bleibt offen)
+const SUCH_LANGE = 30000 / TEMPO;
+const suchUhr = () => { const sek = L.sucht ? Math.floor((Date.now() - L.sucht.seit) / 1000) : 0; return Math.floor(sek / 60) + ':' + String(sek % 60).padStart(2, '0'); };
+function sucheAbbrechen() { lobbySende({ art: 'abbrechen' }); L.sucht = null; zeigeSuchen(); suchStreifen(); }
+function solangeComputer() { if (!L.sucht) return; L.sucht.nebenbei = true; const alt = lager.lies('partie', null);
+  toast(tx('Die Suche läuft weiter – sobald ein Gegner da ist, geht es los.'), 3000);
+  if (alt && alt.modus === 'computer' && alt.züge && alt.züge.length) return neuePartie(alt);
+  E.modus = 'computer'; speichereE(); $('neu').classList.remove('training'); starteAusMenü(false); }
+// Streifen über dem Brett, solange man während der Suche gegen den Computer spielt
+function suchStreifen() { const an = !!L.sucht && P.aktiv && P.modus === 'computer' && !P.ende && !$('menü').classList.contains('an') && !document.querySelector('.seite.an');
+  document.body.classList.toggle('suchtNebenbei', an); if (an) $('suchStreifenUhr').textContent = suchUhr(); }
+$('suchStreifenAbbr').onclick = () => { sucheAbbrechen(); toast(tx('Suche abgebrochen')); };
+setInterval(() => { if (L.sucht && $('oSuchUhr')) $('oSuchUhr').textContent = suchUhr();
+  if (L.sucht && !L.sucht.lang && Date.now() - L.sucht.seit >= SUCH_LANGE) { L.sucht.lang = true; if (onlineSichtbar()) zeigeSuchen(); }
+  suchStreifen(); }, 1000 / Math.min(TEMPO, 4));
 async function ladeRang() { if (!KONTO) return; O.rangArt = O.rangArt || 'freunde'; if (O.rangArt === 'woche') return ladeWoche();
   try { const [l, pl] = await Promise.all([rufe(O.rangArt === 'freunde' ? 'rangliste?art=freunde' : 'rangliste'), O.rangArt === 'alle' ? rufe('platz') : null]); O.rang = { art: O.rangArt, liste: l.liste, platz: pl ? pl.platz : 0 }; if (onlineSichtbar()) zeigeRang(); } catch {} }
 function zeigeRang() { const el = $('oRang'); if (!el) return; O.rangArt = O.rangArt || 'freunde'; for (const b of $('oRangReiter').children) b.classList.toggle('an', b.dataset.r === O.rangArt);
@@ -2563,7 +2627,7 @@ async function ladePartien() { if (!KONTO) return; try { const o = await rufe('p
 // Beendete Online-Partie ansehen (Modus „ansicht“: nur anschauen und erklären lassen, zählt nirgends)
 function zeigeOnlinePartie(p) { const ich = meineId(), farbe = p.weiss === ich ? 0 : 1;
   P.spieler = [{ name: p.wname, wertung: '' }, { name: p.sname, wertung: '' }]; P.ansicht = { klein: (p.zeit === 'fern' ? tx('Fernschach') : tx('Online')) + vPlus(p.vname) + ' · ' + new Date(p.ende).toLocaleDateString(SPR, { day: 'numeric', month: 'short', year: 'numeric' }) };
-  for (const f of ['online', 'lernen', 'liste']) $(f).classList.remove('an');
+  for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste']) $(f).classList.remove('an');
   neuePartie({ modus: 'ansicht', vname: vOk(p.vname), seed: p.seed || 1, farbe, züge: p.züge }); P.ende = { sieger: p.sieger, grund: p.grund, gewertet: vOk(p.vname) === 'normal', d: farbe ? p.ds : p.dw, ansicht: true, fremd: !!p.fremd }; aktualisiere(); zeigeErgebnis(); }
 
 /* ---------- Online: Chat in der Partie ---------- */
@@ -2630,7 +2694,7 @@ function zeigeFern() { const el = $('oFern'); if (!el) return; const l = FS.list
 async function öffneFern(id) { let p = (FS.liste || []).find(x => x.id === id); if (!p) { await ladeFern(); p = (FS.liste || []).find(x => x.id === id); }
   if (!p) return toast(tx('Diese Fernpartie gibt es nicht mehr.')); if (p.status === 'offen') return zeigeOnline('profil');
   if (p.status === 'ende') return zeigeOnlinePartie({ weiss: p.weiss.id, schwarz: p.schwarz.id, wname: p.weiss.name, sname: p.schwarz.name, sieger: p.sieger, grund: p.grund, züge: p.züge, dw: p.dw, ds: p.ds, ende: p.ende, zeit: 'fern', vname: p.vname, seed: p.seed });
-  FS.id = id; P.spieler = [p.weiss, p.schwarz]; $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); $('ergebnis').classList.remove('an');
+  FS.id = id; P.spieler = [p.weiss, p.schwarz]; $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste', 'quiz']) $(f).classList.remove('an'); $('ergebnis').classList.remove('an');
   neuePartie({ modus: 'fern', vname: vOk(p.vname), seed: p.seed || 1, farbe: fernMeine(p), züge: p.züge }); zeigeRemis(); }
 async function fernZug(z) { const p = fernAktuell(); if (!p) return; const nr = P.züge.length; spiele(z); FS.sendet = true;
   try { const o = await rufe('fern/zug', { id: p.id, zug: z, nr }); fernSetze(o.partie); if (o.partie.status === 'ende') return fernBeendet(o.partie);
@@ -2829,7 +2893,7 @@ const wocheDetail = n => { const t = [0, 1, 2, 3, 4, 5, 6].filter(i => n.tage >>
 // G = die laufende Online-Partie: eigene WebSocket-Verbindung; der Server prüft jeden Zug und führt die Uhr
 let G = null;
 const onlineLäuft = () => P.modus === 'online' && P.aktiv && !P.ende && !!G;
-function starteOnline(id, still) { if (G && G.id === id && G.ws && G.ws.readyState <= 1 && (still || (P.modus === 'online' && P.onlineId === id))) { if (!still) { $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'liste']) $(f).classList.remove('an'); } return; }
+function starteOnline(id, still) { if (G && G.id === id && G.ws && G.ws.readyState <= 1 && (still || (P.modus === 'online' && P.onlineId === id))) { if (!still) { $('menü').classList.remove('an'); for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste']) $(f).classList.remove('an'); } return; }
   if (G && G.ws) { G.zu = true; try { G.ws.close(); } catch {} } G = { id, still: !!still, versuch: 0, verbunden: false, weg: 0, remis: -1, revanche: [false, false] }; lager.schreib('online', id); verbindePartie(); }
 function verbindePartie() { const g = G; if (!g || g.zu || !KONTO) return; let ws; try { ws = new WebSocket(wsAdresse('/ws/partie/' + g.id)); } catch { return; } g.ws = ws;
   ws.onopen = () => { g.verbunden = true; g.jeOffen = true; g.versuch = 0; g.gehört = Date.now(); if (P.onlineId === g.id) aktualisiere(); };
@@ -2845,7 +2909,7 @@ function partieNachricht(m) {
     if (P.modus !== 'online' || P.onlineId !== m.id || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) {
       P.spieler = [m.weiss, m.schwarz];
       neuePartie({ modus: 'online', vname: vOk(m.vname), seed: m.seed || 1, farbe: Math.max(0, m.ich), züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.still = false;
-      for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.züge.length) { ton('sieg'); toast(m.ich === 0 ? tx('Los geht’s – du hast Weiß!') : tx('Los geht’s – du hast Schwarz!'), 2500); } }
+      for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.züge.length) { ton('sieg'); toast(m.ich === 0 ? tx('Los geht’s – du hast Weiß!') : tx('Los geht’s – du hast Schwarz!'), 2500); } }
     uhrSetzen(m.rest); if (m.ende) return onlineEnde(m.ende, m.rest); zeigeRemis(); aktualisiere(); return; }
   if (P.onlineId !== G.id || P.modus !== 'online') return;
   if (m.art === 'zug') { if (m.nr === P.züge.length + 1) { if (A.wahl >= 0) { A.wahl = -1; A.ziele = []; } spiele(m.zug); } else if (m.nr > P.züge.length + 1) { try { G.ws.close(); } catch {} return; }
@@ -2878,7 +2942,7 @@ function zuschauNachricht(m) { const hier = P.modus === 'zuschauen' && P.onlineI
   if (m.art === 'zustand') { G.zahl = m.zuschauer || 0;
     if (!hier || P.züge.length !== m.züge.length || P.züge.some((z, i) => z !== m.züge[i])) { P.spieler = [m.weiss, m.schwarz];
       neuePartie({ modus: 'zuschauen', vname: vOk(m.vname), seed: m.seed || 1, farbe: 0, züge: m.züge, zeit: m.zeit, uhrRest: m.rest }); P.onlineId = m.id; G.gezeigt = true;
-      for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.ende) toast(tx('Du schaust {0} gegen {1} zu', m.weiss.name, m.schwarz.name), 2500); }
+      for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste', 'quiz']) $(f).classList.remove('an'); if (!m.ende) toast(tx('Du schaust {0} gegen {1} zu', m.weiss.name, m.schwarz.name), 2500); }
     uhrSetzen(m.rest); if (m.ende) return zuschauEnde(m.ende, m.rest); return aktualisiere(); }
   if (!hier) return;
   if (m.art === 'zug') { if (m.nr === P.züge.length + 1) spiele(m.zug); else if (m.nr > P.züge.length + 1) { try { G.ws.close(); } catch {} return; } uhrSetzen(m.rest); return; }
@@ -2916,9 +2980,9 @@ window.addEventListener('online', () => { verbindeLobby(); if (G && !G.zu) verbi
 if (KONTO) { verbindeLobby(); const id = lager.lies('online', null); if (id) starteOnline(id, true); freundPerLink(); vereinPerLink(); ladeFern(); ladeTurniere(); ladeDuelle(); ladeRätsel(); wocheSende(); ladeWoche(); }
 else if (lager.lies('freundCode', null)) setTimeout(() => { zeigeOnline('registrieren'); toast(tx('Leg ein Konto an oder melde dich an – dann seid ihr Freunde.'), 4000); }, 300);
 
-$('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => { $('online').classList.remove('an'); zeichneKonto(); if (KONTO) sichere(); };
+$('tOnline').onclick = () => zeigeOnline(KONTO ? 'profil' : O.ansicht); $('oZurück').onclick = () => KONTO_ANSICHT.has(O.ansicht) && KONTO ? zeigeProfilSeite() : zeigeSeite(null);
 window.addEventListener('online', () => { if ($('online').classList.contains('an')) zeigeOnline(); });
-$('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => $('lernen').classList.remove('an');
+$('mLernen').onclick = zeigeLernen; $('lZurück').onclick = () => zeigeSeite(null);
 $('listeZurück').onclick = () => { $('liste').classList.remove('an'); if (P.listeHeim && $('menü').classList.contains('an')) return; if ($('listeTitel').textContent === tx('Erfolge') && $('menü').classList.contains('an')) return; if ($('menü').classList.contains('an')) zeigeLernen(); else { const akademie = ['schule', 'eröffnung', 'taktik'].includes(P.modus) || übung(); zumMenü(); if (akademie) zeigeLernen(); } };
 for (const f of ['liste']) $(f).addEventListener('click', e => { if (e.target === $(f)) $(f).classList.remove('an'); });
 
@@ -3045,7 +3109,7 @@ function zeigeRätsel() { const el = $('oRaetsel'); if (!el) return; const l = R
   el.onclick = ev => { const b = ev.target.closest('[data-loesen]'); if (b) starteRätsel(b.dataset.loesen); }; }
 function starteRätsel(id) { const r = (RT.liste || []).find(x => x.id === id); if (!r || r.status !== 'offen' || r.an.id !== meineId()) return toast(tx('Dieses Rätsel ist schon gelöst.'));
   if (onlineLäuft()) return toast(tx('Erst die eigene Partie beenden.'));
-  for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); const st = Stellung.ausFEN(r.fen);
+  for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste', 'quiz']) $(f).classList.remove('an'); const st = Stellung.ausFEN(r.fen);
   neuePartie({ modus: 'aufgabe', vname: 'normal', seed: 1, fen: r.fen, farbe: st.am, aufgabe: { a: { f: r.fen, n: r.n, l: r.l }, nr: -1, art: 'freund', rid: r.id, von: r.von, rest: r.n, heute: datumHeute(), start: performance.now(), üben: true, zu: false, gelöst: false } }); }
 async function rätselMelde(a, ok) { a.gemeldet = 'läuft';
   try { const o = await rufe('raetsel/ergebnis', { id: a.rid, geloest: !!ok }); a.gemeldet = 'ok'; const i = (RT.liste || []).findIndex(x => x.id === a.rid); if (i >= 0) RT.liste[i] = o.raetsel; }
@@ -3107,7 +3171,7 @@ function zeigeDuelle() { const el = $('oDuelle'); if (!el) return; const l = DU.
   el.onclick = ev => { const b = ev.target.closest('[data-spiel]'); if (b) starteDuell(b.dataset.spiel); }; }
 function starteDuell(id) { const d = (DU.liste || []).find(x => x.id === id); if (!d || d.status !== 'offen' || duellMein(d)[0] != null) return toast(tx('Dieses Duell ist schon entschieden.'));
   if (onlineLäuft()) return toast(tx('Erst die eigene Partie beenden.'));
-  for (const f of ['online', 'lernen', 'liste', 'quiz']) $(f).classList.remove('an'); toast(tx('Los! 3 Minuten – löse so viele Matt-Aufgaben wie möglich.'), 2500);
+  for (const f of ['online', 'lernen', 'raetsel', 'profil', 'liste', 'quiz']) $(f).classList.remove('an'); toast(tx('Los! 3 Minuten – löse so viele Matt-Aufgaben wie möglich.'), 2500);
   starteZeit({ id, seed: d.seed, gegner: duellMein(d)[2].name }); }
 async function duellZeitEnde(z) { const n = Math.min(40, z.gelöst); ton(n ? 'sieg' : 'ende'); aktualisiere(); $('balken').style.display = 'none';
   $('ergTitel').textContent = tx('Zeit ist um!'); $('ergText').textContent = tx(n === 1 ? '1 Aufgabe gelöst.' : '{0} Aufgaben gelöst.', n) + ' ' + tx('Ergebnis wird geschickt …');
@@ -3322,8 +3386,12 @@ if (location.hash === '#online') { history.replaceState(null, '', location.pathn
 { const m = /^#turnier=([0-9a-f]+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); if (KONTO) setTimeout(() => öffneTurnier(m[1]), 0); } }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !IN_APP && !EINGEBETTET && !Q.has('ohneSpeicher')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Glas-Look: liegt eine Seite über dem Brett, wird das Brett (bzw. die Startseite) versteckt, damit nichts durchs Glas schimmert
-{ const ebenen = () => { const b = document.body.classList; b.toggle('menüAn', $('menü').classList.contains('an')); b.toggle('seiteAn', !!document.querySelector('.seite.an')); };
-  const beob = new MutationObserver(ebenen); for (const el of [$('menü'), ...document.querySelectorAll('.seite')]) beob.observe(el, { attributes: true, attributeFilter: ['class'] }); ebenen(); }
+// Leiste unten: sichtbar auf Startseite und Reiter-Seiten, solange kein Fenster offen ist; der aktive Reiter leuchtet
+window.leisteMarke = () => { const an = id => $(id).classList.contains('an'), r = an('profil') || (an('online') && KONTO_ANSICHT.has(O.ansicht)) ? 'tProfil' : an('online') ? 'tOnline' : an('raetsel') ? 'tRaetsel' : an('lernen') ? 'mLernen' : 'tSpielen';
+  for (const k of $('leiste').children) k.classList.toggle('an', k.id === r); };
+{ const ebenen = () => { const b = document.body.classList, seite = !!document.querySelector('.seite.an'); b.toggle('menüAn', $('menü').classList.contains('an')); b.toggle('seiteAn', seite);
+    b.toggle('leisteAn', ($('menü').classList.contains('an') || seite) && !document.querySelector('.fenster.an')); leisteMarke(); };
+  const beob = new MutationObserver(ebenen); for (const el of [$('menü'), ...document.querySelectorAll('.seite, .fenster')]) beob.observe(el, { attributes: true, attributeFilter: ['class'] }); ebenen(); }
 window.SC = { bereit: true, ort: () => ({ IN_APP, EINGEBETTET, push: pushStand(), url: APP_URL() }), kiste, starteFehler, zeigeFehlerKiste, zeigeEröffnungen, starteLinie, verein: () => VE, ladeVerein, ziel, zieleHeute, sterne, sterneBuchen, zeigeSammlung, besitz, GEGNER, gegnerWahl, SERVER, toast, strecke, online: () => G, duelle: () => DU, ligaFeier, rätsel: () => RT, bau: () => BAU, zeitListe, quiz: () => QZ, TAKTIK, figurBild, BILD, P, A, E, lager, tippe, neuePartie, starteAufgabe, zumMenü, setzeAnsicht, frage, zVon, zNach, zArt, zUmw, VARIANTEN, Stellung, AUFG, aufgabeIndex, datumHeute,
   feldPunkt: feld => ansicht.feldMitte(feld), feldBei: (x, y) => ansicht.feldBei(x, y), drei: () => raum,
   info: () => ({ aktiv: P.aktiv, modus: P.modus, vname: P.vname, amZug: P.st ? P.st.am : -1, züge: P.züge.length, texte: P.texte.slice(), ende: P.ende, denkt: P.denkt, fen: P.st ? P.st.fen() : '', ansicht: E.ansicht, dreh: A.dreh, wahl: A.wahl, ziele: A.ziele.slice(), rück: P.rück ? P.rück.pos : -1, analyse: P.analyse, clip: P.clip ? { name: P.clip.name, größe: P.clip.größe } : null, aufgabe: P.aufgabe ? { rest: P.aufgabe.rest, zu: P.aufgabe.zu, gelöst: P.aufgabe.gelöst, üben: P.aufgabe.üben } : null, clipLäuft }) };

@@ -25,7 +25,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Start und Menü');
   let page = await neu('neu&ansicht=2d');
   ok(page.fehler.length === 0, 'keine Fehler beim Laden' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
-  ok(await page.isVisible('#mSpielen') && await page.isVisible('#mTag') && await page.isVisible('#mZwei'), 'Startseite mit Spielen, Tages-Aufgabe und Zu zweit erscheint');
+  ok(await page.isVisible('#mSpielen') && await page.isVisible('#mOnline') && await page.isVisible('#mZwei') && await page.isVisible('#leiste'), 'Startseite „Spielen“ mit Computer, Online, Zu zweit und Leiste erscheint');
   ok(await warte(page, () => ['brett', 'brett6', 'wk', 'wd', 'wt', 'wl', 'ws', 'wb', 'sk', 'sd', 'st', 'sl', 'ss', 'sb'].every(n => SC.BILD[n]), null, 20000), 'alle 14 Bilder (Bretter, Figuren) sind geladen');
   ok((await page.$$('#wVariante button')).length === 8, 'acht Varianten zur Auswahl');
   await bild(page, '1-menue');
@@ -106,7 +106,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Tages-Aufgabe');
   page = await neu('neu&tag=2026-12-07&ansicht=2d', page);
   ok((await page.textContent('#mTagText')).includes('Matt in'), 'Menü kündigt die Aufgabe an: ' + await page.textContent('#mTagText'));
-  await page.click('#mTag'); i = await info(page); ok(i.modus === 'aufgabe' && i.aufgabe.rest >= 2, 'Aufgabe startet: Matt in ' + i.aufgabe.rest); await bild(page, '11-aufgabe');
+  await page.click('#tRaetsel'); await page.click('#mTag'); i = await info(page); ok(i.modus === 'aufgabe' && i.aufgabe.rest >= 2, 'Aufgabe startet: Matt in ' + i.aufgabe.rest); await bild(page, '11-aufgabe');
   const lös = await page.evaluate(() => { const a = SC.AUFG[SC.aufgabeIndex('2026-12-07')]; const st = SC.Stellung.ausFEN(a.f), o = []; a.l.forEach((z, k) => { if (k % 2 === 0) o.push([SC.zVon(z), st.tippFeld(z), SC.zUmw(z)]); st.ziehe(z); }); return o; });
   for (let k = 0; k < lös.length; k++) { const n = (await info(page)).züge; await warte(page, () => !SC.P.denkt && !SC.A.anim); await tipp(page, lös[k][0]); await tipp(page, lös[k][1]); if (lös[k][2]) await page.click(`#umwandlung [data-umw="${lös[k][2]}"]`);
     await warte(page, m => SC.info().züge >= m + (SC.info().aufgabe.zu ? 1 : 2) && !SC.P.denkt, n, 60000); }
@@ -114,10 +114,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an')) && (await page.textContent('#ergTitel')).includes('Gelöst'), 'Ergebnis „Gelöst“ erscheint'); await bild(page, '12-aufgabe-geloest');
   await page.evaluate(() => { navigator.share = undefined; }); await page.click('#eTeilen'); ok((await page.evaluate(() => SC.P.geteilt || '')).includes('✅'), 'Teilen-Text: ' + (await page.evaluate(() => SC.P.geteilt)).replace(/\n/g, ' | '));
   await page.click('#eMenü'); ok((await page.textContent('#mTagText')).includes('gelöst'), 'Menü merkt sich: heute gelöst');
-  await page.click('#mTag'); ok((await info(page)).aufgabe.üben, 'ein zweiter Durchgang am selben Tag zählt nur als Übung');
+  await page.click('#tRaetsel'); await page.click('#mTag'); ok((await info(page)).aufgabe.üben, 'ein zweiter Durchgang am selben Tag zählt nur als Übung');
   page = await neu('tag=2026-12-08&ansicht=2d', page); ok((await page.textContent('#mTagText')).includes('Serie 1') || (await page.textContent('#mTagText')).includes('Matt in'), 'am nächsten Tag gibt es eine neue Aufgabe');
   ok(await page.evaluate(() => SC.aufgabeIndex('2026-12-07') !== SC.aufgabeIndex('2026-12-08')), 'andere Aufgabe als am Vortag');
-  await page.click('#mTag'); const falsch = await page.evaluate(() => { const a = SC.AUFG[SC.aufgabeIndex('2026-12-08')], st = SC.P.st; const z = SC.P.legal.find(z => z !== a.l[0] && !SC.zUmw(z) && SC.zArt(z) < 3 && (() => { st.ziehe(z); const e = st.ergebnis(); st.zurück(); return !e; })()); return [SC.zVon(z), st.tippFeld(z)]; });
+  await page.click('#tRaetsel'); await page.click('#mTag'); const falsch = await page.evaluate(() => { const a = SC.AUFG[SC.aufgabeIndex('2026-12-08')], st = SC.P.st; const z = SC.P.legal.find(z => z !== a.l[0] && !SC.zUmw(z) && SC.zArt(z) < 3 && (() => { st.ziehe(z); const e = st.ergebnis(); st.zurück(); return !e; })()); return [SC.zVon(z), st.tippFeld(z)]; });
   await tipp(page, falsch[0]); await tipp(page, falsch[1]); ok(await warte(page, () => SC.info().aufgabe.zu, null, 60000) && !(await info(page)).aufgabe.gelöst, 'ein falscher Zug beendet den Versuch');
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 60000), 'danach wird die Lösung vorgespielt und das Ergebnis gezeigt'); await page.click('#eMenü');
   ok((await page.textContent('#mTagText')).includes('nicht geschafft'), 'Menü merkt sich: heute nicht geschafft');
@@ -159,18 +159,17 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#eNächste'); ok((await page.textContent('#schuleText')).includes('Läufer'), '„Nächste Lektion“ führt weiter'); await bild(page, '14-lektion');
   await page.click('#leListe'); await page.click('#listeInhalt [data-nr="11"]'); await zieh(page, 'c4', 'd6'); await warte(page, () => SC.info().züge === 2 && !SC.P.denkt, null, 20000); await ruhe(page); await zieh(page, 'd6', 'b7');
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 20000), 'Lektion mit Antwortzug (Gabel) lässt sich lösen');
-  await page.evaluate(() => SC.zumMenü()); await page.click('#mLernen'); await page.click('#lArchiv'); ok((await page.$$('#listeInhalt button')).length === (await page.evaluate(() => SC.AUFG.length)), 'Archiv zeigt alle Aufgaben'); await bild(page, '15-archiv');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#tRaetsel'); await page.click('#rArchiv'); ok((await page.$$('#listeInhalt button')).length === (await page.evaluate(() => SC.AUFG.length)), 'Archiv zeigt alle Aufgaben'); await bild(page, '15-archiv');
   await page.click('#listeInhalt [data-nr="5"]'); i = await info(page); ok(i.modus === 'aufgabe' && (await page.textContent('#status small')).includes('Aufgabe 6'), 'Aufgabe 6 startet aus dem Archiv');
   await page.click('#bAufgeben'); ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 30000) && await page.isVisible('#eNächste'), 'Lösung wird gezeigt, „Nächste Aufgabe“ wird angeboten');
-  await page.evaluate(() => SC.zumMenü()); await page.click('#mLernen'); await page.click('#lZeit'); ok((await page.textContent('#status small')).includes('Auf Zeit'), 'Aufgaben auf Zeit starten'); await bild(page, '16-auf-zeit');
+  await page.evaluate(() => SC.zumMenü()); await page.click('#tRaetsel'); await page.click('#kZeit'); ok((await page.textContent('#status small')).includes('Auf Zeit'), 'Aufgaben auf Zeit starten'); await bild(page, '16-auf-zeit');
   ok(await warte(page, () => document.getElementById('ergebnis').classList.contains('an') && document.getElementById('ergTitel').textContent.includes('Zeit'), null, 30000), 'nach Ablauf der Zeit kommt die Auswertung');
   await page.evaluate(() => { SC.E.gefahr = true; SC.neuePartie({ modus: 'zwei', vname: 'normal', seed: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' }); });
   ok(await page.evaluate(() => SC.A.gefahr.slice().sort((a, b) => a - b).join()) === [28, 39].join(), 'Gefahren-Hilfe markiert die bedrohte Dame und den ungedeckten Bauern'); await bild(page, '17-gefahr');
 
   console.log('Akademie');
   page = await neu('neu&ansicht=2d&seed=4', page);
-  ok((await page.textContent('#kWeisText')).length > 10, 'Startseite zeigt die Weisheit des Tages: ' + await page.textContent('#kWeisText'));
-  await page.click('#mLernen'); ok(await page.isVisible('#lernen') && (await page.textContent('#aRangName')) === 'Bauer' && (await page.$$('#aKacheln .akachel')).length >= 5, 'Leiste „Lernen“ öffnet die Akademie mit Rang und Kacheln'); await bild(page, '31-akademie');
+  await page.click('#mLernen'); ok((await page.textContent('#kWeisText')).length > 10, 'Akademie zeigt die Weisheit des Tages: ' + await page.textContent('#kWeisText')); ok(await page.isVisible('#lernen') && (await page.textContent('#aRangName')) === 'Bauer' && (await page.$$('#aKacheln .akachel')).length >= 5, 'Leiste „Lernen“ öffnet die Akademie mit Rang und Kacheln'); await bild(page, '31-akademie');
   await page.click('#lQuiz'); ok(await page.isVisible('#quiz') && (await page.$$('#qAntworten button')).length === 4, 'Quiz startet mit vier Antworten');
   { let richtig = 0, brett = 0; for (let n = 0; n < 10; n++) { const k = await page.evaluate(n => { const f = SC.quiz().fragen[SC.quiz().nr]; const r = f.antw.findIndex(a => a.ok); return n % 3 === 2 ? (r + 1) % 4 : r; }, n);
       if (await page.evaluate(() => !!SC.quiz().fragen[SC.quiz().nr].fen)) brett++; await page.click(`#qAntworten [data-k="${k}"]`); if (n % 3 !== 2) richtig++;
@@ -277,8 +276,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   page = await neu('neu&ansicht=2d&tag=2026-12-11', page);
   const kZug = (fen, von, nach) => page.evaluate(([fen, von, nach]) => SC.Stellung.ausFEN(fen).züge().find(z => (z & 63) === von && ((z >> 6) & 63) === nach), [fen, F(von), F(nach)]);
   { const fen = '6k1/5ppp/8/8/8/8/8/RR4K1 w - - 0 1', b = await kZug(fen, 'a1', 'a8'), z = await kZug(fen, 'a1', 'a2');
-    await page.evaluate(([fen, b, z]) => { const h = Math.round(Date.UTC(2026, 11, 11) / 864e5); SC.lager.schreib('fehlerKiste', [{ id: 'x1', f: fen, z, b, v: 2000, d: '2026-12-08', nr: 31, s: 0, fällig: h }, { id: 'x2', f: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', z: 0, b: 0, v: 400, d: '2026-12-09', nr: 4, s: 2, fällig: h + 5 }]); SC.zumMenü(); }, [fen, b, z]);
-    ok(await page.isVisible('#kFehler') && (await page.textContent('#kFehlerText')).includes('Eine Stellung'), 'Startseite zeigt „Eigene Fehler üben“ mit einer fälligen Stellung');
+    await page.evaluate(([fen, b, z]) => { const h = Math.round(Date.UTC(2026, 11, 11) / 864e5); SC.lager.schreib('fehlerKiste', [{ id: 'x1', f: fen, z, b, v: 2000, d: '2026-12-08', nr: 31, s: 0, fällig: h }, { id: 'x2', f: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', z: 0, b: 0, v: 400, d: '2026-12-09', nr: 4, s: 2, fällig: h + 5 }]); SC.zumMenü(); }, [fen, b, z]); await page.click('#tRaetsel');
+    ok(await page.isVisible('#kFehler') && (await page.textContent('#kFehlerText')).includes('Eine Stellung'), 'Reiter „Rätsel“ zeigt „Eigene Fehler üben“ mit einer fälligen Stellung');
     await page.evaluate(() => document.getElementById('kFehler').scrollIntoView({ block: 'center' })); await bild(page, '46-fehler-start');
     await page.click('#kFehler'); ok(await warte(page, () => SC.P.modus === 'taktik' && SC.P.taktik.kiste && SC.A.pfeile.length === 1, null, 10000) && (await page.textContent('#status')).includes('besseren Zug'), 'Stellung startet, der eigene Fehler ist rot eingezeichnet');
     await page.evaluate(() => document.getElementById('toast').className = ''); await bild(page, '47-fehler-aufgabe');
@@ -299,7 +298,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
   console.log('Startseite');
   page = await neu('neu&ansicht=2d', page);
-  ok(await page.isVisible('#kTag') && await page.isVisible('#leiste') && (await page.textContent('#verlauf')).includes('Noch keine Partie'), 'Startseite: Karte Tages-Aufgabe, Leiste unten, noch keine Partien');
+  ok(await page.isVisible('#spielKarten') && await page.isVisible('#leiste') && (await page.textContent('#verlauf')).includes('Noch keine Partie'), 'Startseite: Spiel-Karten, Leiste unten, noch keine Partien');
   ok(await page.evaluate(() => { const c = document.getElementById('miniTag').getContext('2d').getImageData(0, 0, 240, 240).data; let n = 0; for (let i = 3; i < c.length; i += 4) n += c[i] > 0; return n > 50000; }), 'kleines Brett der Tages-Aufgabe ist gezeichnet');
   await bild(page, '28-startseite-leer');
   await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'e2', 'e4'); await ruhe(page); await zieh(page, 'e7', 'e5'); await ruhe(page);
@@ -307,21 +306,26 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#weiter'); await page.click('#bAufgeben'); await warte(page, () => document.getElementById('ergebnis').classList.contains('an'), null, 10000); await page.evaluate(() => SC.zumMenü());
   ok((await page.$$('#verlauf .vzeile')).length === 1 && (await page.textContent('#verlauf')).includes('Zu zweit'), 'die Partie steht unter „Letzte Partien“');
   ok(await page.evaluate(() => [...document.querySelectorAll('.kachel b')].map(b => b.textContent).join(' ')) !== '', 'Kacheln mit Zahlen sind da');
-  await page.click('#tAufgaben'); ok(await page.isVisible('#liste') && (await page.textContent('#listeTitel')) === 'Aufgaben-Archiv', 'Leiste „Aufgaben“ öffnet das Archiv');
-  await page.click('#listeZurück'); ok(!(await page.isVisible('#liste')) && !(await page.isVisible('#lernen')) && await page.isVisible('#menü'), '„Zurück“ führt wieder zur Startseite');
-  await page.click('#tMehr'); ok(await page.isVisible('#mehr'), 'Leiste „Mehr“ öffnet das Fenster'); await page.click('#mStat'); ok(await page.isVisible('#statistik'), '… und daraus die Statistik'); await page.click('#statZurück');
+  await page.click('#tRaetsel'); ok(await page.isVisible('#raetsel') && await page.isVisible('#kTag') && await page.isVisible('#rKacheln') && await page.evaluate(() => document.getElementById('tRaetsel').classList.contains('an')), 'Reiter „Rätsel“: Tages-Aufgabe, Auf Zeit, Archiv; Reiter leuchtet'); await bild(page, '29b-raetsel');
+  await page.click('#rArchiv'); ok(await page.isVisible('#liste') && (await page.textContent('#listeTitel')) === 'Aufgaben-Archiv', '… daraus das Archiv');
+  await page.click('#listeZurück'); ok(!(await page.isVisible('#liste')) && await page.isVisible('#raetsel'), '„Zurück“ führt wieder zum Reiter „Rätsel“');
+  await page.click('#tProfil'); ok(await page.isVisible('#profil') && await page.isVisible('#kKonto') && await page.isVisible('#pEinst'), 'Reiter „Profil“: Konto, Statistik, Erfolge, Sammlung, Einstellungen'); await bild(page, '29c-profil');
+  await page.click('#pStat'); ok(await page.isVisible('#statistik') && !(await page.isVisible('#leiste')), '… daraus die Statistik (Leiste ist dann weg)'); await page.click('#statZurück'); ok(await page.isVisible('#profil') && await page.isVisible('#leiste'), '… zurück zum Profil');
+  await page.click('#pErfolge'); ok(await page.isVisible('#liste') && (await page.textContent('#listeTitel')) === 'Erfolge', '… und die Erfolge'); await page.click('#listeZurück'); ok(await page.isVisible('#profil'), '… zurück zum Profil');
+  await page.click('#pEinst'); ok(await page.isVisible('#einst'), '… und die Einstellungen'); await page.click('#einstZurück');
+  await page.click('#tSpielen'); ok(await page.isVisible('#menü') && !(await page.isVisible('#profil')), 'Reiter „Spielen“ führt zur Startseite');
   await page.evaluate(() => document.getElementById('menü').scrollTo(0, 0)); await bild(page, '29-startseite-voll');
-  await page.click('#kTag canvas'); ok((await info(page)).modus === 'aufgabe', 'Tipp auf die Karte startet die Tages-Aufgabe'); await page.evaluate(() => SC.zumMenü());
+  await page.click('#tRaetsel'); await page.click('#kTag canvas'); ok((await info(page)).modus === 'aufgabe', 'Tipp auf die Karte startet die Tages-Aufgabe'); await page.evaluate(() => SC.zumMenü());
 
   console.log('Sprachen');
-  ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.getElementById('mSpielen').textContent === 'Neue Partie'), 'mit deutschem Handy ist alles auf Deutsch');
+  ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.querySelector('#mSpielen b').textContent === 'Gegen den Computer'), 'mit deutschem Handy ist alles auf Deutsch');
   const fremd = []; page.on('pageerror', e => fremd.push(e.message));
   await page.goto(URL + '?neu&ansicht=2d&sprache=en'); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
-  ok(await page.evaluate(() => document.documentElement.lang === 'en' && document.getElementById('mSpielen').textContent === 'New game'), 'Englisch: Startseite zeigt „New game“'); await bild(page, '23-englisch-menue');
+  ok(await page.evaluate(() => document.documentElement.lang === 'en' && document.querySelector('#mSpielen b').textContent === 'Against the computer'), 'Englisch: Startseite zeigt „Against the computer“'); await bild(page, '23-englisch-menue');
   await page.click('#mZwei'); await page.click('#los'); await zieh(page, 'g1', 'f3'); await zieh(page, 'e7', 'e5'); await ruhe(page);
   ok((await page.textContent('#zugliste')).includes('Nf3'), 'Englisch: Züge mit englischen Buchstaben (Nf3)');
   ok(/to move|turn/i.test(await page.textContent('#status')), 'Englisch: Anzeige oben: ' + await page.textContent('#status')); await bild(page, '24-englisch-partie');
-  { const wörter = await page.evaluate(() => { SC.zumMenü(); const t = []; for (const id of ['menü', 'neu', 'einst', 'lernen']) { const el = document.getElementById(id); const war = el.classList.contains('an'); el.classList.add('an'); t.push(el.innerText); if (!war) el.classList.remove('an'); } return t.join(' ').match(/[A-Za-zÄÖÜäöüß]*[äöüßÄÖÜ][A-Za-zäöüß]*|\b(?:und|der|die|das|Zug|gegen|Stufe|Partie)\b/g) || []; });
+  { const wörter = await page.evaluate(() => { SC.zumMenü(); const t = []; for (const id of ['menü', 'neu', 'einst', 'lernen', 'raetsel', 'profil']) { const el = document.getElementById(id); const war = el.classList.contains('an'); el.classList.add('an'); t.push(el.innerText); if (!war) el.classList.remove('an'); } return t.join(' ').match(/[A-Za-zÄÖÜäöüß]*[äöüßÄÖÜ][A-Za-zäöüß]*|\b(?:und|der|die|das|Zug|gegen|Stufe|Partie)\b/g) || []; });
     ok(wörter.filter(w => w !== 'Deutsch').length === 0, 'Englisch: keine deutschen Wörter mehr im Menü' + (wörter.length ? ': ' + [...new Set(wörter)].join(', ') : '')); }
   await page.click('#sEinst'); ok((await page.$$('#wSprache button')).length === 14, '14 Sprachen zur Wahl'); await bild(page, '25-sprachwahl');
   await Promise.all([page.waitForNavigation(), page.click('[data-sprache=ar]')]); await page.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });

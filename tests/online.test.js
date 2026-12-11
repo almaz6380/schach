@@ -340,8 +340,8 @@ async function handys() {
   const U = APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S), fehlerSeite = [];
   const neu = async (hash, loc) => { const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale: loc || 'de-DE' })).newPage(); p.on('pageerror', e => fehlerSeite.push(e.message)); await mitCodes(p); await p.goto(U + (hash || '')); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 }); return p; };
   const p = await neu(), name = 'Handy' + Math.floor(Math.random() * 1e6), fehlt = q => q.waitForFunction(() => document.getElementById('oFehler').textContent);
-  ok(await p.isVisible('#kKontoNeu') && await p.isVisible('#kKontoAn'), 'Startseite: Karte „Dein Konto“ mit Konto anlegen / Anmelden');
-  await p.click('#kKontoGastLos'); ok(await p.isVisible('#kKontoGast'), '„Als Gast spielen“: kleine Gast-Zeile bleibt auf der Startseite');
+  await p.click('#tProfil'); ok(await p.isVisible('#kKontoNeu') && await p.isVisible('#kKontoAn'), 'Reiter „Profil“: Karte „Dein Konto“ mit Konto anlegen / Anmelden');
+  await p.click('#kKontoGastLos'); ok(await p.isVisible('#kKontoGast'), '„Als Gast spielen“: kleine Gast-Zeile bleibt im Profil');
   await p.click('#kKontoGast'); ok(await p.isVisible('#oRAn'), 'Gast-Zeile öffnet Anmelden/Registrieren'); await p.click('#oZurück'); await p.click('#tOnline');
   await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
   await p.fill('#oEmail', 'keine-mail'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('E-Mail'), 'falsche E-Mail wird bemerkt');
@@ -352,18 +352,18 @@ async function handys() {
   ok((await p.textContent('#oInhalt')).includes(mailVon(name)), 'Code-Seite nennt die E-Mail');
   await p.fill('#oCode', '000000'); await p.click('#oLos'); await fehlt(p); ok((await p.textContent('#oFehler')).includes('stimmt nicht'), 'falscher Code wird bemerkt');
   await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); await p.waitForSelector('#oBild'); ok((await p.textContent('#oInhalt')).includes(name), 'Profil zeigt den Namen');
-  await p.click('#oZurück'); ok((await p.textContent('#kKonto')).includes(name), 'Startseite zeigt danach „Angemeldet als“ mit Namen'); await p.click('#kKontoIch'); await p.waitForSelector('#oBild');
+  await p.click('#oZurück'); ok((await p.textContent('#kKonto')).includes(name), 'Startseite zeigt danach „Angemeldet als“ mit Namen'); await p.click('#tProfil'); await p.click('#kKontoIch'); await p.waitForSelector('#oSichern'); ok(await p.evaluate(() => document.getElementById('tProfil').classList.contains('an')), 'Konto-Ansicht: Reiter „Profil“ leuchtet');
   await p.evaluate(() => { SC.lager.schreib('lektionen', [0, 1, 2]); SC.lager.schreib('rekord', 7); }); await p.click('#oSichern'); await p.waitForTimeout(800);
   const q = await neu(); await q.evaluate(() => SC.lager.schreib('lektionen', [5])); await q.click('#tOnline'); await q.fill('#oName', mailVon(name)); await q.fill('#oPw', 'falsch1'); await q.click('#oLos'); await fehlt(q);
   ok((await q.textContent('#oFehler')).includes('stimmt nicht'), 'zweites Handy: falsches Passwort abgelehnt');
   await q.fill('#oPw', 'geheim1'); await q.click('#oLos'); await q.waitForSelector('#oBild'); await q.waitForTimeout(300);
   ok(JSON.stringify(await q.evaluate(() => [SC.lager.lies('lektionen'), SC.lager.lies('rekord')])) === '[[5,0,1,2],7]', 'zweites Handy: Fortschritt übernommen und mit dem eigenen vereint');
-  await q.click('#oAbmelden'); await q.waitForSelector('#oVergessen'); await q.click('#oVergessen'); await q.fill('#oName', name); await q.click('#oLos'); await q.waitForSelector('#oCode'); await bildVon(q, '51-vergessen');
+  await q.click('#oZumKonto'); await q.click('#oAbmelden'); await q.waitForSelector('#oVergessen'); await q.click('#oVergessen'); await q.fill('#oName', name); await q.click('#oLos'); await q.waitForSelector('#oCode'); await bildVon(q, '51-vergessen');
   await q.fill('#oCode', await letzterCode(q)); await q.fill('#oPw', 'neues12'); await q.fill('#oPw2', 'neues12'); await q.click('#oLos');
   await q.waitForSelector('#oBild'); ok(true, 'Passwort vergessen: Code aus der Mail, neues Passwort gesetzt');
-  await q.click('#oEmailNeu'); await q.fill('#oEmail', mailVon(name + 'x')); await q.fill('#oAlt', 'neues12'); await q.click('#oLos'); await q.waitForSelector('#oCode'); await q.fill('#oCode', await letzterCode(q)); await q.click('#oLos');
-  await q.waitForSelector('#oBild'); ok((await q.textContent('#oInhalt')).includes('@example.com') && (await q.evaluate(() => SC.lager.lies('konto').email)) === mailVon(name + 'x'), 'E-Mail geändert'); await bildVon(q, '52-profil');
-  await q.click('#oPasswort'); await q.fill('#oAlt', 'neues12'); await q.fill('#oNeu', 'drittes3'); await q.fill('#oNeu2', 'drittes3'); await q.click('#oLos'); await q.waitForSelector('#oBild'); ok(true, 'Passwort geändert');
+  await q.click('#oZumKonto'); await q.click('#oEmailNeu'); await q.fill('#oEmail', mailVon(name + 'x')); await q.fill('#oAlt', 'neues12'); await q.click('#oLos'); await q.waitForSelector('#oCode'); await q.fill('#oCode', await letzterCode(q)); await q.click('#oLos');
+  await q.waitForSelector('#oPasswort'); ok((await q.textContent('#oInhalt')).includes('@example.com') && (await q.evaluate(() => SC.lager.lies('konto').email)) === mailVon(name + 'x'), 'E-Mail geändert'); await bildVon(q, '52-profil');
+  await q.click('#oPasswort'); await q.fill('#oAlt', 'neues12'); await q.fill('#oNeu', 'drittes3'); await q.fill('#oNeu2', 'drittes3'); await q.click('#oLos'); await q.waitForSelector('#oPasswort'); ok(true, 'Passwort geändert');
   await q.click('#oLöschen'); await q.fill('#oAlt', 'falsch'); await q.click('#oLos'); await fehlt(q); ok((await q.textContent('#oFehler')).includes('stimmt nicht'), 'Löschen mit falschem Passwort abgelehnt');
   await q.fill('#oAlt', 'drittes3'); await q.click('#oLos'); await q.waitForSelector('#oRNeu'); ok(true, 'Konto gelöscht');
   await q.click('#oGast'); ok(!(await q.isVisible('#online')) || !(await q.evaluate(() => document.getElementById('online').classList.contains('an'))), '„Ohne Konto weiterspielen (Gast)“ schließt die Online-Seite'); await q.click('#tOnline');
@@ -371,6 +371,7 @@ async function handys() {
   await q.context().setOffline(true); await q.click('#oZurück'); await q.click('#tOnline'); ok((await q.textContent('#oInhalt')).includes('Internet'), 'ohne Internet: freundlicher Hinweis');
   await freundePartie(b, neu);
   await fremdePartie(b, neu);
+  await langeSuche(b, neu);
   await chatPartie(b, neu);
   await pushHandy(b);
   await fernHandys(b, neu);
@@ -438,6 +439,26 @@ async function freundePartie(b, neu) {
   // Testkonten wieder löschen
   for (const p of [A, B, C]) await p.evaluate(async () => { const k = SC.lager.lies('konto'); await fetch(SC.SERVER + '/api/konto', { method: 'DELETE', headers: { authorization: 'Bearer ' + k.schlüssel }, body: JSON.stringify({ geheim: await SC.strecke('geheim1') }) }); });
 }
+// Lange Suche: nach 30 s (hier mit tempo=10 nach 3 s) solange gegen den Computer; kommt ein Gegner, wird die Computer-Partie gespeichert
+async function langeSuche(b, neu) {
+  const r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
+  const reg = async (p, name) => { await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, name); await p.waitForSelector('#oSuchen'); };
+  const A = await neu('&tempo=10'), B = await neu('&tempo=10'); await reg(A, 'Ida' + r); await reg(B, 'Jan' + r);
+  await A.click('#oSuchZeiten [data-z="10"]'); await A.click('#oSuchen'); ok(!(await A.$('#oSuchComp')), 'lange Suche: am Anfang noch kein Computer-Angebot');
+  await A.waitForSelector('#oSuchComp', { timeout: 15000 }); ok((await A.textContent('#oGegner')).includes('Gerade sucht niemand'), 'nach 30 s: „Solange gegen den Computer spielen“'); await A.locator('#oGegner').scrollIntoViewIfNeeded(); await A.screenshot(bild('48-lange-suche'));
+  await A.click('#oSuchComp'); await A.waitForFunction(() => SC.P.modus === 'computer' && SC.P.aktiv && document.body.classList.contains('suchtNebenbei'), null, { timeout: 10000 });
+  ok(await A.isVisible('#suchStreifen') && (await A.textContent('#suchStreifen')).includes('Suche läuft'), 'Computer-Partie läuft, oben steht „Suche läuft“');
+  for (let k = 0; k < 2; k++) { await A.waitForFunction(() => SC.P.aktiv && !SC.P.denkt && !SC.A.anim && SC.P.st.am === SC.P.farbe, null, { timeout: 20000 }); await A.evaluate(() => { const z = SC.P.legal.find(z => !SC.zUmw(z)); SC.tippe(SC.zVon(z)); SC.tippe(SC.P.st.tippFeld(z)); }); }
+  await A.waitForFunction(() => !SC.P.denkt && !SC.A.anim, null, { timeout: 20000 }); await A.screenshot(bild('49-suche-nebenbei')); const n = await A.evaluate(() => SC.P.züge.length);
+  ok(await A.evaluate(() => SC.online() === null || !SC.online()) && n >= 3, 'Computer-Partie mit ' + n + ' Halbzügen');
+  await B.click('#oSuchZeiten [data-z="10"]'); await B.click('#oSuchen');
+  for (const p of [A, B]) await p.waitForFunction(() => SC.P.modus === 'online' && SC.P.aktiv, null, { timeout: 15000 }); ok(await A.evaluate(() => !document.body.classList.contains('suchtNebenbei')), 'Gegner kommt: die Online-Partie startet sofort');
+  const alt = await A.evaluate(() => SC.lager.lies('partie')); ok(alt && alt.modus === 'computer' && alt.züge.length === n, 'die Computer-Partie ist gespeichert (' + n + ' Halbzüge)');
+  await A.waitForFunction(() => document.getElementById('toast').textContent.includes('Gegner gefunden'), null, { timeout: 8000 }); ok(true, 'Hinweis „Gegner gefunden: … – deine Computer-Partie ist gespeichert“'); await A.screenshot(bild('49b-gegner-gefunden'));
+  await B.click('#bAufgeben'); await B.click('#bAufgeben'); for (const p of [A, B]) await p.waitForSelector('#ergebnis.an', { timeout: 10000 });
+  await A.click('#eMenü'); ok(await A.isVisible('#weiter') && (await A.textContent('#weiterText')).includes('Computer'), 'danach: „Partie fortsetzen“ bietet die Computer-Partie an');
+  await A.click('#weiter'); ok(await A.evaluate(n => SC.P.modus === 'computer' && SC.P.züge.length === n, n), '… und sie geht mit allen Zügen weiter');
+  for (const p of [A, B]) await p.context().close(); }
 // Etappe 3: Gegner suchen (Fremde), Rangliste, Bilanz, letzte Partien ansehen und erklären
 async function fremdePartie(b, neu) {
   const F = n => 'abcdefgh'.indexOf(n[0]) + (+n[1] - 1) * 8, r = Math.floor(Math.random() * 1e6), bild = n => process.env.BILDER ? { path: path.join(process.env.BILDER, n + '.png') } : {};
@@ -494,7 +515,7 @@ async function chatPartie(b, neu) {
   // Fina wird Admin, sieht die Meldung über Emil in der App, sperrt ihn und entsperrt ihn wieder
   const id = async p => p.evaluate(() => SC.lager.lies('konto').ich.id), finaId = await id(B), emilId = await id(A);
   await fetch(S + '/api/test/admin', { method: 'POST', body: JSON.stringify({ id: finaId, test: TK }) });
-  await B.click('#oZurück'); await B.click('#tOnline'); await B.waitForSelector('#oAdmin', { timeout: 8000 }); await B.click('#oAdmin');
+  await B.click('#oZurück'); await B.click('#tProfil'); await B.click('#pKonto'); await B.waitForSelector('#oAdmin', { timeout: 8000 }); await B.click('#oAdmin');
   await B.waitForSelector('.omeldung', { timeout: 8000 }); ok((await B.textContent('#oMeld')).includes('Emil' + r) && (await B.textContent('#oMeld')).includes('Viel Spaß'), 'Admin-Seite zeigt die Meldung über Emil mit Chat (auch nach Stummschalten)'); await B.screenshot(bild('53-admin'));
   await B.click(`[data-sperren="${emilId}"]`); await B.click(`[data-sperren="${emilId}"]`); await B.waitForSelector(`[data-entsperren="${emilId}"]`, { timeout: 8000 }); ok(true, 'Sperren in der App: Emil steht bei „Gesperrte Spieler“');
   await A.click('#oZurück'); await A.click('#tOnline'); await A.waitForSelector('#oRNeu, #oRAn', { timeout: 8000 }); ok(true, 'Emils Handy: gesperrt, zurück bei Anmelden');
@@ -525,7 +546,7 @@ async function fernHandys(b, neu) {
   ok((await A.textContent('body')).includes('pro Zug'), 'Brett zeigt „Fernschach · 1 Tag pro Zug · noch …“');
   await B.evaluate(() => SC.zumMenü()); await zug(A, 'g2', 'g4');
   await B.waitForFunction(() => /dran in 1 Fernpartie/.test(document.getElementById('kKonto').textContent), null, { timeout: 8000 }); ok(true, 'Startseite: „Du bist dran in 1 Fernpartie“'); await bildVon(B, '63-fern-start');
-  await B.click('#kKontoIch'); await B.click('#oFern [data-zeige].dran'); await zug(B, 'd8', 'h4');
+  await B.click('#mOnline'); await B.click('#oFern [data-zeige].dran'); await zug(B, 'd8', 'h4');
   await B.waitForSelector('#ergebnis.an', { timeout: 8000 }); await A.waitForSelector('#ergebnis.an', { timeout: 8000 });
   ok((await A.textContent('#ergTitel')).includes('Verloren') && (await B.textContent('#ergTitel')).includes('Gewonnen'), 'Matt: beide sehen das Ergebnis'); await bildVon(B, '64-fern-ende');
   // Variante wählen: Schach 960 als Fernschach – beide Handys zeigen dieselbe gewürfelte Grundreihe
@@ -562,7 +583,7 @@ async function turnierHandys(b, neu) {
   // eigene Turnierpartie öffnen; die Partie steht auch in der Fernschach-Liste mit Turniernamen
   const dran = await B.$('#tuMein .opartie.dran') || await A.$('#tuMein .opartie.dran'), P = dran && (await dran.ownerFrame()).page(); ok(!!dran, 'eigene Partien: „Du bist dran“ ist markiert');
   await dran.click(); await P.waitForFunction(() => SC.P.modus === 'fern' && SC.P.aktiv, null, { timeout: 8000 }); ok(true, 'Turnierpartie öffnet sich auf dem Brett');
-  await P.evaluate(() => SC.zumMenü()); await P.click('#kKontoIch'); await P.waitForFunction(() => document.getElementById('oFern').textContent.includes('Winterpokal'), null, { timeout: 8000 }); ok(true, 'Fernschach-Liste nennt das Turnier');
+  await P.evaluate(() => SC.zumMenü()); await P.click('#mOnline'); await P.waitForFunction(() => document.getElementById('oFern').textContent.includes('Winterpokal'), null, { timeout: 8000 }); ok(true, 'Fernschach-Liste nennt das Turnier');
   // Wochen-Rangliste: Punkte melden (Tages-Aufgabe, Zeit), Reiter „Woche“, Platz auf der Startseite
   await mit(A, 'woche', { art: 'tag' }); await mit(A, 'woche', { art: 'zeit', wert: 6 }); await mit(B, 'woche', { art: 'zeit', wert: 4 });
   await zuOnline(A); await A.click('#oRangReiter [data-r="woche"]'); await A.waitForFunction(() => document.querySelector('#oRang .ligakopf') && document.getElementById('oRang').textContent.includes('Deine Punkte: 9'), null, { timeout: 8000 });
@@ -687,7 +708,7 @@ async function pushHandy(b) {
     if (window.PushManager) { PushManager.prototype.subscribe = async function () { return abo = abo || mach(); }; PushManager.prototype.getSubscription = async () => abo; } }, [p256dh]);
   const p = await ctx.newPage(), fehl = []; p.on('pageerror', e => fehl.push(e.message)); await mitCodes(p);
   await p.goto(APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S)); await p.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
-  await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, 'Gerd' + Math.floor(Math.random() * 1e6)); await p.waitForSelector('#oPushKnopf');
+  await p.click('#tOnline'); await p.click('#oRNeu'); await regForm(p, 'Gerd' + Math.floor(Math.random() * 1e6)); await p.click('#oZumKonto'); await p.waitForSelector('#oPushKnopf');
   await p.waitForLoadState('networkidle'); await p.waitForTimeout(300); ok((await p.textContent('#oPush')).includes('auch wenn die App zu ist'), 'Profil: Karte „Benachrichtigungen“ mit Erklärung');
   const [an] = await Promise.all([p.waitForResponse(r => /\/api\/push$/.test(r.url()) && r.request().method() === 'POST'), p.click('#oPushKnopf')]);
   await p.waitForFunction(() => document.getElementById('oPush').textContent.includes('sind an'));
@@ -696,7 +717,7 @@ async function pushHandy(b) {
   ok(aus.status() === 200 && !(await p.evaluate(() => SC.lager.lies('push'))), 'ausschalten: Abo beim Server abgemeldet');
   const q = await (await b.newContext({ viewport: { width: 390, height: 780 }, locale: 'de-DE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' })).newPage();
   await q.addInitScript(() => { delete window.PushManager; }); await mitCodes(q); await q.goto(APP + (APP.includes('?') ? '&' : '?') + 'ansicht=2d&neu&server=' + encodeURIComponent(S)); await q.waitForFunction('window.SC && SC.bereit', null, { timeout: 90000 });
-  await q.click('#tOnline'); await q.click('#oRNeu'); await regForm(q, 'Hela' + Math.floor(Math.random() * 1e6)); await q.waitForSelector('#oPush p'); await q.waitForLoadState('networkidle'); await q.waitForTimeout(300);
+  await q.click('#tOnline'); await q.click('#oRNeu'); await regForm(q, 'Hela' + Math.floor(Math.random() * 1e6)); await q.click('#oZumKonto'); await q.waitForSelector('#oPush p'); await q.waitForLoadState('networkidle'); await q.waitForTimeout(300);
   ok((await q.textContent('#oPush')).includes('Home-Bildschirm'), 'iPhone im Browser: Anleitung „Zum Home-Bildschirm“'); await q.locator('#oPush').scrollIntoViewIfNeeded(); await bildVon(q, '54-iphone-hinweis');
   ok(!fehl.length, 'Benachrichtigungen: keine Fehler in der Seite ' + fehl.join(' | ')); }
 // Mail-Codes: Anfragen bekommen den Test-Schlüssel, Antworten mit Code werden gemerkt (statt in ein Postfach zu schauen)
