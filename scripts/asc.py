@@ -369,6 +369,7 @@ ALTER_NEIN = [
     'gambling', 'unrestrictedWebAccess', 'lootBox', 'parentalControls',
     'ageAssurance', 'healthOrWellnessTopics', 'socialMedia', 'socialMediaAgeRestricted',
     'datingAndRelationships', 'sharedLocation',
+    'advertising',  # seit 12/2026 Pflicht beim Speichern (keine Werbung in der App)
 ]
 # Chess University: keine Werbung. Chat mit anderen Spielern (Filter, Melden, Blockieren) und
 # Spielernamen/Vereinsnamen sind Nutzerinhalte; Turniere/Arena/Ranglisten ohne Preise = 'contests' leicht.
