@@ -40,6 +40,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
   Bundle-ID bei Apple: Loonpop-Workflow „Schach Bundle-ID“ (Linux, ohne Mac).
 - **Produktionsstart 11.12.2026** (Josef: „schick beide in Produktion“): Play versionCode 3 im Track production
   (erst als Entwurf – neue Apps nimmt die API nur so, Abschicken einmal in der Play Console); Apple Build 3, Version 1.0.
+  Apple: eingereicht (WAITING_FOR_REVIEW), ohne Festland-China (`OHNE_LAENDER` in `scripts/asc.py`: AIGC-Erklärung/ICP).
 - Apple 1.2 (Chat): Nutzungsbedingungen `nutzung.html` (keine Toleranz für anstößige Inhalte) müssen beim Registrieren
   angehakt werden (`#oRegeln`); Melden, Blockieren, Stummschalten und Konto löschen gibt es in der App.
 - **wellapps.app:** Spiel Nr. 19 „Schach Akademie“ (Konto kontakt@wellapps.app). Neue Version: `node werkzeug/paket.mjs`,
