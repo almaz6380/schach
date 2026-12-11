@@ -35,6 +35,11 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
   Workflows hier bauen deshalb nur mit Debug-Schlüssel (Probe, ob alles baut). iOS holt das Profil „schach AppStore“
   selbst (`scripts/profil-holen.py`), dafür muss die App in App Store Connect angelegt sein.
 - **Nie hochladen oder einreichen ohne Josefs ausdrückliches „ja“.**
+- Store-Einträge pflegen: Loonpop-Workflow **„Schach Store“** (`schach-store.yml`, Kopie von `store.yml` hier, holt `main`):
+  `play-texte`, `play-bilder`, `apple-texte`, `apple-bilder`, `apple-pflicht`, `apple-build <nr>`, `apple-einreichen`, `status`.
+  Bundle-ID bei Apple: Loonpop-Workflow „Schach Bundle-ID“ (Linux, ohne Mac).
+- **Produktionsstart 11.12.2026** (Josef: „schick beide in Produktion“): Play versionCode 3 im Track production
+  (erst als Entwurf – neue Apps nimmt die API nur so, Abschicken einmal in der Play Console); Apple Build 3, Version 1.0.
 - Apple 1.2 (Chat): Nutzungsbedingungen `nutzung.html` (keine Toleranz für anstößige Inhalte) müssen beim Registrieren
   angehakt werden (`#oRegeln`); Melden, Blockieren, Stummschalten und Konto löschen gibt es in der App.
 - **wellapps.app:** Spiel Nr. 19 „Schach Akademie“ (Konto kontakt@wellapps.app). Neue Version: `node werkzeug/paket.mjs`,
