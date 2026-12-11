@@ -1,3 +1,6 @@
 server/.wrangler/
 server/.dev.vars
 paket/
+node_modules/
+android/upload-keystore.jks
+android/keystore.properties

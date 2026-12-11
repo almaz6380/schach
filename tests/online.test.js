@@ -346,8 +346,9 @@ async function handys() {
   await p.click('#oRNeu'); await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim2'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('nicht gleich'), 'ungleiche Passwörter werden bemerkt');
   await p.fill('#oEmail', 'keine-mail'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('E-Mail'), 'falsche E-Mail wird bemerkt');
   await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw2', 'geheim1'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('Alter') && !(await p.$('#oCode')), 'Registrieren: ohne Häkchen beim Alter geht es nicht');
-  ok(!!(await p.$('.orecht a[href="impressum.html"]')) && !!(await p.$('.orecht a[href="datenschutz.html"]')), 'Registrieren: Links zu Impressum und Datenschutz'); await p.locator('#oAlter').scrollIntoViewIfNeeded(); await bildVon(p, '92-registrieren');
-  await p.check('#oAlter'); await p.click('#oLos'); await p.waitForSelector('#oCode'); await bildVon(p, '50-code');
+  ok(!!(await p.$('.orecht a[href="impressum.html"]')) && !!(await p.$('.orecht a[href="datenschutz.html"]')), 'Registrieren: Links zu Impressum und Datenschutz'); await p.locator('#oRegeln').scrollIntoViewIfNeeded(); await bildVon(p, '92-registrieren');
+  await p.click('#oAlter'); await p.click('#oLos'); ok((await p.textContent('#oFehler')).includes('Nutzungsbedingungen') && !(await p.$('#oCode')), 'Registrieren: ohne Zustimmung zu den Nutzungsbedingungen geht es nicht'); ok(!!(await p.$('#oRegeln + span a[href="nutzung.html"]')), 'Registrieren: Link zu den Nutzungsbedingungen');
+  await p.check('#oRegeln'); await p.click('#oLos'); await p.waitForSelector('#oCode'); await bildVon(p, '50-code');
   ok((await p.textContent('#oInhalt')).includes(mailVon(name)), 'Code-Seite nennt die E-Mail');
   await p.fill('#oCode', '000000'); await p.click('#oLos'); await fehlt(p); ok((await p.textContent('#oFehler')).includes('stimmt nicht'), 'falscher Code wird bemerkt');
   await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); await p.waitForSelector('#oBild'); ok((await p.textContent('#oInhalt')).includes(name), 'Profil zeigt den Namen');
@@ -704,6 +705,6 @@ async function mitCodes(p) { p.codes = [];
   await p.route(/\/api\/(registrieren|vergessen|email|melden)$/, async r => { const d = JSON.parse(r.request().postData() || '{}'); if (TK) d.test = TK; const a = await r.fetch({ postData: JSON.stringify(d) }); const o = await a.json().catch(() => ({})); if (o.test) p.codes.push(o.test); await r.fulfill({ response: a, json: o }); }); }
 async function letzterCode(p) { for (let i = 0; i < 100 && !p.codes.length; i++) await new Promise(r => setTimeout(r, 50)); return p.codes.pop() || 'kein Code'; }
 async function regForm(p, name) { await p.fill('#oName', name); await p.fill('#oEmail', mailVon(name)); await p.fill('#oPw', 'geheim1'); await p.fill('#oPw2', 'geheim1');
-  await p.check('#oAlter'); await p.click('#oLos');
+  await p.check('#oAlter'); await p.check('#oRegeln'); await p.click('#oLos');
   await p.waitForSelector('#oCode'); await p.fill('#oCode', await letzterCode(p)); await p.click('#oLos'); }
 function ende() { console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung'); process.exit(fehler ? 1 : 0); }

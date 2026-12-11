@@ -1,0 +1,85 @@
+# Schach Akademie fuer Google Play bauen (und auf Wunsch hochladen).
+# Vorlage: almaz6380/wellapps.app android.yml. Secrets kommen per Kopier-Workflow aus Loonpop
+# (ANDROID_KEYSTORE_*, ANDROID_KEY_*, PLAY_SERVICE_ACCOUNT_JSON).
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['tests/**', 'server/**', '**.md']
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play-Track'
+        type: choice
+        default: internal
+        options: [internal, production]
+      notes:
+        description: 'Was ist neu (de-DE)'
+        type: string
+        default: 'Erste Version.'
+      upload:
+        description: 'Wirklich zu Google Play hochladen?'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      PLAY_PACKAGE: at.gallab.schach
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - run: node werkzeug/paket.mjs
+      - run: npx cap sync android
+      - name: Signaturschluessel bereitstellen
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::Kein ANDROID_KEYSTORE_BASE64 — Bau mit Debug-Schluessel, Play nimmt das nicht an."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/upload-keystore.jks
+          cat > android/keystore.properties <<EOP
+          storeFile=upload-keystore.jks
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOP
+      - name: AAB und APK bauen
+        run: cd android && ./gradlew --no-daemon bundleRelease assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schach-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+      - name: Zu Google Play hochladen
+        if: ${{ inputs.upload }}
+        env:
+          PLAY_KEY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ inputs.track }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          printf '%s' "$PLAY_KEY_JSON" > "$RUNNER_TEMP/play-key.json"
+          PLAY_KEY="$RUNNER_TEMP/play-key.json" "$RUNNER_TEMP/venv/bin/python" scripts/play-upload.py \
+            --aab android/app/build/outputs/bundle/release/app-release.aab --track "$TRACK" --complete --notes "$NOTES"
+      - name: Aufraeumen
+        if: always()
+        run: rm -f android/upload-keystore.jks android/keystore.properties "$RUNNER_TEMP/play-key.json"

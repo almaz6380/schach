@@ -331,7 +331,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.documentElement.dir === 'ltr'), 'zurück auf Deutsch');
   ok(fremd.length === 0, 'keine Fehler beim Sprachwechsel' + (fremd.length ? ': ' + fremd.join(' | ') : ''));
   { const st = await page.evaluate(async () => Promise.all(['impressum.html', 'datenschutz.html'].map(async u => { const r = await fetch(u); const t = await r.text(); return r.status === 200 && t.includes('Josef Gallab') && t.includes('6380 St. Johann'); })));
-    ok(st.every(Boolean) && (await page.$$('#einst .orecht a')).length === 2, 'Impressum und Datenschutzerklärung erreichbar (Links in den Einstellungen)'); }
+    ok(st.every(Boolean) && (await page.$$('#einst .orecht a')).length === 3, 'Impressum und Datenschutzerklärung erreichbar (Links in den Einstellungen)');
+    ok(await page.evaluate(async () => { const r = await fetch('nutzung.html'); const t = await r.text(); return r.status === 200 && t.includes('Keine Toleranz') && t.includes('blockieren'); }) && !!(await page.$('#einst .orecht a[href="nutzung.html"]')), 'Nutzungsbedingungen erreichbar (keine Toleranz, Blockieren/Melden)'); }
   ok(page.fehler.length === 0, 'keine Fehler im ganzen Durchlauf' + (page.fehler.length ? ': ' + page.fehler.join(' | ') : ''));
 
   await browser.close();

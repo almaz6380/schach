@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 
 const wurzel = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const ziel = path.join(wurzel, 'paket');
-const weg = /^(tests|server|werkzeug|android|ios|store|node_modules|paket)\//;
+const weg = /^(tests|server|werkzeug|android|ios|store|scripts|assets|node_modules|paket)\//;
 const ohne = new Set(['.gitignore', 'CLAUDE.md', 'README.md', 'UEBERGABE.md', 'DATENSCHUTZ.md', 'package.json', 'package-lock.json', 'capacitor.config.json']);
 const dateien = execFileSync('git', ['ls-files'], { cwd: wurzel, encoding: 'utf8' }).split('\n').filter(f => f && !weg.test(f) && !ohne.has(f) && !f.startsWith('.'));
 fs.rmSync(ziel, { recursive: true, force: true });

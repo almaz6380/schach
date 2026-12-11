@@ -1,0 +1,88 @@
+# Store-Eintraege pflegen (App Store Connect + Play), laeuft auf Linux.
+# Nur von Hand, Trockenlauf ist Vorgabe. Einreichen nur auf Josefs Wort.
+#
+#   status        liest nur (beide Stores)
+#   apple-texte / apple-bilder / apple-pflicht (Export, Inhaberrechte, Alter,
+#                 Copyright, Kategorie, Kontakt, Preis, Laender) / apple-build <nummer>
+#   apple-einreichen
+#   play-texte / play-bilder (Screenshots, Icon, Vorstellungsgrafik)
+#   play-produktion <versionCode>   internen Build an alle (Produktion)
+name: Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Was getan wird'
+        type: choice
+        options: [status, apple-texte, apple-bilder, apple-pflicht, apple-build, apple-einreichen, play-texte, play-bilder, play-produktion]
+        default: status
+      nummer:
+        description: 'Build-Nummer (apple-build) bzw. versionCode (play-produktion)'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Trockenlauf (nur anzeigen, nichts aendern)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Abhaengigkeiten
+        run: pip3 install --quiet pyjwt cryptography
+
+      - name: Store
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          PLAY_KEY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_PACKAGE: at.gallab.schach
+          MODE: ${{ inputs.mode }}
+          NUMMER: ${{ inputs.nummer }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          export ASC_KEY_P8="$(printf '%s' "$ASC_KEY_P8_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 -d)"
+          mkdir -p ~/.config/play-publisher
+          printf '%s' "$PLAY_KEY_JSON" > ~/.config/play-publisher/key.json
+          T=()
+          [ "$DRY_RUN" = "true" ] && [ "$MODE" != "status" ] && T=(--dry-run) && echo "::notice::Trockenlauf"
+          # Play-Texte aus store/texte/<sprache>.json
+          for s in de en; do
+            python3 -c "import json,sys;t=json.load(open('store/texte/$s.json'));json.dump({'title':t['name'][:30],'shortDescription':t['kurz'],'fullDescription':t['beschreibung']},open('$RUNNER_TEMP/play-$s.json','w'),ensure_ascii=False)"
+          done
+          case "$MODE" in
+            status)
+              python3 scripts/asc.py --status
+              python3 scripts/play-upload.py --status --track internal
+              python3 scripts/play-upload.py --status --track production || true ;;
+            apple-texte)  python3 scripts/asc.py --texte "${T[@]}" ;;
+            apple-bilder) python3 scripts/asc.py --screenshots "${T[@]}" ;;
+            apple-pflicht) python3 scripts/asc.py --exportfrage --inhaberrechte --alter-setzen --vervollstaendigen "${T[@]}" ;;
+            apple-build)  python3 scripts/asc.py --build "$NUMMER" "${T[@]}" ;;
+            apple-einreichen) python3 scripts/asc.py --einreichen "${T[@]}" ;;
+            play-texte)
+              python3 scripts/play-upload.py --listing "$RUNNER_TEMP/play-en.json" --lang en-US "${T[@]}"
+              python3 scripts/play-upload.py --listing "$RUNNER_TEMP/play-de.json" --lang de-DE "${T[@]}" ;;
+            play-bilder)
+              for p in "en en-US" "de de-DE"; do set -- $p
+                python3 scripts/play-upload.py --screenshots "store/bilder/android/$1" --lang "$2" "${T[@]}"
+                python3 scripts/play-upload.py --icon store/bilder/play-icon-512.png --lang "$2" "${T[@]}"
+                python3 scripts/play-upload.py --feature "store/bilder/play-feature-$1.png" --lang "$2" "${T[@]}"
+              done ;;
+            play-produktion)
+              if [ "$DRY_RUN" = "true" ]; then python3 scripts/play-upload.py --status --track internal
+              else python3 scripts/play-upload.py --promote "$NUMMER" --track production --complete --notes "$(python3 -c "import json;print(json.load(open('store/texte/de.json'))['neu'])")"; fi ;;
+          esac
+
+      - name: Schluessel entfernen
+        if: always()
+        run: rm -f ~/.config/play-publisher/key.json

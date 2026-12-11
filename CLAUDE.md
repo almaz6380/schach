@@ -18,6 +18,26 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
   Gleiche deutsche Wörter mit verschiedener Bedeutung: `tx('Schach|Gebot')` (alles ab `|` wird auf Deutsch nicht gezeigt).
 - **Neue Datei** → in `sw.js` in `DATEIEN` eintragen und `VERSION` erhöhen, sonst fehlt sie ohne Internet.
 
+## Store-App „Schach Akademie“ und wellapps.app (11.12.2026)
+- **Store-App** (Google Play und App Store, `at.gallab.schach`, Team JU8STVD4SJ): Capacitor-Hülle in `android/`, `ios/`,
+  `capacitor.config.json`, `package.json`. Die App bringt die Dateien selbst mit (`webDir: paket`, gebaut mit
+  `node werkzeug/paket.mjs`, nicht im Repo). Das ist nur die Verpackung – die App selbst bleibt ohne Build-Tool.
+  In der App: `IN_APP` (Capacitor) → kein Service Worker, keine Web-Benachrichtigungen (Hinweis auf die Web-Version),
+  Teilen-Links und Rechtstexte zeigen auf https://almaz6380.github.io/schach/, Links mit `target=_blank` öffnen im Browser.
+- Symbole/Startbild: `assets/` → `npx capacitor-assets generate --android --ios …` (Farben `#180E09`, `#0F172A`).
+- Bauen: `.github/workflows/android.yml` (Push auf main baut nur; hochladen nur per Knopf mit `upload`) und `ios.yml`
+  (nur per Knopf). Store-Einträge: `store.yml` mit `scripts/asc.py`, `scripts/play-upload.py` (Kopien aus wellapps.app),
+  Texte `store/texte/{de,en}.json`, Bilder `store/bilder/` (iOS 1320×2868, Android 1080×1920, Feature-Grafik 1024×500).
+- Schlüssel (Signieren, Store-Zugänge) kommen als Secrets per Workflow „Schluessel nach schach“ aus almaz6380/Loonpop
+  (Token-Secret `SCHACH_TOKEN` dort). Nach dem Kopieren den Workflow in Loonpop wieder entfernen.
+- **Nie hochladen oder einreichen ohne Josefs ausdrückliches „ja“.**
+- Apple 1.2 (Chat): Nutzungsbedingungen `nutzung.html` (keine Toleranz für anstößige Inhalte) müssen beim Registrieren
+  angehakt werden (`#oRegeln`); Melden, Blockieren, Stummschalten und Konto löschen gibt es in der App.
+- **wellapps.app:** Spiel Nr. 19 „Schach Akademie“ (Konto kontakt@wellapps.app). Neue Version: `node werkzeug/paket.mjs`,
+  dann in brainstorm `plattform/`: `UPDATE=19 node tools/einstellen.mjs /pfad/schach/paket kontakt@wellapps.app …`.
+  Die Plattform erlaubt Spiel 19 Verbindungen zum Schach-Server (`SPIEL_VERBINDUNGEN` in `plattform/wrangler.toml`).
+  Eingebettet (`EINGEBETTET`): wie in der Store-App kein Service Worker und keine Benachrichtigungen.
+
 ## Dateien
 | Datei | Inhalt |
 | --- | --- |

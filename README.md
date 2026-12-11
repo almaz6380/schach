@@ -20,6 +20,11 @@ Läuft nach dem ersten Öffnen auch **ohne Internet** und spricht **14 Sprachen*
 - **Aussehen:** dunkles Mitternachtsblau mit Glas-Karten, Knöpfe in Bernstein, große 3D-Figuren-Bilder oben. Brett in klassischem Creme und Braun. **Vier Bretter:** Modern (flach, Vorgabe), Holz & Gold, Marmor, Ebenholz. Vibration (nicht auf dem iPhone) und Klänge.
 - **Teilen:** Partie als Link (der Empfänger spielt weiter oder sieht zu), Clip als Video im Hochformat (720×1280).
 
+## Wo es die App gibt
+- Im Browser: https://almaz6380.github.io/schach/ (auch zum Home-Bildschirm hinzufügen)
+- Auf wellapps.app als Spiel „Schach Akademie“
+- Als App „Schach Akademie“ für Android und iPhone (in Vorbereitung)
+
 ## Spielen
 **https://almaz6380.github.io/schach/**
 

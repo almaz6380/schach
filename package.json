@@ -1,0 +1,21 @@
+{
+  "name": "schach-akademie",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Schach Akademie als Store-App: Capacitor-Hülle um die App-Dateien (paket/, gebaut mit werkzeug/paket.mjs)",
+  "scripts": {
+    "paket": "node werkzeug/paket.mjs",
+    "sync": "node werkzeug/paket.mjs && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
+    "@capacitor/ios": "^8.5.2",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.5.2"
+  }
+}
