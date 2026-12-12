@@ -46,7 +46,7 @@
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   #oben { width: 100%; max-width: 560px; box-sizing: border-box; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 8px 8px 2px; gap: 4px; }
   #oben .holz { height: 46px; padding: 0; font-size: 15px; letter-spacing: .02em; }
-  #bAnsicht { color: var(--gold); }
+  .ehinweis { margin: 4px 2px 0; font-size: 12px; color: var(--leise); text-align: center; }
   #status { text-align: center; font-family: var(--serif); font-size: 19px; color: var(--elfenbein); padding: 0 4px; }
   #status small { display: block; font-family: var(--sans); font-size: 12px; color: var(--leise); margin-top: 1px; }
   .streifen { width: calc(100% - 20px); max-width: 540px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 5px 12px; margin: 6px 0; min-height: 34px; font-size: 14px;
@@ -404,7 +404,7 @@
   <symbol id="iAuge" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 </svg>
 <div id="app">
-  <div id="oben"><button class="holz" id="bMenü" aria-label="Menü"><svg class="ik"><use href="#iMenü"/></svg></button><div id="status"></div><button class="holz" id="bAnsicht"></button></div>
+  <div id="oben"><button class="holz" id="bMenü" aria-label="Menü"><svg class="ik"><use href="#iMenü"/></svg></button><div id="status"></div><span></span></div>
   <div class="streifen" id="sOben"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
   <div id="mitte"><div id="brett"><canvas id="c3"></canvas><canvas id="c2"></canvas><div id="umwandlung"></div></div></div>
   <div class="streifen" id="sUnten"><span class="wer"></span><span class="beute"></span><span class="extra"></span></div>
@@ -557,6 +557,9 @@
 </div></div>
 <div id="einst" class="fenster"><div class="karte">
   <h2 data-t>Einstellungen</h2>
+  <div class="titel" data-t>Ansicht</div>
+  <div class="reihe"><button class="wahl" id="sAnsicht2d" data-t>2D (flach)</button><button class="wahl" id="sAnsicht3d" data-t>3D</button></div>
+  <p class="ehinweis" data-t>3D: mit einem Finger drehen, mit zwei zoomen</p>
   <div class="titel" data-t>Brett</div>
   <div class="reihe" id="wStil"></div>
   <div class="titel" data-t>Figuren</div>
@@ -1152,9 +1155,10 @@ const lager = {
   schreib(k, v) { try { if (v == null) localStorage.removeItem('sc_' + k); else localStorage.setItem('sc_' + k, JSON.stringify(v)); } catch {} },
 };
 if (Q.has('neu')) try { Object.keys(localStorage).filter(k => k.startsWith('sc_')).forEach(k => localStorage.removeItem(k)); } catch {}
-const E = Object.assign({ figuren: 'klassisch', gegnerArt: 'stufe', gegner: null, ansicht: '3d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false, stil: 'flach', vib: true, sprache: null, autoDreh: true }, lager.lies('einst', {}));
-if (Q.get('ansicht')) E.ansicht = Q.get('ansicht') === '2d' ? '2d' : '3d';
+const E = Object.assign({ figuren: 'klassisch', gegnerArt: 'stufe', gegner: null, ansicht: '2d', ton: true, stufe: 3, vname: 'normal', farbe: 'weiss', modus: 'computer', zeit: '0', gefahr: false, stil: 'flach', vib: true, sprache: null, autoDreh: true }, lager.lies('einst', {}));
 const speichereE = () => lager.schreib('einst', E);
+if (!E.ansichtV) { E.ansicht = '2d'; E.ansichtV = 1; speichereE(); } // Vorgabe jetzt 2D, 3D wählt man in den Einstellungen
+if (Q.get('ansicht')) E.ansicht = Q.get('ansicht') === '2d' ? '2d' : '3d';
 if (!E.stilV) { if (E.stil === 'holz') E.stil = 'flach'; E.stilV = 1; speichereE(); } // neues Aussehen: altes Holzbrett einmalig auf flach
 const AUFG = window.AUFGABEN || [];
 // Eröffnungen in deutscher Kurzschrift, wie notation() sie schreibt
@@ -1490,7 +1494,7 @@ const c2 = $('c2'), c3 = $('c3'), flach = new Ansicht2D(c2); let raum = null, an
 function setzeAnsicht(name) {
   if (name === '3d' && !raum) { try { raum = new Ansicht3D(c3); } catch (e) { raum = null; name = '2d'; toast(tx('3D geht auf diesem Gerät nicht – flaches Brett')); } }
   E.ansicht = name; ansicht = name === '3d' ? raum : flach; c2.style.display = name === '2d' ? 'block' : 'none'; c3.style.display = name === '3d' ? 'block' : 'none';
-  $('bAnsicht').textContent = name === '3d' ? '2D' : '3D'; speichereE(); neuZeichnen(); if (raum) raum.gezeigt = -1; flach.gezeigt = -1;
+  for (const k of ['2d', '3d']) $('sAnsicht' + k).classList.toggle('an', name === k); speichereE(); neuZeichnen(); if (raum) raum.gezeigt = -1; flach.gezeigt = -1;
 }
 function schleife(jetzt) { uhrTick(performance.now()); zeigeUhr(); zeitTick(); if (A.anim && jetzt - A.anim.start >= A.anim.dauer) { A.anim = null; neuZeichnen(); } if (!clipLäuft) ansicht.zeichne(jetzt); requestAnimationFrame(schleife); }
 
@@ -1808,7 +1812,7 @@ function passeDrehung() { if (P.modus !== 'zwei' || !E.autoDreh || P.ende || !P.
     setTimeout(() => { A.drehBald = false; if (lauf === P.lauf && !A.anim) dreheBrett(P.st.am); }, 250 / TEMPO); };
   prüf(); }
 $('bDreh').onclick = () => { if (raum) raum.blickZurück(); dreheBrett(); };
-$('bAnsicht').onclick = () => setzeAnsicht(E.ansicht === '3d' ? '2d' : '3d');
+$('sAnsicht2d').onclick = () => setzeAnsicht('2d'); $('sAnsicht3d').onclick = () => setzeAnsicht('3d');
 $('bMenü').onclick = zumMenü;
 $('bTipp').onclick = async () => { if (P.training) return empfehlung(); if (!menschDran()) return; const lauf = P.lauf, n = P.züge.length; toast(tx('Ich suche einen guten Zug …'), 900);
   const r = await frage({ art: 'tipp', vname: P.vname, seed: P.seed, fen: P.fen, züge: P.züge.slice() }); if (lauf !== P.lauf || n !== P.züge.length || !r.zug) return;

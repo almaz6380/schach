@@ -1088,6 +1088,10 @@ SPRACHEN.tr = {
   "Stell eine Stellung auf und schick sie einem Freund": "Bir pozisyon kur ve bir arkadaşına gönder",
   "Suche abgebrochen": "Arama iptal edildi",
   "Suche läuft": "Aranıyor",
+  "2D (flach)": "2D (düz)",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D: tek parmakla döndür, iki parmakla yakınlaştır",
+  "Ansicht": "Görünüm",
   lektionen: [
     { titel: "Kale", text: "Kale düz gider: ileri, geri ya da yana – istediği kadar, ama taşların üzerinden atlayamaz. Siyah piyonu kaleyle al.", tipp: "a1'deki kale bütün a hattı boyunca yukarı çıkabilir.", fertig: "Aynen böyle! Almak, rakip taşın karesine gitmek demektir." },
     { titel: "Fil", text: "Fil çapraz gider, istediği kadar. Hep kendi renkteki karelerde kalır. h6'daki piyonu al.", tipp: "c1'den sağ yukarı doğru çaprazı izle.", fertig: "Harika! Her oyuncunun açık kareler için bir, koyu kareler için bir fili vardır." },

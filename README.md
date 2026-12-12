@@ -11,7 +11,7 @@ Findet die Gegnersuche länger als 30 Sekunden niemanden, kann man solange gegen
 - **Erklär-Modus in einfachen Worten:** Nach der Partie zeigt die App deinen größten Fehler mit roten und grünen
   Pfeilen und einem Satz wie „Das kostet die Dame – besser war Sf6“. Ohne Zahlen-Kauderwelsch.
 - **Acht Varianten mit einem Tipp:** Normal, Schach 960, Königshügel, Drei-Schach, Mini 6×6, Atomschach, Räuberschach, Horde.
-- **2D oder 3D**, jederzeit umschaltbar (Knopf oben rechts). In 3D: mit einem Finger drehen, mit zwei Fingern zoomen;
+- **2D (Vorgabe) oder 3D**, umschaltbar in den Einstellungen unter „Ansicht“. In 3D: mit einem Finger drehen, mit zwei Fingern zoomen;
   Figuren gleiten, geschlagene fallen, beim Matt kippt der König.
 - **Lernakademie** (Leiste „Lernen“) mit Rang von Bauer bis König:
   - **Trainingspartie:** der Trainer zeigt die drei besten Züge als Pfeile, warnt bei Fehlern („Das kostet die Dame“) und lässt beliebig zurücknehmen.

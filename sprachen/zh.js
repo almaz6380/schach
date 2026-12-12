@@ -1088,6 +1088,10 @@ SPRACHEN.zh = {
   "Stell eine Stellung auf und schick sie einem Freund": "摆一个局面并发给好友",
   "Suche abgebrochen": "已取消搜索",
   "Suche läuft": "正在搜索",
+  "2D (flach)": "2D（平面）",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D：单指旋转，双指缩放",
+  "Ansicht": "视图",
   lektionen: [
     { titel: "车", text: "车走直线：向前、向后或向侧面，想走多远都行，但不能越过其他棋子。用车吃掉黑兵。", tipp: "a1 上的车可以沿整条 a 线向上走。", fertig: "就是这样！吃子就是走到对方棋子所在的格子上。" },
     { titel: "象", text: "象斜着走，想走多远都行，而且始终待在同一种颜色的格子上。吃掉 h6 上的兵。", tipp: "从 c1 沿斜线向右上方走。", fertig: "很好！每位棋手都有一个走白格的象和一个走黑格的象。" },

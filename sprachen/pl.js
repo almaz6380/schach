@@ -1088,6 +1088,10 @@ SPRACHEN.pl = {
   "Stell eine Stellung auf und schick sie einem Freund": "Ustaw pozycję i wyślij ją znajomemu",
   "Suche abgebrochen": "Szukanie przerwane",
   "Suche läuft": "Szukam",
+  "2D (flach)": "2D (płaska)",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D: obracaj jednym palcem, przybliżaj dwoma",
+  "Ansicht": "Widok",
   lektionen: [
     { titel: "Wieża", text: "Wieża porusza się prosto: do przodu, do tyłu albo w bok – tak daleko, jak chce, ale nie przeskakuje bierek. Zbij wieżą czarnego piona.", tipp: "Wieża z a1 może iść w górę całej kolumny a.", fertig: "Właśnie tak! Bicie oznacza: wejść na pole bierki przeciwnika." },
     { titel: "Goniec", text: "Goniec porusza się po skosie, tak daleko, jak chce. Zawsze zostaje przy tym na polach swojego koloru. Zbij piona na h6.", tipp: "Idź po skosie od c1 w prawo do góry.", fertig: "Super! Każdy gracz ma jednego gońca na jasne i jednego na ciemne pola." },

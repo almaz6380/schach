@@ -1088,6 +1088,10 @@ SPRACHEN.it = {
   "Stell eine Stellung auf und schick sie einem Freund": "Disponi una posizione e mandala a un amico",
   "Suche abgebrochen": "Ricerca annullata",
   "Suche läuft": "Ricerca in corso",
+  "2D (flach)": "2D (piatta)",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D: ruota con un dito, zoom con due",
+  "Ansicht": "Vista",
   lektionen: [
     { titel: "La torre", text: "La torre muove in linea retta: avanti, indietro o di lato – quanto vuole, ma non salta i pezzi. Cattura il pedone nero con la torre.", tipp: "La torre in a1 può salire lungo tutta la colonna a.", fertig: "Esatto! Catturare significa muovere sulla casa del pezzo avversario." },
     { titel: "L'alfiere", text: "L'alfiere muove in diagonale, quanto vuole. Resta sempre sulle case del suo colore. Cattura il pedone in h6.", tipp: "Segui la diagonale da c1 verso l'alto a destra.", fertig: "Ottimo! Ogni giocatore ha un alfiere per le case chiare e uno per le scure." },

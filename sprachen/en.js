@@ -1088,6 +1088,10 @@ SPRACHEN.en = {
   "Stell eine Stellung auf und schick sie einem Freund": "Set up a position and send it to a friend",
   "Suche abgebrochen": "Search cancelled",
   "Suche läuft": "Searching",
+  "2D (flach)": "2D (flat)",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D: rotate with one finger, zoom with two",
+  "Ansicht": "View",
   lektionen: [
     { titel: "The rook", text: "The rook moves in straight lines: forward, back or sideways – as far as it likes, but it can't jump over pieces. Capture the black pawn with the rook.", tipp: "The rook on a1 can move all the way up the a-file.", fertig: "Exactly! Capturing means moving onto the square of an enemy piece." },
     { titel: "The bishop", text: "The bishop moves diagonally, as far as it likes. It always stays on squares of the same color. Capture the pawn on h6.", tipp: "Follow the diagonal from c1 up to the right.", fertig: "Great! Each player has one bishop for light squares and one for dark squares." },

@@ -1088,6 +1088,10 @@ SPRACHEN.ja = {
   "Stell eine Stellung auf und schick sie einem Freund": "局面を作って友だちに送ろう",
   "Suche abgebrochen": "検索を中止しました",
   "Suche läuft": "検索中",
+  "2D (flach)": "2D（平面）",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D：1本指で回転、2本指でズーム",
+  "Ansicht": "表示",
   lektionen: [
     { titel: "ルーク", text: "ルークはまっすぐ進む：前、後ろ、横へ好きなだけ。でも駒を飛び越えることはできない。ルークで黒のポーンを取ろう。", tipp: "a1のルークはaファイルをずっと上まで進める。", fertig: "その通り！駒を取るとは、相手の駒のマスに移動することだよ。" },
     { titel: "ビショップ", text: "ビショップは斜めに好きなだけ進む。いつも同じ色のマスにいるよ。h6のポーンを取ろう。", tipp: "c1から右上への斜めのラインをたどろう。", fertig: "いいね！どちらのプレイヤーも、白マス用と黒マス用のビショップを1つずつ持っている。" },

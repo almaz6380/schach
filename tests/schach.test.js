@@ -46,13 +46,13 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#bTipp'); ok(await warte(page, () => SC.A.pfeile.length === 1), 'Tipp zeigt einen Pfeil');
 
   console.log('3D-Ansicht');
-  await page.click('#bAnsicht'); ok((await info(page)).ansicht === '3d' && await page.isVisible('#c3') && !(await page.isVisible('#c2')), 'Umschalten auf 3D');
+  await page.evaluate(() => SC.setzeAnsicht('3d')); ok((await info(page)).ansicht === '3d' && await page.isVisible('#c3') && !(await page.isVisible('#c2')), 'Umschalten auf 3D');
   ok(await warte(page, () => !!(SC.drei() && SC.drei().modell && SC.drei().modell[2]), null, 30000), 'echte 3D-Figuren (Poly Haven) sind geladen');
   await page.waitForTimeout(800);
   { const n = (await info(page)).züge; await zieh(page, 'd2', 'd4'); ok(await warte(page, k => SC.info().züge >= k + 2 && !SC.P.denkt, n), 'Ziehen durch Antippen klappt auch in 3D'); i = await info(page); ok(i.texte[n] === 'd4', 'der richtige Zug wurde erkannt (' + i.texte[n] + ')'); }
   await ruhe(page); await tipp(page, F('c1')); await page.waitForTimeout(500); await bild(page, '3-auswahl-3d');
   ok(await page.evaluate(() => { const c = document.getElementById('c3'), k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'); SC.drei().zeichne(performance.now(), true); x.drawImage(c, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let bunt = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 200) bunt++; return bunt > 1200; }), '3D-Bild ist wirklich gezeichnet');
-  await page.click('#bAnsicht'); ok((await info(page)).ansicht === '2d', 'zurück auf das flache Brett');
+  await page.evaluate(() => SC.setzeAnsicht('2d')); ok((await info(page)).ansicht === '2d', 'zurück auf das flache Brett');
   ok(page.fehler.length === 0, 'bis hierhin keine Fehler' + (page.fehler.length ? ': ' + page.fehler[0] : ''));
 
   console.log('Spielstand bleibt erhalten');
@@ -96,7 +96,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   const text = await page.textContent('#rückText'); ok(/Besser war|Matt/.test(text) && SC_pfeile(await page.evaluate(() => SC.A.pfeile.length)), 'größter Fehler wird mit Satz und zwei Pfeilen gezeigt: ' + text.replace(/\s+/g, ' ').slice(0, 110));
   await bild(page, '8-erklaeren');
   { const p0 = i.rück; await page.click('#rVor1'); ok((await info(page)).rück === p0 + 1, 'Zug vor'); await page.click('#rVor0'); await page.click('#rVor0'); ok((await info(page)).rück === p0 - 1, 'Zug zurück'); await page.click('#rFehler'); ok((await info(page)).rück !== p0 - 1 || grob.length === 1, 'nächster Fehler'); }
-  await page.click('#bAnsicht'); await page.waitForTimeout(900); await bild(page, '9-erklaeren-3d'); await page.click('#bAnsicht');
+  await page.evaluate(() => SC.setzeAnsicht('3d')); await page.waitForTimeout(900); await bild(page, '9-erklaeren-3d'); await page.evaluate(() => SC.setzeAnsicht('2d'));
   await page.click('#rFertig'); ok(await page.isVisible('#ergebnis') && (await info(page)).rück === -1, '„Fertig“ führt zurück zum Ergebnis');
 
   console.log('Clip-Aufnahme');
@@ -316,6 +316,15 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('#tSpielen'); ok(await page.isVisible('#menü') && !(await page.isVisible('#profil')), 'Reiter „Spielen“ führt zur Startseite');
   await page.evaluate(() => document.getElementById('menü').scrollTo(0, 0)); await bild(page, '29-startseite-voll');
   await page.click('#tRaetsel'); await page.click('#kTag canvas'); ok((await info(page)).modus === 'aufgabe', 'Tipp auf die Karte startet die Tages-Aufgabe'); await page.evaluate(() => SC.zumMenü());
+
+  console.log('Ansicht 2D/3D');
+  page = await neu('neu', page);
+  ok((await info(page)).ansicht === '2d' && !(await page.evaluate(() => SC.drei())) && !(await page.$('#bAnsicht')), 'frischer Start: flaches 2D-Brett, 3D noch nicht geladen, oben kein Umschalt-Knopf');
+  await page.click('#sEinst'); ok(await page.evaluate(() => document.getElementById('sAnsicht2d').classList.contains('an')), 'Einstellungen: „Ansicht“ mit 2D markiert'); await bild(page, '29d-einst-ansicht');
+  await page.click('#sAnsicht3d'); ok((await info(page)).ansicht === '3d' && await page.evaluate(() => document.getElementById('sAnsicht3d').classList.contains('an')), 'Tipp auf „3D“ schaltet auf 3D'); await page.click('#einstZurück');
+  page = await neu('', page); ok((await info(page)).ansicht === '3d', 'die Wahl 3D bleibt nach dem Neuladen');
+  await page.evaluate(() => { const e = SC.lager.lies('einst', {}); delete e.ansichtV; e.ansicht = '3d'; SC.lager.schreib('einst', e); }); page = await neu('', page);
+  ok((await info(page)).ansicht === '2d', 'altes gespeichertes 3D wird einmalig auf 2D umgestellt');
 
   console.log('Sprachen');
   ok(await page.evaluate(() => document.documentElement.lang === 'de' && document.querySelector('#mSpielen b').textContent === 'Gegen den Computer'), 'mit deutschem Handy ist alles auf Deutsch');

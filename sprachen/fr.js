@@ -1088,6 +1088,10 @@ SPRACHEN.fr = {
   "Stell eine Stellung auf und schick sie einem Freund": "Place une position et envoie-la à un ami",
   "Suche abgebrochen": "Recherche annulée",
   "Suche läuft": "Recherche en cours",
+  "2D (flach)": "2D (plat)",
+  "3D": "3D",
+  "3D: mit einem Finger drehen, mit zwei zoomen": "3D : tourne avec un doigt, zoome avec deux",
+  "Ansicht": "Affichage",
   lektionen: [
     { titel: "La tour", text: "La tour se déplace en ligne droite : en avant, en arrière ou sur le côté – aussi loin qu'elle veut, mais elle ne saute pas par-dessus les pièces. Prends le pion noir avec la tour.", tipp: "La tour en a1 peut monter toute la colonne a.", fertig: "Exactement ! Prendre, c'est aller sur la case d'une pièce adverse." },
     { titel: "Le fou", text: "Le fou se déplace en diagonale, aussi loin qu'il veut. Il reste toujours sur les cases de sa couleur. Prends le pion en h6.", tipp: "Suis la diagonale de c1 vers le haut à droite.", fertig: "Super ! Chaque joueur a un fou pour les cases claires et un pour les cases foncées." },
