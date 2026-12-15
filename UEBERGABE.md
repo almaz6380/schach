@@ -106,6 +106,12 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 **Tagesziele, Sammlung, Zeugnis, Vereine (11.12.):** Tagesziele und Sammlung laufen nur in der App (`ZIELE`, `BRETTER`, `FIGUREN`); Sterne und Sammlung werden mit dem Konto gesichert. Die Figuren-Farben gibt es nur in 2D, die 3D-Figuren bleiben, wie sie sind. Das Zeugnis rechnet aus der vorhandenen Analyse (`analysiere` im SIM-Block), es braucht keinen neuen Rechner-Code. Vereine: `vereinApi` in `server/worker.js`, Tabellen `verein`/`verein_mitglied` (auch in `werkzeug/testdaten-loeschen.sql`); die Vereinspunkte sind die Summe der Wochenpunkte (`PUNKTE`) der heutigen Mitglieder.
 
 ## 9. Offen / nächste Schritte
+0. **Wartet auf Josef (Stand 15.12.):**
+   - wellapps.app: Spiel 19, Version 21 im `/admin` freigeben (eine neue Version ersetzt die wartende).
+   - Store 1.0: Google erst nach dem Klick „Zur Überprüfung senden“ in der Play Console; Apple wartet auf die Prüfung.
+     Das Testkonto für die Apple-Prüfung (`63almaz80+review@gmail.com`) trägt Josef selbst ein – Passwort nie ins Repo.
+   - Store 1.0.1 bringt alles nach dem 11.12. (5 Reiter, „Solange gegen den Computer“, Vorgabe 2D). Bauen und hochladen
+     erst nach Freigabe der 1.0 und Josefs „ja“ (Loonpop-Workflows „Schach Android“/„Schach iOS“ und „Schach Store“).
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
