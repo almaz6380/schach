@@ -108,12 +108,14 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 **Update 15.12.2026 (Josefs Wahl):** (1) Tages-Aufgaben von 156 auf 365 aufgefüllt (`werkzeug/baue-aufgaben.mjs`, Seeds 10001/20001/30001/40001; neue hinten angehängt, damit gelöste Nummern im Archiv bleiben). Das Rätsel-Duell nimmt weiter nur die ersten 156 (`DUELL_AUFGABEN`), sonst bekämen alte und neue App-Versionen verschiedene Listen. Die Tages-Aufgabe des Tages wechselt mit dem Update einmal (Formel hängt an der Anzahl). (2) Profil → „App teilen“: einmal am Tag (Ortsdatum, `sc_teilenTag`) 25 ★, nur nach echtem Teilen (Abbruch gibt nichts). In der App über `@capacitor/share` (neu in `package.json`), im Browser `navigator.share`, sonst Zwischenablage. Link `get.html`: iPhone → App Store, Android → Google Play, sonst Web; Schalter `IOS_LIVE`/`ANDROID_LIVE` oben in der Datei (Android steht auf false, bis die App bei Play live ist – dann umstellen). (3) Profil → „Mehr von WellApps“ (`WELLAPPS`, `wellAppsHtml`, Symbole `bilder/wellapps/`, Liste gleich wie in allen Apps, Quelle `Tagebuch/docs/wellapps-liste.json`; Daily Journal nur auf Android).
 
 ## 9. Offen / nächste Schritte
-0. **Wartet auf Josef (Stand 15.12.):**
-   - wellapps.app: Spiel 19, Version 21 im `/admin` freigeben (eine neue Version ersetzt die wartende).
-   - Store 1.0: Google erst nach dem Klick „Zur Überprüfung senden“ in der Play Console; Apple wartet auf die Prüfung.
-     Das Testkonto für die Apple-Prüfung (`63almaz80+review@gmail.com`) trägt Josef selbst ein – Passwort nie ins Repo.
-   - Store 1.0.1 bringt alles nach dem 11.12. (5 Reiter, „Solange gegen den Computer“, Vorgabe 2D). Bauen und hochladen
-     erst nach Freigabe der 1.0 und Josefs „ja“ (Loonpop-Workflows „Schach Android“/„Schach iOS“ und „Schach Store“).
+0. **Wartet auf Josef (Stand 15.12. abends):**
+   - wellapps.app: Spiel 19, neue Version 25 im `/admin` freigeben (365 Rätsel, App teilen, Mehr von WellApps).
+   - Store 1.0.1 ist raus: Apple 1.0 war schon im Store (seit 11.12.); 1.0.1 / Build 4 eingereicht (WAITING_FOR_REVIEW).
+     Google: versionCode 4 (1.0.1) als Entwurf im Track production (ersetzt den nie abgeschickten 1.0-Entwurf) –
+     Josef muss in der Play Console einmal „Zur Überprüfung senden“. Danach in `get.html` `ANDROID_LIVE = true` setzen.
+   - Neuer Modus `apple-version <nummer>` in Loonpop `schach-store.yml` liegt nur auf dem Loonpop-Zweig
+     `claude/zealous-planck-ix3dj2` (dort gestartet mit `ref` = Zweig); bei Gelegenheit nach Loonpop-main übernehmen.
+   - Apple lehnt ★ in „Was ist neu“ ab – in `store/texte/*.json` (`neu`) keine Sonderzeichen wie ★.
 1. **Rückmeldung vom echten Handy:** Läuft 3D flüssig? Sind die Stufen passend? Funktioniert die Clip-Aufnahme
    (auf iPhones ist `MediaRecorder` mit mp4 erst ab neueren Versionen da)? Klappt der Flugmodus?
 2. Übersetzungen von Muttersprachlern gegenlesen lassen (vor allem ar, hi, zh, ja).
