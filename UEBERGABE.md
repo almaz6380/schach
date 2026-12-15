@@ -111,8 +111,11 @@ Tabelle `woche (woche, nutzer, tage, zeit, siege)`: `tage` = Bits Mo…So der ge
 0. **Wartet auf Josef (Stand 15.12. abends):**
    - wellapps.app: Spiel 19, neue Version 25 im `/admin` freigeben (365 Rätsel, App teilen, Mehr von WellApps).
    - Store 1.0.1 ist raus: Apple 1.0 war schon im Store (seit 11.12.); 1.0.1 / Build 4 eingereicht (WAITING_FOR_REVIEW).
-     Google: versionCode 4 (1.0.1) als Entwurf im Track production (ersetzt den nie abgeschickten 1.0-Entwurf) –
-     Josef muss in der Play Console einmal „Zur Überprüfung senden“. Danach in `get.html` `ANDROID_LIVE = true` setzen.
+     Google: versionCode 4 (1.0.1) per Play-API auf `completed` gesetzt (an alle, Google prüft selbst). Die App ist bei
+     Google noch nicht sichtbar (Prüfung läuft). Sobald play.google.com/store/apps/details?id=at.gallab.schach antwortet,
+     in `get.html` `ANDROID_LIVE = true` setzen.
+     **Josef will, dass Claude selbst veröffentlicht** – nie mehr „Entwurf, bitte in der Play Console abschicken“.
+     Seit vc3 `completed` ist, braucht `Schach Android` kein `entwurf` mehr (upload an, track production).
    - Neuer Modus `apple-version <nummer>` in Loonpop `schach-store.yml` liegt nur auf dem Loonpop-Zweig
      `claude/zealous-planck-ix3dj2` (dort gestartet mit `ref` = Zweig); bei Gelegenheit nach Loonpop-main übernehmen.
    - Apple lehnt ★ in „Was ist neu“ ab – in `store/texte/*.json` (`neu`) keine Sonderzeichen wie ★.

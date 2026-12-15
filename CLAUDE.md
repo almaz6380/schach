@@ -39,7 +39,7 @@ ohne Fachbegriffe, Ergebnisse als Bilder. Immer ehrlich sagen, was nur simuliert
   `play-texte`, `play-bilder`, `apple-texte`, `apple-bilder`, `apple-pflicht`, `apple-build <nr>`, `apple-einreichen`, `status`.
   Bundle-ID bei Apple: Loonpop-Workflow „Schach Bundle-ID“ (Linux, ohne Mac).
 - **Produktionsstart 11.12.2026** (Josef: „schick beide in Produktion“): Play versionCode 3 im Track production
-  (erst als Entwurf – neue Apps nimmt die API nur so, Abschicken einmal in der Play Console); Apple Build 3, Version 1.0.
+  (erst als Entwurf; seit 15.12. ist die App bei Play angelegt, neue Versionen gehen ohne `entwurf` direkt an alle – Claude veröffentlicht selbst, Josef will keine Handarbeit in der Play Console); Apple Build 3, Version 1.0.
   Apple: eingereicht (WAITING_FOR_REVIEW), ohne Festland-China (`OHNE_LAENDER` in `scripts/asc.py`: AIGC-Erklärung/ICP).
 - Stand und offene Punkte (was auf Josef wartet, Store 1.0.1): siehe `UEBERGABE.md` Abschnitt 9.
 - Apple 1.2 (Chat): Nutzungsbedingungen `nutzung.html` (keine Toleranz für anstößige Inhalte) müssen beim Registrieren
